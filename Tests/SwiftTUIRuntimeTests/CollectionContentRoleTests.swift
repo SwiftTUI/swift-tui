@@ -51,7 +51,7 @@ struct CollectionContentRoleTests {
     #expect(role(of: Section("s") { rows }.foregroundStyle(Color.red)) == section)
     #expect(!role(of: Section("s") { Text("a") }).hasRowSource)
     #expect(role(of: TupleView((Section("s") { rows }, Text("a")))) == source)
-    #expect(role(of: Section("s") { rows }.padding()) == .row)
+    #expect(role(of: Section("s") { rows }.padding()) == section)
   }
 
   // The type under test is the hidden one.
@@ -71,16 +71,15 @@ struct CollectionContentRoleTests {
     #expect(role(of: rows.onDisappear {}) == source)
     #expect(role(of: rows.task {}) == source)
     #expect(role(of: rows.animation(.default, value: 1)) == source)
+    #expect(role(of: rows.modifier(PaddingRows())) == source)
+    #expect(role(of: rows.id("rows")) == source)
+    #expect(role(of: rows.transition(.opacity)) == source)
     #expect(role(of: rows.modifier(AppearingRows())) == source)
   }
 
   @Test("a modifier that makes one view of its content ends the structure")
   func wrappingModifiersEndTheStructure() {
     #expect(role(of: rows.modifier(StackingRows())) == .row)
-    // In the body of a modifier, the content is one view.
-    #expect(role(of: rows.modifier(PaddingRows())) == .row)
-    #expect(role(of: rows.id("rows")) == .row)
-    #expect(role(of: rows.transition(.opacity)) == .row)
     #expect(role(of: HStack { rows }.padding()) == .row)
   }
 

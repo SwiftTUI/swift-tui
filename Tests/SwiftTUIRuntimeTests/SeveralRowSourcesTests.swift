@@ -353,6 +353,9 @@ struct SeveralRowSourcesTests {
       Text(setDPadded(index, "r"))
     }
     let plain = checkStacksAndList("plain", rows)
+    let section = Section("Header") { rows }
+    let paddedSection = check("padded section", List { section.padding(.leading, 2) })
+    #expect(paddedSection.joined().contains("Header"))
     let identified = checkStacksAndList("id", rows.id("group"))
     let transitioned = checkStacksAndList("transition", rows.transition(.opacity))
     let customPadding = checkStacksAndList("custom padding", rows.modifier(PadRows()))
