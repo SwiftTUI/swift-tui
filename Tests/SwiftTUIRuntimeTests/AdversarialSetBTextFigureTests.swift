@@ -127,6 +127,32 @@ struct AdversarialSetBTextFigureTests {
     }
   }
 
+  @Test("TheDraw and FIGlet reject invalid heights and comment counts before layout")
+  func invalidFontDimensions() throws {
+    // A color TheDraw font with only '!' present, one column wide and zero rows tall.
+    var header = Array("\u{13}TheDraw FONTS file\u{1a}".utf8)
+    header += Array(repeating: 0, count: 41 - header.count)
+    header += [2, 0, 0, 0]
+    let missing = Array(repeating: UInt8.max, count: 94 * 2)
+    let zeroHeight = header + [0, 0] + Array(missing.dropFirst(2)) + [1, 0, 0]
+    let fonts: [String: [UInt8]] = [
+      "zero.tdf": zeroHeight,
+      "empty.tdf": header + missing,
+      "zero.flf": Array("flf2a$ 0 1 1 0 0\n".utf8),
+      "negative.flf": Array("flf2a$ -1 1 1 0 0\n".utf8),
+      "comments.flf": Array("flf2a$ 1 1 1 0 -1\n".utf8),
+    ]
+    let library = FigletFontLibrary(fonts: fonts)
+    for name in fonts.keys.sorted() {
+      do {
+        _ = try library.font(named: name)
+        Issue.record("Accepted malformed font \(name)")
+      } catch FigletError.invalidFont {
+        // Invalid dimensions must be rejected by the parser itself.
+      }
+    }
+  }
+
   // A header whose comment-line count is negative is rejected as an invalid
   // font; it never forms an empty-to-negative range.
   @Test func setB375NegativeCommentCountsAreRejectedNotTrapped() async throws {

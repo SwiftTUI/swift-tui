@@ -926,6 +926,9 @@ public struct FigletFont: Sendable {
       }
       fontHeight = max(fontHeight, Int(data[glyphStart + 1]))
     }
+    guard fontHeight > 0 else {
+      throw FigletError.invalidFont("\(name) has no TheDraw glyph with a positive height")
+    }
 
     var glyphs: [Int: FigletGlyph] = [:]
     var widths: [Int: Int] = [:]
@@ -1359,9 +1362,12 @@ private struct FigletLayoutEngine {
       throw FigletError.characterDoesNotFit(Character(scalar), width: width)
     }
 
+    guard let firstRow = buffer.first else {
+      throw FigletError.invalidFont("\(font.name) has no rows")
+    }
     currentCharacterWidth = glyphWidth
     maxSmush = smushAmount(buffer: buffer, glyph: glyph)
-    let nextWidth = buffer[0].count + currentCharacterWidth - maxSmush
+    let nextWidth = firstRow.count + currentCharacterWidth - maxSmush
 
     if currentCode == 32 {
       blankMarkers.append((buffer, iterator))
