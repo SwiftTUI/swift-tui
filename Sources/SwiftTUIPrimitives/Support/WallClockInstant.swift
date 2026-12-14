@@ -28,7 +28,7 @@ package struct WallClockInstant: Equatable, Sendable {
 
   package static func now() -> WallClockInstant {
     #if canImport(ucrt)
-      return WallClockInstant(seconds: Int64(unsafe _time64(nil)))
+      return WallClockInstant(seconds: Int64(_time64(nil)))
     #else
       var now = timespec()
       #if canImport(WASILibc)

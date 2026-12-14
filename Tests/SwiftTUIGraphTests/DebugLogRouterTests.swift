@@ -3,6 +3,10 @@ import Testing
 
 @testable import SwiftTUIGraph
 
+#if canImport(ucrt)
+  import CRT
+#endif
+
 /// Direct units for the central debug router (F123 lineage): `DebugLogRouter`
 /// is the repo's WASI/POSIX model file and the durable-artifact path every
 /// trace subsystem (`[REUSE-TRACE]`, `[MEMO-TRACE]`, `[SOUNDNESS]`, the frame
@@ -30,14 +34,25 @@ struct DebugLogRouterTests {
       .appendingPathComponent("router-fallback-\(UUID().uuidString).log").path
     try "".write(toFile: path, atomically: true, encoding: .utf8)
     defer { try? FileManager.default.removeItem(atPath: path) }
-    let standardError = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
-    defer { try? standardError.close() }
+    #if canImport(ucrt)
+      // FileHandle cannot lend its Windows handle as a CRT descriptor.
+      var descriptor: CInt = -1
+      let result = path.withCString(encodedAs: UTF16.self) {
+        unsafe _wsopen_s(&descriptor, $0, _O_WRONLY | _O_BINARY, _SH_DENYNO, 0)
+      }
+      try #require(result == 0)
+      defer { _ = _close(descriptor) }
+    #else
+      let standardError = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
+      defer { try? standardError.close() }
+      let descriptor = standardError.fileDescriptor
+    #endif
 
     for unwritable in [nil, "", "/nonexistent-root-dir-\(UUID().uuidString)/trace.log"] {
       #expect(
         DebugLogRouter.emit(
           "fallback\n", toFileAt: unwritable,
-          standardErrorDescriptor: standardError.fileDescriptor))
+          standardErrorDescriptor: descriptor))
     }
     #expect(
       try String(contentsOfFile: path, encoding: .utf8) == "fallback\nfallback\nfallback\n")
