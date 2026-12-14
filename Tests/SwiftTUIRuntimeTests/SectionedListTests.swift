@@ -230,22 +230,26 @@ struct SectionedListTests {
 
   @Test("a hidden section separator takes no line")
   func hiddenSectionSeparatorTakesNoLine() throws {
-    func gap(_ visibility: Visibility) throws -> Int {
+    func gap(_ visibility: Visibility, padded: Bool = false) throws -> Int {
       let harness = try SetDLiveHarness(
         "SectionsSeparator\(visibility)", size: .init(width: 30, height: 20)
       ) {
+        let second = Section {
+          ForEach(2..<40, id: \.self) { Text(setDPadded($0, "r")) }
+        } header: {
+          Text("two")
+        }
         List {
           Section {
             ForEach(0..<2, id: \.self) { Text(setDPadded($0, "r")) }
           } header: {
             Text("one")
           }
-          Section {
-            ForEach(2..<40, id: \.self) { Text(setDPadded($0, "r")) }
-          } header: {
-            Text("two")
+          if padded {
+            second.padding(.leading, 1).listSectionSeparator(visibility)
+          } else {
+            second.listSectionSeparator(visibility)
           }
-          .listSectionSeparator(visibility)
         }
         .listStyle(.plain)
       }
@@ -256,6 +260,8 @@ struct SectionedListTests {
     }
     #expect(try gap(.automatic) == 2)
     #expect(try gap(.hidden) == 1)
+    #expect(try gap(.automatic, padded: true) == 2)
+    #expect(try gap(.hidden, padded: true) == 1)
   }
 
   // MARK: - Finding rows

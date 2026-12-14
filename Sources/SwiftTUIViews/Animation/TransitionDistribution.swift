@@ -164,13 +164,18 @@ extension PerElementViewModifier {
   {
     let passage = ElementModifierPassage(self, outer: context.elementModifier)
     return content.resolveDeclaredElementsWork(in: context.carrying(passage)).map { elements in
+      // A section is already a single node. A synthetic group would
+      // receive outer metadata in its place, hiding it from the list.
+      if context.collectsRowSources, collectionContentRole(of: Base.self).isSection {
+        return elements
+      }
       // A single conditional already gives each branch a distinct graph identity.
       if self is TransitionRegistrationModifier,
         !viewDistributesElements(Base.self, forTransition: false)
       {
         return elements
       }
-      // Always keep the structural group. Crossing between one and two
+      // Keep the structural group. Crossing between one and two
       // elements must not transfer the modifier's graph node to a survivor.
       var views = elements
       assignEntityIdentityOccurrences(to: &views)

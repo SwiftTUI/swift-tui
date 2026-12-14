@@ -505,10 +505,13 @@ where Content: View, Modifier: PrimitiveViewModifier {
     if let perElement = modifier as? any PerElementViewModifier {
       // A source has no realized identities yet. Carry even built-in
       // transitions to the rows so registration happens at realization.
-      let rows =
+      // Section metadata, including separator visibility, belongs to
+      // the section node even when the section supplies lazy rows.
+      let role =
         context.collectsRowSources
-        && SwiftTUIViews.collectionContentRole(of: Content.self).hasRowSource
-      if rows
+        ? SwiftTUIViews.collectionContentRole(of: Content.self) : .row
+      let forwardToRows = role.hasRowSource && !(role.isSection && modifier is DrawMetadataModifier)
+      if forwardToRows
         || (perElement.distributesOverElements
           && viewDistributesElements(
             Content.self, forTransition: modifier is TransitionRegistrationModifier))
