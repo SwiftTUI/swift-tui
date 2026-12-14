@@ -26,10 +26,20 @@ extension ViewGraph {
       return
     }
     frameOrder.append(node.viewNodeID)
-    node.beginReuse(
+    let registrations = node.beginReuse(
       frameID: currentFrameID,
       invalidator: invalidator
     )
+    // Reuse keeps every body edge. Index just the registrations supplied by
+    // this update, including any projected slot first read in this frame.
+    // Membership is a set, so a repeated registration is harmless.
+    if !registrations.stateSlotReads.isEmpty || !registrations.environmentReads.isEmpty
+      || !registrations.observableReads.isEmpty || !registrations.environmentWrites.isEmpty
+    {
+      ViewGraphDependencyIndex.reindex(
+        viewNodeID: node.viewNodeID, previous: .init(), current: registrations,
+        index: &dependencyIndex)
+    }
     let previousResolvedIdentity = node.resolvedIdentity
     if retained {
       // Retained subtree: this root passed reusableSnapshot's full disjointness

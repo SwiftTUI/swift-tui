@@ -495,10 +495,11 @@ package final class ViewNode {
     return occurrence
   }
 
+  /// Returns the registrations made in the update pass for the graph to index.
   package func beginReuse(
     frameID: UInt64,
     invalidator: (any Invalidating)?
-  ) {
+  ) -> DependencySet {
     prepareForFrame(frameID)
     self.invalidator = invalidator
     // Re-bind to the host evaluating this reuse, exactly as `pushEvaluationDepth`
@@ -515,8 +516,10 @@ package final class ViewNode {
     // A certified update may have refreshed direct dependencies before the
     // reuse door. Preserve the committed body dependencies and add those
     // registrations; the union is conservative when a body did not re-run.
-    dependencies.formUnion(dependencyTracker.reset())
+    let registrations = dependencyTracker.reset()
+    dependencies.formUnion(registrations)
     reconcileDynamicPropertyLeases()
+    return registrations
   }
 
   /// Leaves one level of this node's evaluation. At the outermost level it

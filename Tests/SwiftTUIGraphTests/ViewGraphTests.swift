@@ -905,6 +905,55 @@ struct ViewGraphTests {
     #expect(remountedIDs[childIdentity] != firstChildID)
   }
 
+  @Test("a write reaches a new reader registered by a dynamic update before retained reuse")
+  func readerAddedDuringReuse() throws {
+    let graph = ViewGraph()
+    let root = testIdentity("Owner")
+    let identity = testIdentity("Owner", "Reader")
+    let first = ObjectIdentifier(DependencyKeyA.self)
+    let second = ObjectIdentifier(DependencyKeyB.self)
+    let observable = DependencyObservableBox()
+    let object = ObjectIdentifier(observable)
+    graph.beginFrame()
+    let owner = graph.beginEvaluation(identity: root, invalidator: nil)
+    let reader = graph.beginEvaluation(identity: identity, invalidator: nil)
+    reader.recordEnvironmentRead(first)
+    let content = ResolvedNode(identity: identity, kind: .view(.text))
+    graph.finishEvaluation(reader, resolved: content, accessedStateSlots: 0)
+    let tree = ResolvedNode(identity: root, kind: .root, children: [content])
+    graph.finishEvaluation(owner, resolved: tree, accessedStateSlots: 0)
+    _ = graph.finalizeFrame(resolved: tree, placed: nil)
+    let checkpoint = graph.makeCheckpoint()
+
+    graph.beginFrame()
+    let updated = graph.prepareDynamicPropertyUpdate(identity: identity)
+    try #require(updated === reader)
+    ViewNodeContext.withValue(updated) { _ = owner.stateSlot(ordinal: 0, seed: 0) }
+    updated.recordEnvironmentRead(second)
+    updated.recordObservableRead(object)
+    let key = GraphStateSlotKey(owner: owner.viewNodeID, ordinal: 0)
+    let snapshot = graph.reusableSnapshot(
+      for: identity, invalidatedIdentities: [],
+      environment: content.environmentSnapshot, transaction: content.transactionSnapshot,
+      allowsEmptyInvalidation: true,
+      invalidator: nil)
+    try #require(snapshot != nil)
+    #expect(reader.dependencies.stateSlotReads == [key])
+    #expect(graph.stateDependentIdentities(for: key) == [identity])
+    #expect(graph.environmentDependentIdentities(for: first) == [identity])
+    #expect(graph.environmentDependentIdentities(for: second) == [identity])
+    #expect(graph.observableDependentIdentities(for: object) == [identity])
+    #expect(!reader.isDirty)
+    owner.setStateSlot(ordinal: 0, value: 1)
+    #expect(reader.isDirty)
+
+    graph.restoreCheckpoint(checkpoint)
+    #expect(graph.stateDependentIdentities(for: key).isEmpty)
+    #expect(graph.environmentDependentIdentities(for: first) == [identity])
+    #expect(graph.environmentDependentIdentities(for: second).isEmpty)
+    #expect(graph.observableDependentIdentities(for: object).isEmpty)
+  }
+
   @Test("dependency indices reindex when a node's reads change")
   func dependencyIndicesReindexOnReevaluation() throws {
     let graph = ViewGraph()
