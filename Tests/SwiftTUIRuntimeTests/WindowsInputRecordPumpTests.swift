@@ -42,22 +42,43 @@
       let events = Mutex<[String]>([])
     }
 
+    private func openConsole(_ name: String) throws -> Int32 {
+      let handle = name.withCString(encodedAs: UTF16.self) {
+        unsafe CreateFileW(
+          $0, DWORD(GENERIC_READ) | DWORD(GENERIC_WRITE),
+          DWORD(FILE_SHARE_READ) | DWORD(FILE_SHARE_WRITE), nil,
+          DWORD(OPEN_EXISTING), 0, nil)
+      }
+      let valid = try unsafe #require(handle)
+      try #require(unsafe valid != INVALID_HANDLE_VALUE)
+      let fd = _open_osfhandle(Int(bitPattern: valid), 0)
+      try #require(fd >= 0)
+      return fd
+    }
+
+    @Test(
+      "an idle console stops being readable after detachment",
+      .enabled(if: unsafe GetConsoleWindow() == nil, "requires a runner without a console"))
+    func detachedConsole() throws {
+      // Only detach a console that this test successfully allocated.
+      try #require(AllocConsole())
+      var attached = true
+      defer { if attached { _ = FreeConsole() } }
+      let input = try openConsole("CONIN$")
+      defer { _ = _close(input) }
+      let controller = WindowsTerminalController()
+      let idle = try controller.read(from: input, maxBytes: 32, timeoutMilliseconds: 0)
+      #expect(idle.isEmpty)
+      try #require(FreeConsole())
+      attached = false
+      #expect(throws: WindowsConsoleReadError(code: UInt32(ERROR_INVALID_HANDLE))) {
+        _ = try controller.read(from: input, maxBytes: 32, timeoutMilliseconds: 0)
+      }
+    }
+
     @Test("at-exit cleanup restores both console modes and code pages")
     func exitRestoresConsole() throws {
       if unsafe GetConsoleWindow() == nil { _ = AllocConsole() }
-      func openConsole(_ name: String) throws -> Int32 {
-        let handle = name.withCString(encodedAs: UTF16.self) {
-          unsafe CreateFileW(
-            $0, DWORD(GENERIC_READ) | DWORD(GENERIC_WRITE),
-            DWORD(FILE_SHARE_READ) | DWORD(FILE_SHARE_WRITE), nil,
-            DWORD(OPEN_EXISTING), 0, nil)
-        }
-        let valid = try unsafe #require(handle)
-        try #require(unsafe valid != INVALID_HANDLE_VALUE)
-        let fd = _open_osfhandle(Int(bitPattern: valid), 0)
-        try #require(fd >= 0)
-        return fd
-      }
       let input = try openConsole("CONIN$")
       defer { _ = _close(input) }
       let output = try openConsole("CONOUT$")

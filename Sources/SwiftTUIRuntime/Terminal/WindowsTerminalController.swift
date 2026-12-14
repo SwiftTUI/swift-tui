@@ -252,7 +252,15 @@ import SwiftTUICore
       // trapping (the POSIX arm clamps to poll(2)'s int the same way).
       let wait = min(DWORD(clamping: timeoutMilliseconds), DWORD.max - 1)
       let status = unsafe WaitForSingleObject(handle, wait)
-      if status == WAIT_TIMEOUT { return [] }
+      if status == WAIT_TIMEOUT {
+        // FreeConsole can leave a handle that still waits but no longer
+        // belongs to a console. Only a live input buffer is idle.
+        var mode: DWORD = 0
+        guard unsafe GetConsoleMode(handle, &mode) else {
+          throw WindowsConsoleReadError(code: GetLastError())
+        }
+        return []
+      }
       guard status == WAIT_OBJECT_0 else {
         let code = status == WAIT_FAILED ? GetLastError() : status
         throw WindowsConsoleReadError(code: code)
