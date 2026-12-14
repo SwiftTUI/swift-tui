@@ -29,7 +29,7 @@ package struct ForEachIteration<Element> {
     in currentContext: ResolveContext? = nil
   ) -> Content {
     withStateOwnerScope(stateOwnerScope) {
-      (currentContext ?? context).trackingObservableAccess {
+      (currentContext ?? context).trackingObservableAccess(source: .forEachProducer) {
         content(element)
       }
     }

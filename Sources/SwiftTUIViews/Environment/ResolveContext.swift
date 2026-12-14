@@ -798,10 +798,11 @@ public struct ResolveContext: Equatable, Sendable {
 
   @MainActor
   package func trackingObservableAccess<T>(
+    source: ObservationRegistration.Source = .view,
     _ apply: () -> T
   ) -> T {
     EnvironmentValuesStorage.binding(environmentValues) {
-      observationBridge?.track(identity: identity, apply) ?? apply()
+      observationBridge?.track(identity: identity, source: source, apply) ?? apply()
     }
   }
 

@@ -2,16 +2,25 @@ import Observation
 import SwiftTUICore
 import Synchronization
 
-private struct PendingObservationChange: Sendable {
+/// A ForEach producer runs even when its row is reused. Its new reads
+/// replace only the producer's registration. The row's previous reads
+/// must stay live until the body runs again. Both invalidate the row.
+package struct ObservationRegistration: Hashable, Sendable {
+  package enum Source: Sendable { case view, forEachProducer }
   var identity: Identity
+  var source: Source
+}
+
+private struct PendingObservationChange: Sendable {
+  var registration: ObservationRegistration
   var pass: UInt64
   var transaction: AnimationInvalidationSegment?
 
-  init(identity: Identity, pass: UInt64) {
-    self.identity = identity
+  init(registration: ObservationRegistration, pass: UInt64) {
+    self.registration = registration
     self.pass = pass
     let segment = AnimationInvalidationSegment(
-      identities: [identity],
+      identities: [registration.identity],
       animationRequest: AnimationContextStorage.currentRequest,
       animationBatchID: AnimationContextStorage.currentBatchID,
       isContinuous: AnimationContextStorage.currentIsContinuous,
@@ -51,23 +60,23 @@ private final class ObservationReadCurrency: Sendable {
 /// it cannot append to a draft after its promotion has already drained.
 private struct ObservationMailbox {
   struct Draft {
-    var records: [Identity: ObservationPassRecord] = [:]
-    var heldChanges: [Identity: PendingObservationChange] = [:]
+    var records: [ObservationRegistration: ObservationPassRecord] = [:]
+    var heldChanges: [ObservationRegistration: PendingObservationChange] = [:]
   }
 
-  var published: [Identity: ObservationPassRecord] = [:]
+  var published: [ObservationRegistration: ObservationPassRecord] = [:]
   var drafts: [UInt64: Draft] = [:]
-  var pendingChanges: [Identity: PendingObservationChange] = [:]
+  var pendingChanges: [ObservationRegistration: PendingObservationChange] = [:]
 
   mutating func enqueue(_ change: PendingObservationChange) -> Bool {
-    let identity = change.identity
+    let registration = change.registration
     let pass = change.pass
-    if published[identity]?.pass == pass {
-      pendingChanges[identity] = change
+    if published[registration]?.pass == pass {
+      pendingChanges[registration] = change
       return true
     }
-    if drafts[pass]?.records[identity]?.pass == pass {
-      drafts[pass]?.heldChanges[identity] = change
+    if drafts[pass]?.records[registration]?.pass == pass {
+      drafts[pass]?.heldChanges[registration] = change
     }
     // Unknown tokens belong to superseded, discarded, or pruned registrations.
     return false
@@ -121,7 +130,10 @@ package final class ObservationBridge: Equatable {
     return draft
   }
 
-  package func track<T>(identity: Identity, _ apply: () -> T) -> T {
+  package func track<T>(
+    identity: Identity, source: ObservationRegistration.Source = .view, _ apply: () -> T
+  ) -> T {
+    let registration = ObservationRegistration(identity: identity, source: source)
     let draft = activeDraft
     let pass = draft?.pass ?? currentPass
     let record = ObservationPassRecord(
@@ -135,7 +147,8 @@ package final class ObservationBridge: Equatable {
         return false
       }
       return self.mailbox.withLock { mailbox in
-        mailbox.published[identity] == record || mailbox.drafts[pass]?.records[identity] == record
+        mailbox.published[registration] == record
+          || mailbox.drafts[pass]?.records[registration] == record
       }
     }
     #if DEBUG
@@ -145,17 +158,18 @@ package final class ObservationBridge: Equatable {
           return false
         }
         return self.mailbox.withLock { mailbox in
-          mailbox.published[identity] == record || mailbox.drafts[pass]?.records[identity] == record
+          mailbox.published[registration] == record
+            || mailbox.drafts[pass]?.records[registration] == record
         }
       }
     #endif
     if draft != nil {
       mailbox.withLock { mailbox in
         precondition(mailbox.drafts[pass] != nil)
-        mailbox.drafts[pass]?.records[identity] = record
+        mailbox.drafts[pass]?.records[registration] = record
       }
     } else {
-      mailbox.withLock { $0.published[identity] = record }
+      mailbox.withLock { $0.published[registration] = record }
     }
 
     // Collapsed custom bodies can record several dependency sets at the same
@@ -167,7 +181,7 @@ package final class ObservationBridge: Equatable {
         apply()
       } onChange: { [weak self] in
         currency.invalidate()
-        self?.enqueueChange(identity: identity, pass: pass)
+        self?.enqueueChange(registration: registration, pass: pass)
       }
     }
   }
@@ -175,16 +189,16 @@ package final class ObservationBridge: Equatable {
   // Observation invokes this on the mutating executor. Only the synchronized
   // mailbox and a thread-safe invalidator are touched until the main-actor drain.
   private nonisolated func enqueueChange(
-    identity: Identity,
+    registration: ObservationRegistration,
     pass: UInt64
   ) {
-    let change = PendingObservationChange(identity: identity, pass: pass)
+    let change = PendingObservationChange(registration: registration, pass: pass)
     guard mailbox.withLock({ $0.enqueue(change) }) else { return }
     let invalidator = wakeInvalidator.withLock { $0.value }
     if !change.submitTransaction(
       to: invalidator, completion: AnimationContextStorage.currentCompletionScope)
     {
-      invalidator?.requestInvalidation(of: [identity])
+      invalidator?.requestInvalidation(of: [registration.identity])
     }
   }
 
@@ -193,13 +207,13 @@ package final class ObservationBridge: Equatable {
   package func drainPendingChanges() {
     let identities = mailbox.withLock { mailbox -> [Identity] in
       let identities = mailbox.pendingChanges.values.compactMap { change in
-        mailbox.published[change.identity]?.pass == change.pass
-          ? change.identity : nil
+        mailbox.published[change.registration]?.pass == change.pass
+          ? change.registration.identity : nil
       }
       mailbox.pendingChanges.removeAll(keepingCapacity: true)
       return identities
     }
-    for identity in identities {
+    for identity in Set(identities) {
       viewGraph?.scheduleEvaluationForObservationChange(observedBy: identity)
     }
   }
@@ -214,19 +228,25 @@ package final class ObservationBridge: Equatable {
 
   private func prune(keepingIdentities identities: Set<Identity>?, liveNodeIDs: Set<ViewNodeID>?) {
     mailbox.withLock { mailbox in
-      var stale: [Identity] = []
-      for (identity, record) in mailbox.published {
+      var stale: [ObservationRegistration] = []
+      for (registration, record) in mailbox.published {
         let isLive: Bool
         if let liveNodeIDs {
-          isLive = record.viewNodeID.map { liveNodeIDs.contains($0) } ?? false
+          // A ForEach calls its producer before the row exists, with the
+          // parent as the current node. At frame end the row itself owns
+          // the registration, even if the parent survives its removal.
+          let owner =
+            registration.source == .forEachProducer
+            ? viewGraph?.node(at: registration.identity)?.viewNodeID : record.viewNodeID
+          isLive = owner.map { liveNodeIDs.contains($0) } ?? false
         } else {
-          isLive = identities?.contains(identity) ?? false
+          isLive = identities?.contains(registration.identity) ?? false
         }
-        if !isLive { stale.append(identity) }
+        if !isLive { stale.append(registration) }
       }
-      for identity in stale {
-        mailbox.published.removeValue(forKey: identity)
-        mailbox.pendingChanges.removeValue(forKey: identity)
+      for registration in stale {
+        mailbox.published.removeValue(forKey: registration)
+        mailbox.pendingChanges.removeValue(forKey: registration)
       }
     }
   }
@@ -248,20 +268,20 @@ package final class ObservationBridge: Equatable {
       guard let pendingDraft = mailbox.drafts.removeValue(forKey: draft.pass) else {
         preconditionFailure("Cannot publish a retired observation draft")
       }
-      for (identity, record) in pendingDraft.records {
-        mailbox.published[identity] = record
+      for (registration, record) in pendingDraft.records {
+        mailbox.published[registration] = record
       }
       var promoted: [PendingObservationChange] = []
-      for (identity, change) in pendingDraft.heldChanges
-      where mailbox.published[identity]?.pass == change.pass {
-        mailbox.pendingChanges[identity] = change
+      for (registration, change) in pendingDraft.heldChanges
+      where mailbox.published[registration]?.pass == change.pass {
+        mailbox.pendingChanges[registration] = change
         promoted.append(change)
       }
       return promoted
     }
     let plain = Set(
       promoted.compactMap {
-        $0.submitTransaction(to: invalidator) ? nil : $0.identity
+        $0.submitTransaction(to: invalidator) ? nil : $0.registration.identity
       })
     if !plain.isEmpty { invalidator?.requestInvalidation(of: plain) }
   }
@@ -316,7 +336,7 @@ package final class ObservationBridgeDraft {
 extension ObservationBridge {
   package struct Checkpoint {
     package var currentPass: UInt64
-    package var observedPasses: [Identity: ObservationPassRecord]
+    package var observedPasses: [ObservationRegistration: ObservationPassRecord]
     package var invalidator: (any Invalidating)?
     package var viewGraph: ViewGraph?
   }
@@ -340,8 +360,8 @@ extension ObservationBridge {
     mailbox.withLock { mailbox in
       mailbox.published = checkpoint.observedPasses
       mailbox.drafts.removeAll()
-      mailbox.pendingChanges = mailbox.pendingChanges.filter { identity, change in
-        mailbox.published[identity]?.pass == change.pass
+      mailbox.pendingChanges = mailbox.pendingChanges.filter { registration, change in
+        mailbox.published[registration]?.pass == change.pass
       }
     }
     activeDraft = nil

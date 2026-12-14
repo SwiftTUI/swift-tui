@@ -11,6 +11,65 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct ForEachObservableProducerTests {
+  @Test(
+    "unchanged rows keep their observation across consecutive updates",
+    arguments: ReuseContainer.allCases)
+  func consecutiveRowReuse(container: ReuseContainer) throws {
+    let root = testIdentity("RowReuse")
+    let renderer = DefaultRenderer()
+    let bridge = ObservationBridge()
+    let model = ProducerModel()
+    let ledger = ProducerLedger()
+    func frame(_ tick: Int) -> RenderResult {
+      var context = ResolveContext(identity: root, invalidatedIdentities: tick == 0 ? [] : [root])
+      context.observationBridge = bridge
+      return renderer.render(
+        ReuseFixture(container: container, model: model, ledger: ledger, tick: tick),
+        context: context, proposal: .init(width: 40, height: 10))
+    }
+    let initial = frame(0)
+    let initialBodies = ledger.bodyCalls
+    try #require(initialBodies > 0)
+    let counts = (1...4).map { frame($0).diagnostics.work.resolvedNodesComputed }
+    print(
+      "RowReuse \(container) initial=\(initial.diagnostics.work.resolvedNodesComputed) updates=\(counts)"
+    )
+    #expect(Set(counts).count == 1)
+    #expect(counts.allSatisfy { $0 < initial.diagnostics.work.resolvedNodesComputed })
+    #expect(ledger.bodyCalls == initialBodies)
+    model.value = 9
+    let updated = frame(5)
+    #expect(updated.rasterSurface.lines.joined().contains("value=9"))
+    #expect(ledger.bodyCalls > initialBodies)
+  }
+
+  @Test("removing rows retires both their producers and their bodies")
+  func removedRowObservations() throws {
+    let model = ProducerModel()
+    let ledger = ProducerLedger()
+    let harness = try StressRuntimeHarness(
+      rootIdentity: testIdentity("RowReplacement"), size: .init(width: 40, height: 8)
+    ) {
+      VStack {
+        ForEach(model.order, id: \.self) { row in
+          ReuseLeaf(row: row, model: model, ledger: ledger)
+        }
+      }
+    }
+    defer { harness.shutdown() }
+    func registrations() -> Int {
+      harness.runLoop.observationBridge.makeCheckpoint().observedPasses.count
+    }
+    let initial = registrations()
+    for row in 3...10 {
+      model.order = [row, row + 1]
+      _ = try harness.renderAfterExternalMutation()
+      #expect(registrations() == initial)
+    }
+    model.value = 7
+    #expect(try harness.render().contains("10 value=7"))
+  }
+
   @Test("equal row reuse installs the replacement observable producer")
   func equalOutputReplacementTracksCurrentProducer() throws {
     let original = ProducerModel()
@@ -405,5 +464,42 @@ private struct ProducerConsumerFixture: View {
           }
         }
     }
+  }
+}
+
+enum ReuseContainer: CaseIterable, Sendable {
+  case stack, lazyStack, list
+}
+
+private struct ReuseFixture: View {
+  let container: ReuseContainer
+  let model: ProducerModel
+  let ledger: ProducerLedger
+  let tick: Int
+  var body: some View {
+    VStack(spacing: 0) {
+      Text("update \(tick)")
+      let rows = ForEach(0..<6, id: \.self) { row in
+        ReuseLeaf(row: row, model: model, ledger: ledger)
+      }
+      switch container {
+      case .stack: VStack { rows }
+      case .lazyStack: ScrollView { LazyVStack { rows } }
+      case .list: List { rows }
+      }
+    }
+  }
+}
+
+private struct ReuseLeaf: View, Equatable {
+  let row: Int
+  let model: ProducerModel
+  let ledger: ProducerLedger
+  nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.row == rhs.row && lhs.model === rhs.model && lhs.ledger === rhs.ledger
+  }
+  var body: some View {
+    let _ = { ledger.bodyCalls += 1 }()
+    Text("\(row) value=\(model.value)")
   }
 }
