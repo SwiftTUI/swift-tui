@@ -236,6 +236,8 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package var deferredLifecycleCarryForward: [LifecycleCommitEntry] = []
   /// The issues this run loop has reported, each once, with their repeats.
   package var reportedRuntimeIssues = RuntimeIssueTally()
+  /// One source supplies both the session baseline and subsequent samples.
+  package var readSoundnessCounters: () -> SoundnessCounterSnapshot = { .current() }
   package var lastSeenSoundnessViolationCounts = SoundnessViolationCounts()
 
   /// Test seam for the **frame clock**: the one clock everything inside a
@@ -523,9 +525,9 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   }
 
   private func runWithInstalledAnimationSinks() async throws -> RunLoopResult<State> {
-    // See ``SoundnessViolationCounts/currentTotals()``: report only
+    // See ``SoundnessViolationCounts/currentTotals(from:)``: report only
     // violations recorded during this run loop's own lifetime.
-    lastSeenSoundnessViolationCounts = .currentTotals()
+    lastSeenSoundnessViolationCounts = .currentTotals(from: readSoundnessCounters())
     // Runs after all session cleanup, even if the setup or a present throws.
     // Shutdown can record violations without leaving a frame to apply.
     defer { finishRuntimeIssueReporting() }

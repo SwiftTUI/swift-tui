@@ -1896,10 +1896,9 @@ struct AsyncFrameTailRenderingTests {
 
   @Test("the presented-progress guard commits a superseded resize before the next frame")
   func supersededResizeCommitsWithProgressGuard() async throws {
-    let original = PresentedProgressGuardConfiguration.isEnabled
-    PresentedProgressGuardConfiguration.isEnabled = true
-    defer { PresentedProgressGuardConfiguration.isEnabled = original }
-    try await supersedeVisualFrame(disjointReaders: false, resize: true)
+    try await PresentedProgressGuardConfiguration.$override.withValue(true) {
+      try await supersedeVisualFrame(disjointReaders: false, resize: true)
+    }
   }
 
   private func supersedeVisualFrame(disjointReaders: Bool, resize: Bool) async throws {

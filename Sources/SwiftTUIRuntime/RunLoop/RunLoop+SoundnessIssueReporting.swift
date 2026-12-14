@@ -26,8 +26,9 @@ package struct SoundnessViolationCounts: Sendable, Equatable {
   /// own lifetime — a fresh run loop in a long test process must not
   /// re-report earlier fixtures' violations as its own first-frame findings.
   @MainActor
-  package static func currentTotals() -> SoundnessViolationCounts {
-    let snapshot = SoundnessCounterSnapshot.current()
+  package static func currentTotals(
+    from snapshot: SoundnessCounterSnapshot = .current()
+  ) -> SoundnessViolationCounts {
     var counts = SoundnessViolationCounts()
     counts.stampCoherence = snapshot.stampCoherenceViolationCount
     counts.deltaCheckpoint = snapshot.deltaCheckpointViolationCount
@@ -57,7 +58,7 @@ extension RunLoop {
   /// actually run.
   @MainActor
   package func reportNewSoundnessProbeViolations() {
-    let snapshot = SoundnessCounterSnapshot.current()
+    let snapshot = readSoundnessCounters()
     var counts = lastSeenSoundnessViolationCounts
     var issues: [RuntimeIssue] = []
     reportSoundnessViolationGrowth(

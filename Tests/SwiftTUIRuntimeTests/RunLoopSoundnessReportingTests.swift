@@ -10,14 +10,12 @@ import Testing
 struct RunLoopSoundnessReportingTests {
   @Test(arguments: [FrameEnding.cancelledBeforeStart, .skippedStaleBaseline, .droppedCompleted])
   func skippedFrameReportsWithoutPresentation(ending: FrameEnding) throws {
-    let restore = suppressInjectedViolation()
-    defer { restore() }
+    let probe = ReportingProbe()
     let surface = FrameRecordingTerminalHost(surfaceSize: .init(width: 20, height: 2))
-    let loop = makeLoop(surface: surface)
+    let loop = makeLoop(probe, surface: surface)
     var issues: [RuntimeIssue] = []
     loop.runtimeIssueSink = RuntimeIssueSink { issues.append($0) }
-    loop.lastSeenSoundnessViolationCounts = .currentTotals()
-    SoundnessProbeConfiguration.recordDeltaCheckpointViolation("discarded frame")
+    probe.record("discarded frame")
     let frame = ScheduledFrame(
       causes: [.invalidation], invalidatedIdentities: [], signalNames: [],
       externalReasons: [], triggeredDeadline: nil, nextDeadline: nil)
@@ -65,13 +63,11 @@ struct RunLoopSoundnessReportingTests {
 
   @Test(arguments: [false, true])
   func emptyDrainReportsAndCleanDrainDoesNotDuplicate(synchronous: Bool) async throws {
-    let restore = suppressInjectedViolation()
-    defer { restore() }
-    let loop = makeLoop()
+    let probe = ReportingProbe()
+    let loop = makeLoop(probe)
     var issues: [RuntimeIssue] = []
     loop.runtimeIssueSink = RuntimeIssueSink { issues.append($0) }
-    loop.lastSeenSoundnessViolationCounts = .currentTotals()
-    SoundnessProbeConfiguration.recordDeltaCheckpointViolation("no pending frame")
+    probe.record("no pending frame")
     var frames = 0
     if synchronous {
       try loop.renderPendingFramesSync(acquiredFrames: &frames)
@@ -85,22 +81,20 @@ struct RunLoopSoundnessReportingTests {
   }
 
   @Test func reentrantSinkAndCounterReset() {
-    let restore = suppressInjectedViolation()
-    defer { restore() }
-    let loop = makeLoop()
+    let probe = ReportingProbe()
+    let loop = makeLoop(probe)
     var issues: [RuntimeIssue] = []
-    loop.lastSeenSoundnessViolationCounts = .currentTotals()
     loop.runtimeIssueSink = RuntimeIssueSink { issue in
       issues.append(issue)
       // Without publishing the baseline before delivery this recurses forever.
       loop.reportNewSoundnessProbeViolations()
     }
-    SoundnessProbeConfiguration.recordDeltaCheckpointViolation("first")
+    probe.record("first")
     loop.reportNewSoundnessProbeViolations()
     #expect(issues.count == 1)
-    SoundnessProbeConfiguration.deltaCheckpointViolationCount = 0
+    probe.snapshot.deltaCheckpointViolationCount = 0
     loop.reportNewSoundnessProbeViolations()
-    SoundnessProbeConfiguration.recordDeltaCheckpointViolation("after reset")
+    probe.record("after reset")
     loop.reportNewSoundnessProbeViolations()
     // A second violation of one kind adds to its count. A stale high-water
     // mark would have hidden it.
@@ -109,14 +103,13 @@ struct RunLoopSoundnessReportingTests {
   }
 
   @Test func shutdownDeliversViolationAfterLastFrame() async throws {
-    let restore = suppressInjectedViolation()
-    defer { restore() }
+    let probe = ReportingProbe()
     let identity = testIdentity("SoundnessShutdown")
     let input = InjectedTerminalInputReader()
     input.finish()
     let loop = RunLoop(
       rootIdentity: identity,
-      host: SoundnessShutdownSurface(),
+      host: SoundnessShutdownSurface(probe: probe),
       terminalInputReader: input,
       sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])
@@ -125,54 +118,60 @@ struct RunLoopSoundnessReportingTests {
     }
     var issues: [RuntimeIssue] = []
     loop.runtimeIssueSink = RuntimeIssueSink { issues.append($0) }
+    loop.readSoundnessCounters = { probe.snapshot }
     // Pre-session growth must be baselined away by run().
-    SoundnessProbeConfiguration.recordDeltaCheckpointViolation("before session")
+    probe.record("before session")
     _ = try await loop.run()
+    #expect(probe.snapshot.deltaCheckpointViolationCount == 2)
     #expect(issues.map(\.code) == ["soundness.deltaCheckpoint"])
     #expect(issues.first?.message == "1 sampled soundness violation(s): shutdown")
   }
 
   private func makeLoop(
+    _ probe: ReportingProbe,
     surface: FrameRecordingTerminalHost = FrameRecordingTerminalHost(
       surfaceSize: .init(width: 20, height: 2))
   ) -> RunLoop<Int, Text> {
     let identity = testIdentity("SoundnessReporting")
-    return RunLoop(
+    let loop = RunLoop(
       rootIdentity: identity,
       host: surface,
       terminalInputReader: InjectedTerminalInputReader(),
       sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity])
     ) { _, _ in Text("ready") }
+    loop.readSoundnessCounters = { probe.snapshot }
+    loop.lastSeenSoundnessViolationCounts = .currentTotals(from: probe.snapshot)
+    return loop
   }
+}
 
-  private func suppressInjectedViolation() -> () -> Void {
-    let enabled = SoundnessProbeConfiguration.isEnabled
-    let traced = SoundnessProbeConfiguration.isTraceEnabled
-    let count = SoundnessProbeConfiguration.deltaCheckpointViolationCount
-    let detail = SoundnessProbeConfiguration.lastViolationDetail
-    let details = SoundnessProbeConfiguration.lastViolationDetailByKind
-    SoundnessProbeConfiguration.isEnabled = false
-    SoundnessProbeConfiguration.isTraceEnabled = false
-    return {
-      SoundnessProbeConfiguration.isEnabled = enabled
-      SoundnessProbeConfiguration.isTraceEnabled = traced
-      SoundnessProbeConfiguration.deltaCheckpointViolationCount = count
-      SoundnessProbeConfiguration.lastViolationDetail = detail
-      SoundnessProbeConfiguration.lastViolationDetailByKind = details
-    }
+/// Freeze the unrelated counters once. Only this fixture changes the sample
+/// that its run loop sees, even while another suite is recording violations.
+@MainActor
+private final class ReportingProbe {
+  var snapshot = SoundnessCounterSnapshot.current()
+
+  init() { snapshot.deltaCheckpointViolationCount = 0 }
+
+  func record(_ detail: String) {
+    snapshot.deltaCheckpointViolationCount += 1
+    snapshot.lastViolationDetailByKind[.deltaCheckpoint] = detail
   }
 }
 
 private final class SoundnessShutdownSurface: TerminalHost {
+  let probe: ReportingProbe
+  init(probe: ReportingProbe) { self.probe = probe }
+
   let surfaceSize = CellSize(width: 20, height: 2)
   let capabilityProfile = TerminalCapabilityProfile.previewUnicode
   let appearance = TerminalAppearance.fallback
 
   func enterSession() throws {}
   func exitSession() throws {
-    MainActor.assumeIsolated {
-      SoundnessProbeConfiguration.recordDeltaCheckpointViolation("shutdown")
+    MainActor.assumeIsolated { [probe] in
+      probe.record("shutdown")
     }
   }
   func writeInvalidatingBaseline(_: String) throws {}

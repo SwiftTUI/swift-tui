@@ -293,9 +293,16 @@ struct PerTickPresentCadenceTests {
   )
   func presentedProgressGuardClosesDisposalArm() async throws {
     let wasEnabled = PresentedProgressGuardConfiguration.isEnabled
-    PresentedProgressGuardConfiguration.isEnabled = true
-    defer { PresentedProgressGuardConfiguration.isEnabled = wasEnabled }
+    try await PresentedProgressGuardConfiguration.$override.withValue(true) {
+      try await checkGuardedSession(processDefault: wasEnabled)
+    }
+  }
 
+  @MainActor
+  private func checkGuardedSession(processDefault: Bool) async throws {
+    // A task outside this run must still see the environment setting.
+    let other = await Task.detached { await PresentedProgressGuardConfiguration.isEnabled }.value
+    #expect(other == processDefault)
     let harness = PerTickCadenceHarness(rootName: "PerTickCadenceGuardRoot")
     defer { harness.removeDiagnostics() }
     harness.runLoop.renderMode = .async

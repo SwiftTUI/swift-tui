@@ -15,13 +15,14 @@
 /// 0.72 fix band that `async-no-cancel` reaches — so the mode remains the
 /// cadence mechanism and the guard remains opt-in insurance.
 ///
-/// The environment read latches on first access; tests set ``isEnabled``
-/// directly (serialized suites, restored in `defer`).
+/// The process default latches on first access. Tests can override it in
+/// the task running a session without changing the policy of other runs.
 @MainActor
 package enum PresentedProgressGuardConfiguration {
   package static let environmentVariableName =
     FeatureGate.presentedProgressGuard.environmentVariableName
 
-  package static var isEnabled: Bool =
-    FeatureGate.presentedProgressGuard.initialIsEnabled()
+  private static let processDefault = FeatureGate.presentedProgressGuard.initialIsEnabled()
+  @TaskLocal package static var override: Bool?
+  package static var isEnabled: Bool { override ?? processDefault }
 }
