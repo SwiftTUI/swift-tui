@@ -89,18 +89,27 @@ public enum SwiftTUILauncher {
   @MainActor
   private static func launch<A: App>(_ app: A) async throws {
     let arguments = Array(CommandLine.arguments.dropFirst())
-    if RunnerCLI.isInvocation(arguments) {
-      // The bare launcher owns this namespace. Validate here so a malformed
-      // selector cannot silently launch an app, while explicit-configuration
-      // callers retain ownership of their custom command-line parser.
-      let verb = try RunnerVerb(parsed: RunnerCLI.parseAsRoot(arguments))
-      var configuration = try SwiftTUIOptions.parse([]).runtimeConfiguration()
+    let (options, verb) = try parseLaunch(arguments)
+    var configuration = options.runtimeConfiguration()
+    if let verb {
       configuration.web = nil
       try await TerminalRunner.launch(app, configuration: configuration, verb: verb)
       return
     }
-    let command = try OptionsOnlyCommand.parse(arguments)
-    try await run(app, configuration: command.options.runtimeConfiguration())
+    try await run(app, configuration: configuration)
+  }
+
+  static func parseLaunch(_ arguments: [String]) throws -> (SwiftTUIOptions, RunnerVerb?) {
+    // Let ArgumentParser consume each framework option with its value.
+    // For example, the scene name in `--web --scene instances` is not a verb.
+    let parsed = try LaunchArguments.parse(arguments)
+    if parsed.remaining.isEmpty { return (parsed.options, nil) }
+    guard RunnerCLI.isInvocation(parsed.remaining) else {
+      // Keep the program's own usage and diagnostics for stray arguments.
+      return (try OptionsOnlyCommand.parse(arguments).options, nil)
+    }
+    let verb = try RunnerVerb(parsed: RunnerCLI.parseAsRoot(parsed.remaining))
+    return (parsed.options, verb)
   }
 
   /// Launches an app through terminal or web mode with explicit configuration.
@@ -149,6 +158,14 @@ public enum SwiftTUILauncher {
     try SwiftTUIOptions.parse(arguments)
       .runtimeConfiguration(environment: environment, isStdoutTTY: isStdoutTTY)
   }
+}
+
+/// Only the bare launcher shares an argument list with the terminal runner.
+/// The runner validates all remaining arguments, including its selectors.
+private struct LaunchArguments: ParsableCommand {
+  static var configuration: CommandConfiguration { OptionsOnlyCommand.configuration }
+  @OptionGroup var options: SwiftTUIOptions
+  @Argument(parsing: .allUnrecognized, help: .hidden) var remaining: [String] = []
 }
 
 /// The command line of an app that declares none of its own: the framework's

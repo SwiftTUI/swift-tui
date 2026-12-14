@@ -133,10 +133,37 @@
       #expect(code != 0)
     }
 
-    @Test("bare launcher routes runner selectors before general options")
-    func bareRunnerSelectors() async throws {
+    @Test("bare launcher lists instances with a framework flag")
+    func bareListsInstances() async throws {
       let result = try await runFixture(
-        "EntryPointFixtureAtMain", arguments: ["scenes", "--pid", "2147483647"],
+        "EntryPointFixtureAtMain", arguments: ["--no-color", "instances"],
+        stoppingAt: nil, watchdog: .seconds(20))
+      #expect(!result.output.contains(Self.frameMarker))
+      #expect(result.output.contains("No running instances") || result.output.contains("PID "))
+      guard case .exited(0) = result.exit else {
+        Issue.record("expected a successful listing, got \(result.exit)")
+        return
+      }
+    }
+
+    @Test("bare launcher starts a named instance with a framework flag")
+    func bareNamedInstance() async throws {
+      let result = try await runFixture(
+        "EntryPointFixtureAtMain", arguments: ["--instance", "dev", "--no-color"],
+        stoppingAt: Self.frameMarker, watchdog: .seconds(20))
+      #expect(result.output.contains(Self.frameMarker), "\(result.output)")
+    }
+
+    @Test(
+      "bare launcher routes runner selectors with framework options",
+      arguments: [
+        ["scenes", "--pid", "2147483647"],
+        ["scenes", "--pid", "2147483647", "--no-color"],
+        ["--no-color", "attach", "missing", "--pid", "2147483647"],
+      ])
+    func bareRunnerSelectors(arguments: [String]) async throws {
+      let result = try await runFixture(
+        "EntryPointFixtureAtMain", arguments: arguments,
         stoppingAt: nil, watchdog: .seconds(20))
       #expect(!result.output.contains(Self.frameMarker))
       #expect(!result.output.contains("Unknown option"))

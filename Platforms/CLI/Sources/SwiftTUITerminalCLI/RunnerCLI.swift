@@ -29,8 +29,8 @@
       defaultSubcommand: Run.self
     )
 
-    /// Recognizes the bare launcher's runner namespace before the general
-    /// rendering options parser sees flags owned by a subcommand.
+    /// Recognizes the bare launcher's runner namespace after the framework
+    /// options and their values have been consumed.
     static func isInvocation(_ arguments: [String]) -> Bool {
       guard let first = arguments.first else { return false }
       return ["run", "instances", "scenes", "attach", "--instance"].contains(first)

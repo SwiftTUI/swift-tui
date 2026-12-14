@@ -338,7 +338,8 @@ only module that declares an `App.main()`:
 
 - `struct MyApp: App` declares no command line of its own. Its launch reads the
   `SwiftTUIOptions` flags and the runner's verbs: `run`, `instances`, `scenes`
-  and `attach`.
+  and `attach`. Framework options can come before or after a verb, as in
+  `myapp --no-color instances` and `myapp --instance dev --no-color`.
 - `struct MyApp: App, SwiftTUICommand` declares arguments or subcommands, and
   answers `completions`. It stores `@OptionGroup var swiftTUIOptions`. The launch
   parses the command line into the app and calls its `run()`, which `SwiftTUI`

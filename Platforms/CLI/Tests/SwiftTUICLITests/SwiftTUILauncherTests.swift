@@ -1,3 +1,4 @@
+import SwiftTUIArguments
 import SwiftTUIRuntime
 import Synchronization
 import Testing
@@ -9,6 +10,46 @@ import Testing
 @Suite(.serialized)
 @MainActor
 struct SwiftTUILauncherTests {
+  @Test("framework options can precede or follow every terminal verb")
+  func optionsAndVerbs() throws {
+    let routes: [([String], RunnerVerb)] = [
+      (["--instance", "dev"], .run(instanceName: "dev")),
+      (["run", "--instance=dev"], .run(instanceName: "dev")),
+      (["instances"], .listInstances),
+      (["scenes", "--pid", "42"], .listScenes(selector: .pid(42))),
+      (["scenes", "--instance", "dev"], .listScenes(selector: .name("dev"))),
+      (["attach", "main", "--pid", "42"], .attach(sceneID: "main", selector: .pid(42))),
+      (["attach", "main", "--instance", "dev"], .attach(sceneID: "main", selector: .name("dev"))),
+    ]
+    for (arguments, expected) in routes {
+      for flags in [arguments + ["--no-color"], ["--no-color"] + arguments] {
+        do {
+          let (options, verb) = try SwiftTUILauncher.parseLaunch(flags)
+          #expect(verb == expected)
+          #expect(options.runtimeConfiguration(environment: [:], isStdoutTTY: true).color == .never)
+        } catch {
+          Issue.record("Rejected \(flags): \(error)")
+        }
+      }
+    }
+  }
+
+  @Test("option values are not mistaken for verbs and selector errors stay fatal")
+  func runnerArgumentBoundaries() throws {
+    let (options, verb) = try SwiftTUILauncher.parseLaunch(["--web", "--scene", "instances"])
+    #expect(verb == nil)
+    #expect(
+      options.runtimeConfiguration(environment: [:], isStdoutTTY: true).web?.sceneID
+        == WindowIdentifier("instances"))
+    for invalid in [
+      ["--no-color", "scenes", "--pid", "1", "--instance", "dev"],
+      ["attach", "--no-color"], ["--no-color", "scenes", "--pid", "invalid"],
+      ["--no-color", "instances", "--unknown"], ["--no-color", "--", "instances"],
+    ] {
+      #expect(throws: (any Error).self) { _ = try SwiftTUILauncher.parseLaunch(invalid) }
+    }
+  }
+
   @Test("default companion is interactive-only and explicit policy wins")
   func companionPolicy() {
     SwiftTUILaunchRegistry.installCompanionRunner { _, _ in .init(url: "test", stop: {}) }
