@@ -69,6 +69,42 @@ import Testing
       #expect(fixture.readStandardError() == line + "\n")
     }
 
+    @Test(
+      "the log and stderr escape both the identity and the message on direct and mailbox reports",
+      arguments: [
+        RuntimeIssue.Code.Toolbar.unhostedItems, .ForEach.staleElementBindingWrite,
+        .Identity.duplicateEntity,
+      ], [false, true])
+    func controlCharacters(code: RuntimeIssue.Code, deferred: Bool) throws {
+      let fixture = try Fixture()
+      defer { fixture.remove() }
+      let controls = "\u{1b}\u{7}\n\u{7f}\u{9b}\u{9d}"
+      let escaped = #"\u{1b}\u{7}\n\u{7f}\u{9b}\u{9d}"#
+      let issue = RuntimeIssue(
+        severity: .warning, code: code, origin: .app, message: "message" + controls,
+        identity: testIdentity("owner" + controls))
+      if deferred {
+        let pending = RuntimeIssueMailbox.drain()
+        defer { RuntimeIssueMailbox.requeue(pending) }
+        RuntimeIssueMailbox.record(issue)
+        #expect(fixture.readStandardError().isEmpty)
+        fixture.log.finishRun()
+      } else {
+        RunLog.$substitute.withValue(fixture.log) { RuntimeIssueSink.runLog.report(issue) }
+      }
+      let line = try #require(try fixture.lines.first)
+      #expect(try fixture.lines.count == 1)
+      #expect(line.contains("[\(code)]"))
+      #expect(line.contains("owner" + escaped))
+      #expect(line.hasSuffix("message" + escaped))
+      #expect(!line.unicodeScalars.contains { $0.value < 32 || (127...159).contains($0.value) })
+      let summary = deferred && RunLog.isDebugBuild ? fixture.log.closingLine ?? "" : ""
+      #expect(fixture.readStandardError() == line + "\n" + summary)
+      #expect(issue.message == "message" + controls)
+      #expect(issue.description.contains("owner" + controls))
+      #expect(issue.description.hasSuffix(issue.message))
+    }
+
     @Test("a report longer than a pipe takes at once still reaches standard error")
     func longReport() throws {
       let fixture = try Fixture()
