@@ -302,8 +302,9 @@ import Testing
         mouseCoordinateMode: .pixels(
           metrics: .init(width: 8, height: 16, source: .reported), source: .terminalPixels),
         hoverEnabled: true, kittyKeyboardPushed: true)
+      #expect(output.utf8.count <= 256)
       #expect(
-        output == "\u{1B}[?1003l\u{1B}[?1002l\u{1B}[?1016l\u{1B}[?1006l"
+        output == "\u{1B}[?2026l\u{1B}[?1003l\u{1B}[?1002l\u{1B}[?1016l\u{1B}[?1006l"
           + "\u{1B}[<u\u{1B}[?2004l\u{1B}[?25h\u{1B}[0m\u{1B}[?1049l")
     }
 

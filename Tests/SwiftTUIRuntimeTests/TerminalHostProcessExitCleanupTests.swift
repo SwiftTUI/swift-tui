@@ -95,6 +95,8 @@
         capabilityProfile: .trueColor
       )
 
+      var crashReset: [UInt8] = []
+      host.crashResetChanged = { crashReset = $0 }
       try host.enterSession()
       // Leave raw mode before the pipes close: an enabled host keeps its
       // screen-ownership entry, whose captured pipe identity a later test's
@@ -107,9 +109,12 @@
       closeFileDescriptor(&outputPipe.writeEnd)
 
       let output = try readUTF8(from: outputPipe.readEnd)
+      #expect(crashReset == Array(output.utf8))
+      #expect(output.contains("\u{1B}[?2026l"))
+      #expect(output.contains("\u{1B}[?2004l"))
       #expect(
         output
-          == "\u{001B}[?1002l\u{001B}[?1006l\u{001B}[?2004l\u{001B}[?25h\u{001B}[0m\u{001B}[?1049l"
+          == "\u{001B}[?2026l\u{001B}[?1002l\u{001B}[?1006l\u{001B}[?2004l\u{001B}[?25h\u{001B}[0m\u{001B}[?1049l"
       )
     }
 
@@ -147,7 +152,7 @@
       let output = try readUTF8(from: outputPipe.readEnd)
       #expect(
         output
-          == "\u{001B}[?1002l\u{001B}[?1016l\u{001B}[?1006l\u{001B}[?2004l\u{001B}[?25h\u{001B}[0m\u{001B}[?1049l"
+          == "\u{001B}[?2026l\u{001B}[?1002l\u{001B}[?1016l\u{001B}[?1006l\u{001B}[?2004l\u{001B}[?25h\u{001B}[0m\u{001B}[?1049l"
       )
     }
 
@@ -185,7 +190,7 @@
       let output = try readUTF8(from: outputPipe.readEnd)
       #expect(
         output
-          == "\u{001B}[?1003l\u{001B}[?1002l\u{001B}[?1006l\u{001B}[?2004l\u{001B}[?25h\u{001B}[0m\u{001B}[?1049l"
+          == "\u{001B}[?2026l\u{001B}[?1003l\u{001B}[?1002l\u{001B}[?1006l\u{001B}[?2004l\u{001B}[?25h\u{001B}[0m\u{001B}[?1049l"
       )
     }
 

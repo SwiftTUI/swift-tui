@@ -116,7 +116,8 @@ enum TerminalEscapeSequences {
     hoverEnabled: Bool,
     kittyKeyboardPushed: Bool
   ) -> String {
-    var reset = ""
+    // A partial frame may have left synchronized output active.
+    var reset = endSynchronizedOutput
     if mouseCoordinateMode.reportsMouseInput {
       reset += disableMouseReporting(
         mouseCoordinateMode: mouseCoordinateMode,
