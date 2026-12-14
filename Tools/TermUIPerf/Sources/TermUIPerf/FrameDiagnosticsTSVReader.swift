@@ -58,6 +58,7 @@ enum PerfFrameDiagnosticsTSVReader {
     }
 
     var elidedFrames = 0
+    var legacySkips = 0
     return try lines.dropFirst().map { line in
       let fields = split(line)
       guard frameColumn < fields.count, let frameNumber = Int(fields[frameColumn]) else {
@@ -66,10 +67,21 @@ enum PerfFrameDiagnosticsTSVReader {
         )
       }
 
-      let tailState = string("tail_job_state", fields, column, default: "completed")
+      var tailState = string("tail_job_state", fields, column, default: "completed")
+      // Older runtimes counted stale skips as pre-start cancellations and
+      // only identified them in the reason column. Correct the running total
+      // on this row and later rows of the same trace.
+      if tailState == "cancelled_before_start",
+        rawField("tail_cancel_reason", fields, column) == "stale_baseline"
+      {
+        tailState = "skipped_stale_baseline"
+        legacySkips += 1
+      }
+      let cancellations = max(0, int("cancelled_render_count", fields, column))
       let isElided = bool("elided", fields, column)
       let hasNoArtifact =
         isElided || tailState == "cancelled_before_start" || tailState == "dropped_completed"
+        || tailState == "skipped_stale_baseline"
       let presentedOrdinal = frameNumber - elidedFrames
       if isElided { elidedFrames += 1 }
       return PerfFrameRecord(
@@ -142,10 +154,10 @@ enum PerfFrameDiagnosticsTSVReader {
         // would read as a perfectly windowed one.
         realizedRows: optionalInt("realized_rows", fields, column),
         listLayoutDerivations: optionalInt("list_layout_derivations", fields, column),
-        tailJobState: string("tail_job_state", fields, column, default: "completed"),
+        tailJobState: tailState,
         staleFramePolicy: string("stale_frame_policy", fields, column, default: "commit_ordered"),
         dropDecision: string("drop_decision", fields, column, default: "commit_ordered"),
-        cancelledRenderCount: int("cancelled_render_count", fields, column),
+        cancelledRenderCount: max(0, cancellations - legacySkips),
         rasterPath: string("raster_path", fields, column, default: "-"),
         rasterReuseBarriers: string("raster_reuse_barriers", fields, column, default: "-"),
         causes: string("causes", fields, column, default: ""),

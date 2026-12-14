@@ -305,9 +305,11 @@ behind a `Binding`. Each of the five has its own scope.
   completed, but a sibling frame had committed after the head was prepared, so
   the head was discarded without a restore. `FrameTailJobState` is a different
   thing: it is the state of one tail job's cancellation token. The diagnostics
-  columns `tail_job_state` and `tail_cancel_reason` print the ending; a
-  stale-baseline skip prints `cancelled_before_start` with the reason
-  `stale_baseline`.
+  columns `tail_job_state` and `tail_cancel_reason` record the ending. Completed work
+  discarded after another frame committed prints `skipped_stale_baseline` with
+  reason `stale_baseline`. Only `cancelled_before_start` counts as a cancellation.
+  In older traces the reason `stale_baseline` distinguishes a skip from a
+  pre-start cancellation. TermUIPerf accepts both formats.
 - **Completed-frame policy** — `CompletedFramePolicy` says what the renderer
   does with a frame whose tail completed while a newer render intent was
   already waiting. `orderedCommitOnly` commits it. `dropCompletedVisualOnly`

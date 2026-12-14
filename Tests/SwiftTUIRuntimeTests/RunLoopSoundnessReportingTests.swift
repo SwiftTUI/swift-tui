@@ -51,6 +51,7 @@ struct RunLoopSoundnessReportingTests {
       Issue.record("expected skipped acquisition")
       return
     }
+    #expect(loop.cancelledRenderCount == (ending == .cancelledBeforeStart ? 1 : 0))
     #expect(surface.frames.isEmpty)
     #expect(issues.map(\.code) == ["soundness.deltaCheckpoint"])
     #expect(issues.first?.message == "1 sampled soundness violation(s): discarded frame")

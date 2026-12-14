@@ -50,6 +50,7 @@ extension RunLoop {
     case .cancelledBeforeStart(let frame):
       // Only this ending counts toward the forward-progress bound.
       consecutivePreStartCancelCount += 1
+      cancelledRenderCount += 1
       recordCancelledFrame(
         frame,
         ending: .cancelledBeforeStart,
@@ -104,9 +105,8 @@ extension RunLoop {
   }
 
   /// The bookkeeping that a cancel before start and a stale-baseline skip
-  /// share: the head was abandoned, so the frame intent is replayed and the
-  /// frame is counted and logged as cancelled. `ending` says which of the two
-  /// it was.
+  /// share. Replay the abandoned intent and report how the frame ended.
+  /// Only an actual cancellation increases the cancellation count.
   private func recordCancelledFrame(
     _ frame: CancellableRenderOutcome.UncommittedFrame,
     ending: FrameEnding,
@@ -118,7 +118,6 @@ extension RunLoop {
     defer { reportNewSoundnessProbeViolations() }
     reportRuntimeIssues(frame.runtimeIssues)
     deferCarriedLifecycle(convergence.lifecycleCarryForward)
-    cancelledRenderCount += 1
     replayCancelledFrameIntent(scheduledFrame)
     emitCancelledFrameTail(
       acquiredFrames: acquiredFrames,

@@ -38,17 +38,16 @@ package enum FrameEnding: CaseIterable, Equatable, Sendable {
 
   /// The text of the `tail_job_state` diagnostics column and of the progress
   /// probe's `tailJobState` for this ending.
-  ///
-  /// A stale-baseline skip prints the same text as a cancel before start;
-  /// ``tailCancelReasonColumn`` tells the two apart. Tools read these strings.
   package var tailJobStateColumn: String {
     switch self {
     case .committed:
       "completed"
     case .elided:
       "-"
-    case .cancelledBeforeStart, .skippedStaleBaseline:
+    case .cancelledBeforeStart:
       "cancelled_before_start"
+    case .skippedStaleBaseline:
+      "skipped_stale_baseline"
     case .droppedCompleted:
       "dropped_completed"
     }

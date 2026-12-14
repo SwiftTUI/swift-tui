@@ -4,6 +4,31 @@ import Testing
 
 struct FrameDiagnosticsTSVReaderTests {
 
+  @Test("old and new stale baseline skips have no presentation or pre-start saving")
+  func staleBaselineSkips() throws {
+    for legacy in [false, true] {
+      let skip = legacy ? "cancelled_before_start" : "skipped_stale_baseline"
+      let total = legacy ? 2 : 1
+      let records = try PerfFrameDiagnosticsTSVReader.parse(
+        """
+        frame\ttail_job_state\ttail_cancel_reason\tcancelled_render_count
+        1\tcancelled_before_start\tnewer_render_intent\t1
+        1\t\(skip)\tstale_baseline\t\(total)
+        1\tcompleted\t-\t\(total)
+        """, presentedAt: [1: 30], presents: [1: .init(frameNumber: 1, outcome: "presented")])
+      #expect(
+        records.map(\.tailJobState) == [
+          "cancelled_before_start", "skipped_stale_baseline", "completed",
+        ])
+      #expect(records.map(\.presentedAtSeconds) == [nil, nil, 30])
+      #expect(records.compactMap(\.present).count == 1)
+      let summary = SummaryReducer.reduce(
+        metadata: metadata(), events: [], cpuSamples: [], frames: records)
+      #expect(summary.cancelledFrameCount == 1)
+      #expect(summary.completedDropCount == 0)
+    }
+  }
+
   @Test("elided frames do not consume presentation ordinals")
   func elidedFramesKeepPresentationJoinAligned() throws {
     let records = try PerfFrameDiagnosticsTSVReader.parse(

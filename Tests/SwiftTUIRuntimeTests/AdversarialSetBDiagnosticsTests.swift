@@ -52,9 +52,7 @@ struct AdversarialSetBDiagnosticsTests {
     #expect(columns(.elided(SetBSamples.elided(frameNumber: 3)))[1] == "-")
   }
 
-  // Tools read these two columns as text. Each way a frame can end keeps the
-  // text it has always printed; a stale-baseline skip differs from a cancel
-  // before start only in the reason column.
+  // A stale baseline discards completed work. A pre-start cancellation saves it.
   @Test("each frame ending prints its tail_job_state and tail_cancel_reason text")
   func frameEndingTailColumns() {
     let expected: [(ending: FrameEnding, state: String, reason: String)] = [
@@ -62,7 +60,7 @@ struct AdversarialSetBDiagnosticsTests {
       (.elided, "-", "-"),
       (.cancelledBeforeStart, "cancelled_before_start", "newer_render_intent"),
       (.droppedCompleted, "dropped_completed", "-"),
-      (.skippedStaleBaseline, "cancelled_before_start", "stale_baseline"),
+      (.skippedStaleBaseline, "skipped_stale_baseline", "stale_baseline"),
     ]
     #expect(expected.map(\.ending) == FrameEnding.allCases)
     for row in expected {
