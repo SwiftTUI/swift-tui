@@ -1,5 +1,6 @@
 import Foundation
 import SwiftTUIRuntime
+import SwiftTUITestSupport
 import Testing
 
 @testable import SwiftTUIWebHost
@@ -158,12 +159,9 @@ struct WebHostReports {
 
 /// What `body` reports to the run log, with the repeat counts.
 func reports(of body: () async throws -> Void) async throws -> WebHostReports {
-  let pipe = Pipe()
-  let log = RunLog(files: nil, standardError: pipe.fileHandleForWriting.fileDescriptor)
+  let capture = try TestOutputFile()
+  let log = RunLog(files: nil, standardError: capture.descriptor)
   try await RunLog.$substitute.withValue(log) { try await body() }
   log.finishRun()
-  try pipe.fileHandleForWriting.close()
-  return WebHostReports(
-    text: String(
-      decoding: try pipe.fileHandleForReading.readToEnd() ?? Data(), as: UTF8.self))
+  return WebHostReports(text: try capture.text())
 }

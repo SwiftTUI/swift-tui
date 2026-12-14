@@ -1,3 +1,5 @@
+import Foundation
+
 #if canImport(Darwin)
   import Darwin
 #elseif canImport(Glibc)
@@ -75,4 +77,36 @@
 package func testSleepMilliseconds(microseconds: UInt32) -> UInt32 {
   let (milliseconds, remainder) = microseconds.quotientAndRemainder(dividingBy: 1000)
   return max(1, remainder == 0 ? milliseconds : milliseconds + 1)
+}
+
+/// Captures writes to a descriptor without a pipe's capacity limit.
+/// Windows FileHandle cannot lend its handle as a CRT descriptor.
+package final class TestOutputFile {
+  private let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  package let descriptor: Int32
+
+  package init() throws {
+    #if canImport(ucrt)
+      var fd: CInt = -1
+      let code = url.path.withCString(encodedAs: UTF16.self) {
+        unsafe _wsopen_s(
+          &fd, $0, _O_WRONLY | _O_BINARY | _O_CREAT | _O_EXCL, _SH_DENYNO, _S_IREAD | _S_IWRITE)
+      }
+      guard code == 0 else { throw CocoaError(.fileWriteUnknown) }
+    #else
+      let fd = url.path.withCString { unsafe open($0, O_WRONLY | O_CREAT | O_EXCL, 0o600) }
+      guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
+    #endif
+    descriptor = fd
+  }
+
+  package func text() throws -> String {
+    try String(contentsOf: url, encoding: .utf8)
+  }
+
+  deinit {
+    closeTestDescriptor(descriptor)
+    // recovery-ok: the capture is closed and its unique temporary path is never reused.
+    try? FileManager.default.removeItem(at: url)
+  }
 }
