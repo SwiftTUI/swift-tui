@@ -42,6 +42,19 @@ struct HostWireSchemaContractTests {
           )
         )
       ),
+      // Every immediate record from the snapshot that contributes to the wire
+      // has a fixture here, including the two inputs to derived regions.
+      // Coverage stops at those records. We do not recursively mirror leaf
+      // values such as Identity, geometry, paths or accessibility properties,
+      // nor runtime-only routing, scope or diagnostic records.
+      ("SemanticSnapshot", SemanticSnapshot()),
+      (
+        "InteractionRegion",
+        InteractionRegion(
+          identity: Identity(components: ["drag"]), rect: .zero,
+          routeID: RouteID(identity: Identity(components: ["route"])))
+      ),
+      ("FocusRegion", FocusRegion(identity: Identity(components: ["focus"]), rect: .zero)),
       (
         "ParagraphRegion",
         ParagraphRegion(
