@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# Cross-compiles the Android host — the SwiftTUIAndroidHost target and its
-# whole dependency closure — for Android, with the pinned Swift toolchain, the
+# Cross-compiles SwiftTUIAndroidHost, SwiftTUIArguments and their
+# dependencies for Android with the pinned Swift toolchain, the
 # matching Swift SDK for Android and the pinned Android NDK.
 #
 # The Linux and macOS lanes never build `#if os(Android)` code, so an
@@ -20,8 +20,8 @@
 # `--target`, not `--product`: with SwiftPM's native build engine a library
 # product build compiles the whole package graph, which includes targets that
 # deliberately do not build for Android (the vendored UnixSignals crash
-# handler). The target build is exactly the SwiftTUIAndroidHost closure on
-# either engine. Linking, APK packaging and running on a device are outside
+# handler). Each target builds its own dependencies on either engine.
+# Linking, APK packaging and running on a device are outside
 # this gate.
 #
 # Two build engines, because they reach the NDK differently:
@@ -52,6 +52,7 @@
 # the error when the run stops before compiling), sysroot-setup.log when the
 # sysroot was materialized, and per step a build-<triple>-<engine>.log that
 # opens with that environment and a one-line verdict-<triple>-<engine>.txt.
+# The arguments target adds -SwiftTUIArguments before each extension.
 #
 # Knobs (env, all optional):
 #   ANDROID_NDK_HOME                the NDK to use (default: the pinned version
@@ -70,12 +71,13 @@
 
 set -euo pipefail
 
-repo_root="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
+repo_root="$(CDPATH="" cd -- "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
 # shellcheck source=Scripts/lib/android_cross_compile.sh
 . "$repo_root/Scripts/lib/android_cross_compile.sh"
 
+targets=("$android_host_target" SwiftTUIArguments)
 read -r -a default_steps <<<"$android_default_steps"
 
 usage() {
@@ -83,7 +85,7 @@ usage() {
 Usage: Scripts/check_android_cross_compile.sh
        Scripts/check_android_cross_compile.sh --triple <triple>... [--build-system default|native]
 
-Cross-compiles the $android_host_target target for Android and fails when the
+Cross-compiles ${targets[*]} for Android and fails when the
 pinned Swift toolchain, the $android_swift_sdk_id Swift SDK, or Android NDK
 $android_ndk_pinned_version is missing, or when the compile fails.
 
@@ -208,7 +210,7 @@ if revision="$(git -C "$repo_root" rev-parse HEAD 2>/dev/null)"; then
 else
   evidence "revision: unknown (not a git checkout)"
 fi
-evidence "target: $android_host_target"
+evidence "targets: ${targets[*]}"
 evidence "steps: ${steps[*]}"
 for variable in ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK_HOME ANDROID_NDK_ROOT \
   DISABLE_EXPLICIT_PLATFORMS SWIFTTUI_WARNINGS_AS_ERRORS SWIFTTUI_SWIFT_SDKS_PATH \
@@ -414,6 +416,7 @@ ndk_linker_problem() {
 verify_objects() {
   vo_triple=$1
   vo_log=$2
+  vo_target=$3
   vo_expected_machine="$(elf_machine_for_triple "$vo_triple")"
   if ! vo_bin_path="$(swiftly run swift "${build_command[@]}" --show-bin-path 2>>"$vo_log" | tail -n 1)" ||
     [ ! -d "$vo_bin_path" ]; then
@@ -433,24 +436,29 @@ verify_objects() {
     fi
     vo_checked=$((vo_checked + 1))
   done <<EOF
-$(find "$vo_bin_path" -type f -name '*.o' -path "*${android_host_target}*" 2>/dev/null)
+$(find "$vo_bin_path" -type f -name '*.o' -path "*${vo_target}*" 2>/dev/null)
 EOF
   if [ "$vo_checked" -eq 0 ]; then
     printf 'the build reported success but left no %s object under %s\n' \
-      "$android_host_target" "$vo_bin_path"
+      "$vo_target" "$vo_bin_path"
     return 1
   fi
   printf '%s %s object(s) under %s are ELF e_machine %s\n' \
-    "$vo_checked" "$android_host_target" "$vo_bin_path" "$vo_expected_machine"
+    "$vo_checked" "$vo_target" "$vo_bin_path" "$vo_expected_machine"
 }
 
 failed_steps=()
 step_number=0
-for step in "${steps[@]}"; do
+step_count=$((${#steps[@]} * ${#targets[@]}))
+build_android_target() {
+  local step="$1" target="$2"
   step_number=$((step_number + 1))
   triple="${step%%:*}"
   step_engine="${step##*:}"
   label="$triple-$step_engine"
+  if [ "$target" != "$android_host_target" ]; then
+    label="$label-$target"
+  fi
   build_log="$log_dir/build-$label.log"
   raw_log="$log_dir/build-$label.raw.log"
   status_file="$log_dir/build-$label.status"
@@ -461,7 +469,7 @@ for step in "${steps[@]}"; do
   # given: they keep their products apart there, and a longer path makes the
   # native engine's per-module compiler messages longer for no benefit.
   build_command=(build --swift-sdk "$android_swift_sdk_id" --triple "$triple"
-    --target "$android_host_target")
+    --target "$target")
   if [ "$step_engine" = "native" ]; then
     build_command+=(--build-system native)
   fi
@@ -473,7 +481,7 @@ for step in "${steps[@]}"; do
   fi
 
   printf '\n'
-  android_note "step $step_number/${#steps[@]}: cross-compile $android_host_target for $triple ($step_engine build engine)"
+  android_note "step $step_number/$step_count: cross-compile $target for $triple ($step_engine build engine)"
   evidence "command[$label]: swiftly run swift ${build_command[*]}"
   started=$(date +%s)
   result=success
@@ -492,7 +500,7 @@ for step in "${steps[@]}"; do
     elif [ "$status" -ne 0 ]; then
       result=failure
       detail="swift build exited $status"
-    elif ! detail="$(verify_objects "$triple" "$raw_log")"; then
+    elif ! detail="$(verify_objects "$triple" "$raw_log" "$target")"; then
       result=failure
     fi
   fi
@@ -512,27 +520,35 @@ for step in "${steps[@]}"; do
 
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     {
-      printf '### Android cross-compile: `%s` (%s build engine)\n\n' "$triple" "$step_engine"
+      # shellcheck disable=SC2016 # Literal Markdown code spans.
+      printf '### Android cross-compile: `%s` for `%s` (%s build engine)\n\n' "$target" "$triple" "$step_engine"
       printf '| Result | Duration | Toolchain | Swift SDK | NDK |\n| --- | --- | --- | --- | --- |\n'
+      # shellcheck disable=SC2016 # Literal Markdown code spans.
       printf '| %s | %ss | %s | `%s` | `%s` |\n\n' \
         "$result" "$duration" "$android_toolchain_description" "$android_swift_sdk_id" "$ndk_revision"
     } >>"$GITHUB_STEP_SUMMARY"
   fi
   if [ "$result" != "success" ]; then
-    failed_steps+=("$step")
-    android_note "FAILED: $step — $detail (log: $build_log)"
+    failed_steps+=("$target/$step")
+    android_note "FAILED: $target/$step — $detail (log: $build_log)"
     if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
       printf '::error::%s does not cross-compile for %s (%s build engine): %s\n' \
-        "$android_host_target" "$triple" "$step_engine" "$detail"
+        "$target" "$triple" "$step_engine" "$detail"
     fi
   fi
+}
+
+for step in "${steps[@]}"; do
+  for target in "${targets[@]}"; do
+    build_android_target "$step" "$target"
+  done
 done
 
 printf '\n'
 if [ "${#failed_steps[@]}" -ne 0 ]; then
-  android_note "FAILED: $android_host_target does not cross-compile for: ${failed_steps[*]}"
+  android_note "FAILED: Android cross-compilation failed for: ${failed_steps[*]}"
   android_note "evidence: $log_dir"
   exit 1
 fi
-android_note "OK: $android_host_target cross-compiles for: ${steps[*]}"
+android_note "OK: ${targets[*]} cross-compile for: ${steps[*]}"
 android_note "evidence: $log_dir"

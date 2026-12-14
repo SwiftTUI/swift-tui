@@ -4,6 +4,8 @@ public import SwiftTUIRuntime
 
 #if canImport(Darwin)
   import Darwin
+#elseif os(Android)
+  import Android
 #elseif canImport(Glibc)
   import Glibc
 #elseif canImport(WASILibc)

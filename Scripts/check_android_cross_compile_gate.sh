@@ -85,10 +85,17 @@ build)
     *" --triple x86_64-"*) emits=x86_64 ;;
     esac
   fi
+  case " $* " in
+  *" --target SwiftTUIArguments "*) target=SwiftTUIArguments ;;
+  *) target=SwiftTUIAndroidHost ;;
+  esac
+  if [ "$target" = SwiftTUIArguments ] && [ -e "$root/omit-arguments" ]; then
+    target=SwiftTUIAndroidHost
+  fi
   case "$emits" in
-  aarch64) elf_object '\267\000' "$root/products/SwiftTUIAndroidHost.o" ;;
-  x86_64) elf_object '\076\000' "$root/products/SwiftTUIAndroidHost.o" ;;
-  mach-o) printf '\317\372\355\376\014\000\000\001\000\000\000\000\001\000\000\000\000\000\000\000' >"$root/products/SwiftTUIAndroidHost.o" ;;
+  aarch64) elf_object '\267\000' "$root/products/$target.o" ;;
+  x86_64) elf_object '\076\000' "$root/products/$target.o" ;;
+  mach-o) printf '\317\372\355\376\014\000\000\001\000\000\000\000\001\000\000\000\000\000\000\000' >"$root/products/$target.o" ;;
   nothing) ;;
   esac
   echo "Build complete!"
@@ -229,6 +236,8 @@ expect_verdict "$arm64" default success
 [ "$(setup_runs)" = "1" ] || fail "a fresh SDK's sysroot was not materialized through the bundle's setup script"
 grep -qF -- "--triple $arm64 --target $android_host_target" "$fake/build-invocations" ||
   fail "did not build --target $android_host_target for $arm64"
+grep -qF -- "--triple $arm64 --target SwiftTUIArguments" "$fake/build-invocations" ||
+  fail "did not build --target SwiftTUIArguments for $arm64"
 grep -qF -- "--product" "$fake/build-invocations" && fail "built a product instead of the target"
 [ "$(cat "$fake/build-ndk-home")" = "$pinned_ndk" ] ||
   fail "did not export the pinned NDK to the build (ANDROID_NDK_HOME=$(cat "$fake/build-ndk-home"))"
@@ -246,6 +255,7 @@ run_gate default-plan-runs-every-step --
 expect_status 0
 for step in $android_default_steps; do
   expect_verdict "${step%%:*}" "${step##*:}" success
+  expect_verdict "${step%%:*}" "${step##*:}-SwiftTUIArguments" success
 done
 
 # --- missing tooling fails, and stops before any compile ---------------------
@@ -313,6 +323,15 @@ run_gate sysroot-setup-fails -- --triple "$arm64"
 expect_status 1
 expect_output "setup-android-sdk.sh exited 3"
 expect_no_build
+
+# The host product cannot stand in for the arguments target.
+reset_fakes
+touch "$fake/omit-arguments"
+run_gate missing-arguments-object -- --triple "$arm64"
+expect_status 1
+expect_verdict "$arm64" default success
+expect_verdict "$arm64" default-SwiftTUIArguments failure
+expect_output "left no SwiftTUIArguments object"
 
 # --- a failed, empty or host-targeted compile fails --------------------------
 reset_fakes
