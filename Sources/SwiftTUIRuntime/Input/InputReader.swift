@@ -373,7 +373,7 @@ extension InputReader {
               let replay = takeProbeInput()
               return replay.isEmpty
                 ? Self.readWindowsInput(
-                  controller: controller, fileDescriptor: fileDescriptor, issues: issues)
+                  controller: controller, fileDescriptor: fileDescriptor)
                 : .bytes(replay)
             })
           else {
@@ -395,7 +395,7 @@ extension InputReader {
             }
             continue
           case .endOfFile, .failure:
-            issues.recordInputReadFailure(errno: result.failureErrno)
+            result.reportWindowsReadFailure(to: issues)
             flushPendingMouseEvents()
             for event in decoder.flushEscape() { continuation.yield(event) }
             continuation.finish()
@@ -403,8 +403,7 @@ extension InputReader {
           case .wouldBlock:
             break
           }
-          // Console input has no EOF: an empty poll is idle (or a spurious
-          // wakeup after a filtered record run), never end-of-stream.
+          // A timeout or filtered record is idle. Detachment ended the stream above.
           if !pendingMouseEvents.isEmpty {
             flushPendingMouseEvents()
           }
@@ -452,7 +451,7 @@ extension InputReader {
               let replay = takeProbeInput()
               return replay.isEmpty
                 ? Self.readWindowsInput(
-                  controller: controller, fileDescriptor: fileDescriptor, issues: issues)
+                  controller: controller, fileDescriptor: fileDescriptor)
                 : .bytes(replay)
             })
           else {
@@ -469,7 +468,7 @@ extension InputReader {
             await Task.yield()
             continue
           case .endOfFile, .failure:
-            issues.recordInputReadFailure(errno: result.failureErrno)
+            result.reportWindowsReadFailure(to: issues)
             for event in decoder.flushEscape() { continuation.yield(event) }
             continuation.finish()
             return
@@ -487,25 +486,13 @@ extension InputReader {
     }
     private static func readWindowsInput(
       controller: WindowsTerminalController,
-      fileDescriptor: Int32,
-      issues: RuntimeIssueMailbox.Contents
+      fileDescriptor: Int32
     ) -> TerminalInputReadResult {
       guard controller.isATTY(fileDescriptor) else {
         return readWindowsRedirectedInputChunk(from: fileDescriptor, maxBytes: 512)
       }
-      do {
-        let bytes = try controller.read(
-          from: fileDescriptor, maxBytes: 512, timeoutMilliseconds: 0)
-        return bytes.isEmpty ? .wouldBlock : .bytes(bytes)
-      } catch {
-        // The console has no end of input, so the next poll tries again.
-        // recovery-reported: input.readFailed
-        issues.record(
-          RuntimeIssue(
-            severity: .error, code: .Input.readFailed, origin: .system,
-            message: "A read of the console's input failed. SwiftTUI tries again.",
-            detail: String(describing: error)))
-        return .wouldBlock
+      return .windowsConsole { () throws(WindowsConsoleReadError) in
+        try controller.read(from: fileDescriptor, maxBytes: 512, timeoutMilliseconds: 0)
       }
     }
   #else

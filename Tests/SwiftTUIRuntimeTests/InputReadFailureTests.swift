@@ -1,9 +1,48 @@
+import Testing
+
+@testable import SwiftTUIRuntime
+
+@Suite
+struct WindowsConsoleReadTests {
+  @Test("only an empty poll is idle")
+  func idleAndInput() {
+    #expect(TerminalInputReadResult.windowsConsole { [] } == .wouldBlock)
+    #expect(TerminalInputReadResult.windowsConsole { [65] } == .bytes([65]))
+  }
+
+  private func failedRead(_ code: UInt32) -> TerminalInputReadResult {
+    .windowsConsole { () throws(WindowsConsoleReadError) in
+      throw WindowsConsoleReadError(code: code)
+    }
+  }
+
+  @Test(
+    "a detached console ends the stream without a diagnostic",
+    arguments: [UInt32(6), 38, 109, 232, 233, 1167])
+  func detached(_ code: UInt32) {
+    let mailbox = RuntimeIssueMailbox.Contents()
+    let result = failedRead(code)
+    #expect(result == .endOfFile)
+    result.reportWindowsReadFailure(to: mailbox)
+    #expect(mailbox.pending.isEmpty)
+  }
+
+  @Test(
+    "a console error ends the stream with one Win32 diagnostic",
+    arguments: [UInt32(5), 87, UInt32.max])
+  func failed(_ code: UInt32) {
+    let mailbox = RuntimeIssueMailbox.Contents()
+    let result = failedRead(code)
+    #expect(result == .failure(errno: Int32(bitPattern: code)))
+    result.reportWindowsReadFailure(to: mailbox)
+    let issues = mailbox.drain()
+    #expect(issues.map(\.typedCode) == [.Input.readFailed])
+    #expect(issues.first?.detail == "Win32 error \(code)")
+  }
+}
+
 // The reader of a descriptor is the POSIX one; Windows reads the console.
 #if !os(Windows)
-  import Testing
-
-  @testable import SwiftTUIRuntime
-
   #if canImport(Darwin)
     import Darwin
   #elseif canImport(Glibc)

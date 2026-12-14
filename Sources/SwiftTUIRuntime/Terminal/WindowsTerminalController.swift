@@ -203,7 +203,7 @@ import SwiftTUICore
       from fileDescriptor: Int32,
       maxBytes: Int,
       timeoutMilliseconds: Int
-    ) throws -> [UInt8] {
+    ) throws(WindowsConsoleReadError) -> [UInt8] {
       guard maxBytes > 0 else { return [] }
 
       // Serve bytes synthesized past a previous call's maxBytes first.
@@ -218,24 +218,29 @@ import SwiftTUICore
       }
 
       guard let handle = unsafe win32Handle(for: fileDescriptor) else {
-        return []
+        throw WindowsConsoleReadError(code: DWORD(ERROR_INVALID_HANDLE))
       }
       // WaitForSingleObject takes a DWORD in which DWORD.max is INFINITE.
       // Clamping keeps every in-range value, treats a negative value as zero
       // and turns a longer wait into the longest finite one, instead of
       // trapping (the POSIX arm clamps to poll(2)'s int the same way).
       let wait = min(DWORD(clamping: timeoutMilliseconds), DWORD.max - 1)
-      guard unsafe WaitForSingleObject(handle, wait) == WAIT_OBJECT_0
-      else {
-        return []
+      let status = unsafe WaitForSingleObject(handle, wait)
+      if status == WAIT_TIMEOUT { return [] }
+      guard status == WAIT_OBJECT_0 else {
+        let code = status == WAIT_FAILED ? GetLastError() : status
+        throw WindowsConsoleReadError(code: code)
       }
 
       var records = [INPUT_RECORD](repeating: INPUT_RECORD(), count: 128)
       var recordCount: DWORD = 0
-      let ok = records.withUnsafeMutableBufferPointer { buffer in
-        unsafe ReadConsoleInputW(handle, buffer.baseAddress, DWORD(buffer.count), &recordCount)
+      let failure = records.withUnsafeMutableBufferPointer { buffer -> DWORD? in
+        guard
+          unsafe ReadConsoleInputW(handle, buffer.baseAddress, DWORD(buffer.count), &recordCount)
+        else { return GetLastError() }
+        return nil
       }
-      guard ok else { return [] }
+      if let failure { throw WindowsConsoleReadError(code: failure) }
 
       var bytes: [UInt8] = []
       var resized = false

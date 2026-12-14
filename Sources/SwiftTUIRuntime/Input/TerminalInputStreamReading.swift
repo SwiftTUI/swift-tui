@@ -166,3 +166,41 @@ package func drainAvailableTerminalInput(
     }
   }
 }
+
+/// A Win32 code is unsigned. In particular, access denied (5) has the same
+/// numeric value as POSIX EIO and must not be swallowed as a hangup.
+struct WindowsConsoleReadError: Error, Equatable {
+  let code: UInt32
+
+  var result: TerminalInputReadResult {
+    switch code {
+    // INVALID_HANDLE, HANDLE_EOF, BROKEN_PIPE, NO_DATA, PIPE_NOT_CONNECTED,
+    // DEVICE_NOT_CONNECTED.
+    case 6, 38, 109, 232, 233, 1167: return .endOfFile
+    default: return .failure(errno: Int32(bitPattern: code))
+    }
+  }
+}
+
+extension TerminalInputReadResult {
+  static func windowsConsole(
+    _ read: () throws(WindowsConsoleReadError) -> [UInt8]
+  ) -> Self {
+    do {
+      let bytes = try read()
+      return bytes.isEmpty ? .wouldBlock : .bytes(bytes)
+    } catch {
+      // recovery-reported: input.readFailed
+      return error.result
+    }
+  }
+
+  func reportWindowsReadFailure(to issues: RuntimeIssueMailbox.Contents) {
+    guard case .failure(let code) = self else { return }
+    issues.record(
+      RuntimeIssue(
+        severity: .error, code: .Input.readFailed, origin: .system,
+        message: "A read of the input failed, so the input of the scene ended.",
+        detail: "Win32 error \(UInt32(bitPattern: code))"))
+  }
+}

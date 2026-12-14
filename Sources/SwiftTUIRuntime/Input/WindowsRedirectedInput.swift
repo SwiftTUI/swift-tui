@@ -9,19 +9,24 @@
     maxBytes: Int
   ) -> TerminalInputReadResult {
     guard let handle = unsafe win32Handle(for: fileDescriptor) else {
-      return .failure(errno: Int32(ERROR_INVALID_HANDLE))
+      return .endOfFile
     }
+    SetLastError(0)
     let type = unsafe GetFileType(handle)
     var count = maxBytes
     if type == DWORD(FILE_TYPE_PIPE) {
       var available: DWORD = 0
       guard unsafe PeekNamedPipe(handle, nil, 0, nil, &available, nil) else {
-        return windowsReadFailure(GetLastError())
+        return WindowsConsoleReadError(code: GetLastError()).result
       }
       guard available > 0 else { return .wouldBlock }
       count = min(count, Int(available))
+    } else if type == DWORD(FILE_TYPE_UNKNOWN) {
+      let code = GetLastError()
+      return WindowsConsoleReadError(code: code == 0 ? DWORD(ERROR_INVALID_HANDLE) : code).result
     } else if type != DWORD(FILE_TYPE_DISK) {
-      return .failure(errno: Int32(ERROR_INVALID_HANDLE))
+      // GetConsoleMode can stop recognizing the handle after detachment.
+      return .endOfFile
     }
     var bytesRead: DWORD = 0
     var failure: DWORD = 0
@@ -31,14 +36,7 @@
       initialized = Int(bytesRead)
     }
     if !bytes.isEmpty { return .bytes(bytes) }
-    if failure != 0 { return windowsReadFailure(failure) }
+    if failure != 0 { return WindowsConsoleReadError(code: failure).result }
     return .endOfFile
-  }
-
-  private func windowsReadFailure(_ error: DWORD) -> TerminalInputReadResult {
-    if error == DWORD(ERROR_BROKEN_PIPE) || error == DWORD(ERROR_HANDLE_EOF) {
-      return .endOfFile
-    }
-    return .failure(errno: Int32(bitPattern: error))
   }
 #endif
