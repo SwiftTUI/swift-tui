@@ -27,20 +27,16 @@ package struct WallClockInstant: Equatable, Sendable {
   }
 
   package static func now() -> WallClockInstant {
-    #if canImport(ucrt)
-      return WallClockInstant(seconds: Int64(_time64(nil)))
+    var now = timespec()
+    #if canImport(WASILibc) || canImport(ucrt)
+      // Both libraries expose the C11 calendar clock. Windows _time64 loses milliseconds.
+      let isRead = unsafe timespec_get(&now, TIME_UTC) == TIME_UTC
     #else
-      var now = timespec()
-      #if canImport(WASILibc)
-        // Swift cannot import this libc's macro `CLOCK_REALTIME`.
-        let isRead = unsafe timespec_get(&now, TIME_UTC) == TIME_UTC
-      #else
-        let isRead = unsafe clock_gettime(CLOCK_REALTIME, &now) == 0
-      #endif
-      guard isRead else { return WallClockInstant(seconds: 0) }
-      return WallClockInstant(
-        seconds: Int64(now.tv_sec), milliseconds: Int(now.tv_nsec) / 1_000_000)
+      let isRead = unsafe clock_gettime(CLOCK_REALTIME, &now) == 0
     #endif
+    guard isRead else { return WallClockInstant(seconds: 0) }
+    return WallClockInstant(
+      seconds: Int64(now.tv_sec), milliseconds: Int(now.tv_nsec) / 1_000_000)
   }
 
   /// `2026-12-11T19:36:42.007Z`.
