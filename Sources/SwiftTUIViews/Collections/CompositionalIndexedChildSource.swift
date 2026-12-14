@@ -52,8 +52,11 @@ package func appendDeclaredContent<V: View>(
     }
   }
   var nodes: [ResolvedNode] = []
+  // The window delivers lifecycle for indexed children, including static
+  // snapshots. Resolving the snapshot must not also register it as visible.
+  let childContext = result.indexed ? context.suppressingStructuralLifecycle() : context
   appendDeclaredChildNodes(
-    view, in: context, kindName: kindName, nextIndex: &nextIndex, into: &nodes
+    view, in: childContext, kindName: kindName, nextIndex: &nextIndex, into: &nodes
   )
   if result.indexed {
     for node in nodes {
@@ -181,7 +184,9 @@ package func appendDeclaredContentWork<V: View>(
     }
     let children = DeclaredChildrenWorkState()
     children.nextIndex = state.nextIndex
-    return appendDeclaredChildWork(view, in: context, kindName: kindName, into: children).map { _ in
+    let childContext = state.result.indexed ? context.suppressingStructuralLifecycle() : context
+    return appendDeclaredChildWork(view, in: childContext, kindName: kindName, into: children).map {
+      _ in
       state.nextIndex = children.nextIndex
       if state.result.indexed {
         for node in children.nodes {

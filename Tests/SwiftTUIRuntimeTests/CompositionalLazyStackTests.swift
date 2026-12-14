@@ -197,6 +197,58 @@ struct CompositionalLazyStackTests {
     #expect(IndexedChildRealizationProbe.realizedChildCount == 0)
   }
 
+  @Test(
+    "static children on either side of a ForEach follow the visible window",
+    arguments: [false, true])
+  func staticChildLifecycle(horizontal: Bool) async throws {
+    let first = StaticChildProbe()
+    let last = StaticChildProbe()
+    let harness = try StressRuntimeHarness(
+      rootIdentity: testIdentity("StaticLifecycle"), size: .init(width: 8, height: 8)
+    ) {
+      ScrollView(
+        horizontal ? .horizontal : .vertical,
+        position: .constant(
+          .init(x: horizontal ? first.offset : 0, y: horizontal ? 0 : first.offset))
+      ) {
+        if horizontal {
+          LazyHStack(spacing: 0) {
+            first.child("A")
+            ForEach(0..<40) { _ in Text(".") }
+            last.child("Z")
+          }
+        } else {
+          LazyVStack(spacing: 0) {
+            first.child("A")
+            ForEach(0..<40) { _ in Text(".") }
+            last.child("Z")
+          }
+        }
+      }
+    }
+    defer { harness.shutdown() }
+    for cycle in 1...2 {
+      for (offset, active, idle, label) in [(0, first, last, "A"), (34, last, first, "Z")] {
+        first.offset = offset
+        _ = try harness.renderAfterExternalMutation()
+        _ = try harness.render()
+        #expect(harness.frame.contains(label))
+        try await waitForComposition { active.starts >= cycle }
+        #expect(active.appearances == cycle)
+        #expect(active.starts == cycle)
+        #expect(idle.appearances == idle.disappearances)
+        #expect(idle.starts == idle.cancellations)
+        first.offset = 20
+        _ = try harness.renderAfterExternalMutation()
+        _ = try harness.render()
+        try await waitForComposition { active.cancellations >= cycle }
+        #expect(active.disappearances == cycle)
+        #expect(active.cancellations == cycle)
+        #expect(harness.activeTaskCount == 0)
+      }
+    }
+  }
+
   @Test("live row state and task survive preceding segment changes and retire on removal")
   func liveStateAndTasks() async throws {
     let probe = CompositionTaskProbe()
@@ -328,5 +380,25 @@ private struct CompositionLifetimeRow: View {
   }
   private func capture() {
     if index == 0 { probe.owner = ViewNodeContext.current }
+  }
+}
+
+@MainActor
+private final class StaticChildProbe {
+  var offset = 0
+  var appearances = 0
+  var disappearances = 0
+  var starts = 0
+  var cancellations = 0
+
+  func child(_ label: String) -> some View {
+    Text(label)
+      .onAppear { self.appearances += 1 }
+      .onDisappear { self.disappearances += 1 }
+      .task {
+        self.starts += 1
+        await suspendUntilCancelled()
+        if Task.isCancelled { self.cancellations += 1 }
+      }
   }
 }
