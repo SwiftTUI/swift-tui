@@ -611,6 +611,7 @@ struct InteractiveRuntimeTests {
           "\u{001B}[?u\u{001B}[c",
           "\u{001B}[2J",
           "\u{001B}[1;1H",
+          "\u{001B}[?2026l",
           "\u{001B}[?2004l",
           "\u{001B}[?25h",
           "\u{001B}[0m",
