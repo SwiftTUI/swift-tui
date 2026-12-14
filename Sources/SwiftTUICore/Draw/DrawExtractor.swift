@@ -887,15 +887,21 @@ extension DrawExtractor {
     mode: ShapeFillMode,
     inheritedBorderMask: BorderMask
   ) -> (insetAmount: Int, mode: ShapeFillMode) {
+    // A saturated inset still describes an empty shape. Preserve that
+    // result when reserving space for either of the two strokes.
+    func reservedWidth(_ inset: Int, _ stroke: Int) -> Int {
+      let (sum, overflow) = inset.addingReportingOverflow(stroke)
+      return overflow ? (stroke > 0 ? .max : .min) : sum
+    }
     let existingReservedWidth =
       switch mode {
       case .full:
         insetAmount
       case .interior(let strokeWidth):
-        insetAmount + strokeWidth
+        reservedWidth(insetAmount, strokeWidth)
       }
     let borderReservedWidth =
-      inheritedBorderMask.insetAmount + inheritedBorderMask.strokeWidth
+      reservedWidth(inheritedBorderMask.insetAmount, inheritedBorderMask.strokeWidth)
     let finalReservedWidth = max(existingReservedWidth, borderReservedWidth)
     let finalInsetAmount = max(insetAmount, inheritedBorderMask.insetAmount)
     let additionalInset = max(0, finalReservedWidth - finalInsetAmount)

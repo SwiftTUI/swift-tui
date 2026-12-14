@@ -7,6 +7,34 @@ import Testing
 @MainActor
 @Suite
 struct CurvedInteriorFillTests {
+  @Test("oversized insets leave fill, stroke, border and masked background empty")
+  func oversizedInsets() {
+    func expectEmpty<V: View>(_ view: V) {
+      let result = DefaultRenderer().render(
+        view.frame(width: 12, height: 6, alignment: .topLeading),
+        context: .init(identity: testIdentity("oversized")))
+      let cells = result.rasterSurface.cells
+      #expect(cells.count == 6)
+      #expect(
+        cells.joined().allSatisfy {
+          $0.character == " " && $0.style?.backgroundColor == nil
+            && $0.style?.foregroundColor == nil
+        })
+    }
+    func check<S: InsettableShape>(_ shape: S) {
+      expectEmpty(shape.fill(Color.blue))
+      expectEmpty(shape.stroke(Color.white))
+      expectEmpty(shape.strokeBorder(Color.white))
+      expectEmpty(
+        EmptyView().frame(width: 12, height: 6)
+          .background(Color.blue)
+          .overlay { shape.strokeBorder(Color.white) })
+    }
+    check(Rectangle().inset(by: 4))
+    check(Rectangle().inset(by: .max))
+    check(Rectangle().inset(by: .max).inset(by: .max))
+  }
+
   @Test("T267: curved stroke borders inset background fills", arguments: 0..<3, [false, true])
   func curvedBordersInsetBackground(shape: Int, gradient: Bool) throws {
     let width = shape == 0 ? 12 : 14
