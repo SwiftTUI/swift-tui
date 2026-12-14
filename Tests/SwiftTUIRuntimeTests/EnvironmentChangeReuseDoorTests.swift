@@ -87,9 +87,8 @@ private struct Plain: View {
   }
 }
 
-/// Two of these are not equal, but both have one debug description. `ForEach`
-/// counts duplicates by value and spells an identity with the debug
-/// description, so two rows get two nodes and one identity.
+/// Unequal values can print the same description. Each reader must keep
+/// its own identity and subscription through reuse and an environment change.
 private struct SameSpelling: Hashable, Sendable, CustomDebugStringConvertible {
   let raw: Int
   var debugDescription: String { "same" }
@@ -217,8 +216,8 @@ struct EnvironmentChangeReuseDoorTests {
     #expect(counts["c"] == 1)
   }
 
-  @Test("readers that share one identity all get the changed value")
-  func readersThatShareOneIdentityAllGetTheChange() {
+  @Test("readers whose IDs print alike both get the changed value")
+  func readersWithMatchingDescriptionsBothGetTheChange() {
     struct Root: View {
       let theme: String
       let counts: BodyCounts
@@ -238,10 +237,9 @@ struct EnvironmentChangeReuseDoorTests {
     let first = frame(Root(theme: "one", counts: counts), in: renderer, first: true)
     #expect(rows(first, containing: "row1:one") == 1)
     #expect(rows(first, containing: "row2:one") == 1)
-    // The premise: two live reader nodes, one identity.
     let readers = readerIdentities(of: DoorThemeKey.self, in: renderer)
     #expect(readers.count == 2)
-    #expect(Set(readers).count == 1)
+    #expect(Set(readers).count == 2)
 
     // Nothing changed, so the door serves both rows.
     _ = frame(Root(theme: "one", counts: counts), in: renderer)
@@ -253,6 +251,7 @@ struct EnvironmentChangeReuseDoorTests {
     #expect(rows(third, containing: "row2:two") == 1)
     #expect(counts["row1"] == 2)
     #expect(counts["row2"] == 2)
+    #expect(Set(readerIdentities(of: DoorThemeKey.self, in: renderer)) == Set(readers))
   }
 
   @Test("a reader outside the subtree of the write is served")
