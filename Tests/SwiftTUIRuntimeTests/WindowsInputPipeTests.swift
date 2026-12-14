@@ -26,6 +26,26 @@
         keys == [KeyPress(.character("é")), KeyPress(.character("😀")), KeyPress(.character("q"))])
     }
 
+    @Test("a denied Windows read reports once and finishes", arguments: [false, true])
+    func deniedRead(terminalEvents: Bool) async throws {
+      let pipe = try WindowsPipeFixture()
+      // The write end is a valid handle, but PeekNamedPipe requires read access.
+      let reader = InputReader(fileDescriptor: pipe.output)
+      let mailbox = RuntimeIssueMailbox.Contents()
+      var count = 0
+      if terminalEvents {
+        let events = RuntimeIssueMailbox.$substitute.withValue(mailbox) { reader.inputEvents() }
+        for await _ in events { count += 1 }
+      } else {
+        let events = RuntimeIssueMailbox.$substitute.withValue(mailbox) { reader.events() }
+        for await _ in events { count += 1 }
+      }
+      #expect(count == 0)
+      let issues = mailbox.drain()
+      #expect(issues.map(\.typedCode) == [.Input.readFailed])
+      #expect(issues.first?.detail == "Win32 error 5")
+    }
+
     @Test("a Windows pipe that nobody reads cannot hold the console writer past its deadline")
     func blockedWrite() throws {
       let pipe = try WindowsPipeFixture()
@@ -33,11 +53,13 @@
       // The fixture requests a 4 KiB pipe. Keep both ends open and never
       // read from it. A large write must encounter backpressure.
       let output = String(repeating: "w", count: 1_048_576)
-      let budget = TerminalWriteBudget(deadline: .now + .milliseconds(100))
+      let start = ContinuousClock.now
+      let budget = TerminalWriteBudget(deadline: start + .milliseconds(100))
       #expect(throws: TerminalHostError.failedToWrite(errno: ETIMEDOUT)) {
         try controller.write(output, to: pipe.output, budget: budget)
       }
       #expect(budget.expired)
+      #expect(start.duration(to: .now) < .seconds(2))
     }
 
     @Test("an idle redirected pipe remains cancellable")

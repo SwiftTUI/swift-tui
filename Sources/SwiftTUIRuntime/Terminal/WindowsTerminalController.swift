@@ -175,7 +175,7 @@ import SwiftTUICore
         guard
           unsafe DuplicateHandle(
             GetCurrentProcess(), source, GetCurrentProcess(), &duplicate, 0,
-            WindowsBool(false), DWORD(DUPLICATE_SAME_ACCESS)), let duplicate
+            false, DWORD(DUPLICATE_SAME_ACCESS)), let duplicate = unsafe duplicate
         else {
           throw TerminalHostError.failedToWrite(errno: lastWin32Errno())
         }
@@ -193,7 +193,7 @@ import SwiftTUICore
         // that ignores that request.
         threadID.withLock { id in
           guard let id,
-            let thread = unsafe OpenThread(DWORD(THREAD_TERMINATE), WindowsBool(false), id)
+            let thread = unsafe OpenThread(DWORD(THREAD_TERMINATE), false, id)
           else { return }
           defer { _ = unsafe CloseHandle(thread) }
           _ = unsafe CancelSynchronousIo(thread)
