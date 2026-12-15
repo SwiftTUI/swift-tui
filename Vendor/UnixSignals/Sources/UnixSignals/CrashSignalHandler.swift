@@ -12,8 +12,6 @@
   public import Glibc
 #elseif canImport(Musl)
   public import Musl
-#elseif canImport(Android)
-  public import Android
 #endif
 
 #if !os(Windows) && !os(WASI)
@@ -219,8 +217,8 @@
           // __sigaction_u is a C union; assigning into one of its members has
           // no static type-safety guarantee, so this read is genuinely unsafe.
           unsafe action.__sigaction_u.__sa_handler = crashSignalHandler
-        #elseif canImport(Glibc) || canImport(Musl) || canImport(Android)
-          // The Glibc/Musl/Android shape is a typed struct, no `unsafe` needed.
+        #elseif canImport(Glibc) || canImport(Musl)
+          // The Glibc/Musl shape is a typed struct, no `unsafe` needed.
           action.__sigaction_handler = .init(sa_handler: crashSignalHandler)
         #endif
         // SA_RESETHAND/SA_ONSTACK Swift-import types differ across platforms

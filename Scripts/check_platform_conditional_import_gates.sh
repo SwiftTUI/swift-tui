@@ -17,7 +17,7 @@ fail() {
 # `#if canImport(<module>)` gate in the package, compiling code the platform
 # cannot support. Gates on conditionally-edged siblings must therefore be
 # platform mirrors of the manifest allowlist (`#if os(macOS) || os(iOS) ||
-# os(Linux) || os(Android)`), never `canImport`.
+# os(Linux)`), never `canImport`.
 #
 # This check derives the conditionally-edged dependency names from
 # Package.swift and rejects `canImport(<name>)` in non-test sources.
@@ -66,7 +66,7 @@ done
 
 if [ -n "$violations" ]; then
   printf '[check_platform_conditional_import_gates] canImport gate(s) on conditionally-edged modules:\n%s' "$violations" >&2
-  fail "replace each with the platform mirror of the manifest allowlist: #if os(macOS) || os(iOS) || os(Linux) || os(Android)"
+  fail "replace each with the platform mirror of the manifest allowlist: #if os(macOS) || os(iOS) || os(Linux)"
 fi
 
 count=$(printf '%s\n' "$conditional_modules" | wc -l | tr -d ' ')

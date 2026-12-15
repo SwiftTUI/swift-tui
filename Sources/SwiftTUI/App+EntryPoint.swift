@@ -3,7 +3,7 @@ import SwiftTUIPlatformIO
 public import SwiftTUIRuntime
 import SwiftTUITerminalCLI
 
-#if os(macOS) || os(iOS) || os(Linux) || os(Android) || os(Windows)
+#if os(macOS) || os(iOS) || os(Linux) || os(Windows)
   import SwiftTUIWebHostCLI
 #endif
 
@@ -123,7 +123,7 @@ extension App where Self: SwiftTUICommand {
 /// the web host the launcher has no web arm, and `--web` fails with the clear
 /// not-linked diagnostic.
 private func installWebLaunch() {
-  #if os(macOS) || os(iOS) || os(Linux) || os(Android) || os(Windows)
+  #if os(macOS) || os(iOS) || os(Linux) || os(Windows)
     SwiftTUILauncher.installWebHost()
   #endif
 }

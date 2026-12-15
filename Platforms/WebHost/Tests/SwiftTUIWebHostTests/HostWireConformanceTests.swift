@@ -1,6 +1,3 @@
-// Excluded from Windows builds (Windows plan, Stage 6 item 3): the cross-host
-// wire-conformance suite drives the Android and WebHost adapters, whose
-// modules build empty on Windows (whole-file-guarded).
 #if !os(Windows)
 
   import Foundation
@@ -41,8 +38,7 @@
 
     @Test("strict JSON admits fractional numbers only at declared wire keys")
     func strictJSONAdmitsFractionalNumbersOnlyAtDeclaredKeys() throws {
-      // `opacity` is a `Double` on the Kotlin and TypeScript hosts, including when
-      // it is nested inside the emitted image array.
+      // Image opacity is fractional even when nested inside the emitted image array.
       let parsed = try HostWireConformanceJSON.parse(
         Data(#"{"images":[{"opacity":0.375}]}"#.utf8), context: "number-meta")
       let images = try parsed.object(keys: ["images"], context: "number-meta")["images"]
@@ -62,7 +58,7 @@
       let corpus = try HostWireConformanceCorpus.load(
         directory: HostWireConformanceStreamRecorder.fixtureDirectory)
       #expect(corpus.manifest.formatVersion == 1)
-      #expect(corpus.manifest.fixtures.count == 12)
+      #expect(corpus.manifest.fixtures.count == 11)
       #expect(corpus.fixtures.count == corpus.manifest.fixtures.count)
       // S3d recorded its fixture from the real changed encoder, so `s3d` is now
       // part of the census rather than forbidden from it.
@@ -70,34 +66,10 @@
         corpus.manifest.fixtures.filter { $0.requiresStage == .s3d }.map(\.scenario)
           == ["style-append-splices-onto-the-retained-table"])
 
-      let declarations: [HostWireConformanceRunnerDeclaration] = [
-        .swiftAndroidABI, .swiftWebSocketChannel,
-      ]
-      // S3a and S3b have both landed, so no host fixture is inactive: an
-      // unaccounted fixture is a failure, not a silent skip.
-      #expect(declarations.map(\.implementedStages) == [[.s3a], [.s3b]])
-      #expect(declarations.allSatisfy { $0.inactiveEntries(in: corpus.manifest).isEmpty })
-      #expect(
-        declarations.map { $0.requiredEntries(in: corpus.manifest).map(\.requiresStage) }
-          == [[.s3a], [.s3b]])
-    }
-
-    @MainActor
-    @Test("swift-android-abi executes the S3a delivery-commit scenario")
-    func androidABIRunnerExecutesDeliveryCommitScenario() async throws {
-      let corpus = try HostWireConformanceCorpus.load(
-        directory: HostWireConformanceStreamRecorder.fixtureDirectory)
-      let executed = try await HostWireConformanceAndroidABIRunner.runActiveFixtures(corpus)
-      #expect(executed == ["android-delivery-commits-copied-candidate"])
-      #expect(
-        executed
-          == HostWireConformanceRunnerDeclaration.swiftAndroidABI.requiredEntries(
-            in: corpus.manifest
-          ).map(\.scenario))
-      #expect(
-        HostWireConformanceRunnerDeclaration.swiftAndroidABI.inactiveEntries(
-          in: corpus.manifest
-        ).isEmpty)
+      let channel = HostWireConformanceRunnerDeclaration.swiftWebSocketChannel
+      #expect(channel.implementedStages == [.s3b])
+      #expect(channel.inactiveEntries(in: corpus.manifest).isEmpty)
+      #expect(channel.requiredEntries(in: corpus.manifest).map(\.requiresStage) == [.s3b])
     }
 
     @Test("swift-websocket-channel executes the S3b detached-backlog scenario")
@@ -149,7 +121,7 @@
           mutationClass: mutationClass,
           bodySHA256: String(repeating: "0", count: 64),
           requiresStage: .s1,
-          runners: [.swiftReference, .webCanvas, .webDOM, .android]
+          runners: [.swiftReference, .webCanvas, .webDOM]
         )
       }
       #expect(throws: HostWireConformanceError.self) {
@@ -363,52 +335,6 @@
     func hostFixtureExpectationsAreSequentiallyBound() throws {
       let corpus = try HostWireConformanceCorpus.load(
         directory: HostWireConformanceStreamRecorder.fixtureDirectory)
-      let android = try #require(
-        corpus.fixtures["conformance-android-delivery-commit.jsonl"])
-      #expect(throws: HostWireConformanceError.self) {
-        try HostWireConformanceCorpus.validateSequentialSemantics(
-          Array(android.steps.dropLast()),
-          entry: android.entry
-        )
-      }
-      var reorderedAndroid = android.steps
-      let (androidExpectationStep, androidExpectation) = try Self.firstExpectation(in: android)
-      let reversedDeliveries = try Self.reversingArrayOrder(
-        "androidDeliveries",
-        in: androidExpectation
-      )
-      reorderedAndroid[androidExpectationStep] = .expect(reversedDeliveries)
-      #expect(throws: HostWireConformanceError.self) {
-        try HostWireConformanceCorpus.validateSequentialSemantics(
-          reorderedAndroid,
-          entry: android.entry
-        )
-      }
-      for (path, value) in [
-        (
-          [JSONPathPart.key("androidDeliveries"), .index(0), .key("label")],
-          HostWireConformanceJSON.string("wrong-copy")
-        ),
-        (
-          [JSONPathPart.key("androidDeliveries"), .index(0), .key("capacity")],
-          HostWireConformanceJSON.integer(1)
-        ),
-      ] {
-        let corruptedExpectation = try Self.settingJSONValue(
-          at: path,
-          to: value,
-          in: androidExpectation
-        )
-        var corruptedAndroid = android.steps
-        corruptedAndroid[androidExpectationStep] = .expect(corruptedExpectation)
-        #expect(throws: HostWireConformanceError.self) {
-          try HostWireConformanceCorpus.validateSequentialSemantics(
-            corruptedAndroid,
-            entry: android.entry
-          )
-        }
-      }
-
       let channel = try #require(
         corpus.fixtures["conformance-websocket-detached-backlog.jsonl"])
       let channelExpectation = try Self.expectation(in: channel)
@@ -543,99 +469,6 @@
             context: "reference-meta"
           )
         }
-      }
-    }
-
-    @Test("Android ABI expectation axes are exact")
-    func androidABIExpectationMetaTestsHaveTeeth() throws {
-      let corpus = try HostWireConformanceCorpus.load(
-        directory: HostWireConformanceStreamRecorder.fixtureDirectory)
-      let fixture = try #require(corpus.fixtures["conformance-android-delivery-commit.jsonl"])
-      let expected = try Self.expectation(in: fixture)
-      // The undersized-copy interval carries the `copied:false` / `record:null`
-      // axes the first interval cannot express; corrupting either must fail.
-      let undersized = Self.expectations(in: fixture)[1]
-      for path in [
-        [JSONPathPart.key("androidDeliveries"), .index(0), .key("copied")],
-        [JSONPathPart.key("androidDeliveries"), .index(0), .key("record")],
-      ] {
-        let corrupted = try Self.replacingJSONValue(at: path, in: undersized)
-        #expect(throws: HostWireConformanceError.self) {
-          try HostWireConformanceExactComparator.requireEqual(
-            undersized,
-            corrupted,
-            context: "android-abi-undersized-meta"
-          )
-        }
-      }
-      let paths: [[JSONPathPart]] = [
-        [.key("androidDeliveries"), .index(0), .key("reported")],
-        [.key("androidDeliveries"), .index(0), .key("capacity")],
-        [.key("androidDeliveries"), .index(0), .key("returned")],
-        [.key("androidDeliveries"), .index(0), .key("copied")],
-        [.key("androidDeliveries"), .index(0), .key("record"), .key("kind")],
-        [.key("androidDeliveries"), .index(0), .key("record"), .key("epoch")],
-        [.key("androidDeliveries"), .index(0), .key("record"), .key("gen")],
-        [.key("androidDeliveries"), .index(1), .key("record"), .key("baselineGen")],
-        [
-          .key("androidDeliveries"), .index(0), .key("record"), .key("rows"), .index(0),
-          .key("row"),
-        ],
-        [
-          .key("androidDeliveries"), .index(0), .key("record"), .key("rows"), .index(0),
-          .key("cells"), .index(0), .key("column"),
-        ],
-        [
-          .key("androidDeliveries"), .index(0), .key("record"), .key("rows"), .index(0),
-          .key("cells"), .index(0), .key("text"),
-        ],
-        [
-          .key("androidDeliveries"), .index(0), .key("record"), .key("rows"), .index(0),
-          .key("cells"), .index(0), .key("span"),
-        ],
-      ]
-      for path in paths {
-        let corrupted = try Self.replacingJSONValue(at: path, in: expected)
-        #expect(throws: HostWireConformanceError.self) {
-          try HostWireConformanceExactComparator.requireEqual(
-            expected,
-            corrupted,
-            context: "android-abi-meta"
-          )
-        }
-      }
-      for path in [
-        [
-          JSONPathPart.key("androidDeliveries"), .index(0), .key("record"), .key("rows"),
-        ],
-        [
-          JSONPathPart.key("androidDeliveries"), .index(0), .key("record"), .key("rows"),
-          .index(0), .key("cells"),
-        ],
-      ] {
-        let corrupted = try Self.replacingArrayCensus(at: path, in: expected)
-        #expect(throws: HostWireConformanceError.self) {
-          try HostWireConformanceExactComparator.requireEqual(
-            expected,
-            corrupted,
-            context: "android-abi-grid-census-meta"
-          )
-        }
-      }
-      let gapBaseline = try Self.appendingAndroidGridCell(to: expected)
-      let corruptedGap = try Self.replacingJSONValue(
-        at: [
-          .key("androidDeliveries"), .index(0), .key("record"), .key("rows"), .index(0),
-          .key("cells"), .index(1), .key("column"),
-        ],
-        in: gapBaseline
-      )
-      #expect(throws: HostWireConformanceError.self) {
-        try HostWireConformanceExactComparator.requireEqual(
-          gapBaseline,
-          corruptedGap,
-          context: "android-abi-grid-gap-meta"
-        )
       }
     }
 

@@ -27,14 +27,13 @@ struct HostWireCapabilitiesTests {
   @Test("retired keys are skipped, so clients still sending them are unaffected")
   func retiredKeysAreSkipped() {
     // The tolerance that lets keys arrive early also lets them leave late.
-    // `maxAndroidSchemaVersion` retired with the legacy keyed-JSON wire;
     // `maxWebSurfaceVersion` and `supportsResync` retired when capabilities
-    // became named feature bits. A client emitting any of them parses
+    // became named feature bits. A client emitting either parses
     // exactly as if it had emitted none.
     let parsed = HostWireCapabilities.fromDeclarationJSON(
       """
       {"maxWebSurfaceVersion":3,"acceptsDeltaFrames":true,\
-      "supportsResync":true,"maxAndroidSchemaVersion":3}
+      "supportsResync":true}
       """
     )
     #expect(parsed == HostWireCapabilities(acceptsDeltaFrames: true))

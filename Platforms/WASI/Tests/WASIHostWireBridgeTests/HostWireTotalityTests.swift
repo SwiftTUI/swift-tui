@@ -138,10 +138,7 @@ struct HostWireTotalityTests {
     state.announcesDebugBuild = true
     let record = try Self.decodedSurfaceFrame(
       HostWireFrameEncoder.encode(
-        HostWireFrameModel(
-          Self.fullyPopulatedFrame().hostProjection,
-          terminalStyle: Self.totalityTerminalStyle
-        ),
+        HostWireFrameModel(Self.fullyPopulatedFrame().hostProjection),
         fallbackBackground: TerminalAppearance.fallback.backgroundColor,
         state: &state
       )
@@ -230,12 +227,6 @@ struct HostWireTotalityTests {
 
     #expect(record["preferredGridWidth"] as? Int == 9)
     #expect(record["preferredGridHeight"] as? Int == 8)
-
-    let terminalStyle = try #require(record["terminalStyle"] as? [String: Any])
-    #expect(Set(terminalStyle.keys) == HostWireSchema.WebWire.terminalStyleKeys)
-    let tintColor = try #require(terminalStyle["tintColor"] as? [String: Any])
-    #expect(Set(tintColor.keys) == HostWireSchema.WebWire.colorKeys)
-    #expect(tintColor["hex"] as? String == "#708090FF")
   }
 
   @Test("hyperlink cells emit deduplicated link targets and per-row runs")
@@ -275,10 +266,7 @@ struct HostWireTotalityTests {
     )
     .negotiatedEncodingState(epochID: 2)
     _ = HostWireFrameEncoder.encode(
-      HostWireFrameModel(
-        Self.fullyPopulatedFrame().hostProjection,
-        terminalStyle: Self.totalityTerminalStyle
-      ),
+      HostWireFrameModel(Self.fullyPopulatedFrame().hostProjection),
       fallbackBackground: TerminalAppearance.fallback.backgroundColor,
       state: &state
     )
@@ -291,8 +279,7 @@ struct HostWireTotalityTests {
             damage: HostDamage(
               textRows: [HostDamage.TextRow(row: 0, columnRanges: [0..<2])]
             )
-          ).hostProjection,
-          terminalStyle: Self.totalityTerminalStyle
+          ).hostProjection
         ),
         fallbackBackground: TerminalAppearance.fallback.backgroundColor,
         state: &state
@@ -387,10 +374,7 @@ struct HostWireTotalityTests {
     // sync flow described in swift-tui-org/docs/swift-tui/DEVELOPMENT.md.
     var state = HostWireEncodingState(deltaEnabled: false, epochID: 1)
     let encoded = HostWireFrameEncoder.encode(
-      HostWireFrameModel(
-        Self.fullyPopulatedFrame().hostProjection,
-        terminalStyle: Self.totalityTerminalStyle
-      ),
+      HostWireFrameModel(Self.fullyPopulatedFrame().hostProjection),
       fallbackBackground: TerminalAppearance.fallback.backgroundColor,
       state: &state
     )
@@ -458,18 +442,6 @@ struct HostWireTotalityTests {
       .appendingPathComponent("Transport")
       .appendingPathComponent(filename)
   }
-
-  /// A distinctive resolved appearance for the terminalStyle additive key —
-  /// emitted only on streams whose host consumes a runtime-owned style (the
-  /// converged Android path); the browser-path tests above never pass one.
-  private static let totalityTerminalStyle = TerminalRenderStyle(
-    appearance: TerminalAppearance(
-      foregroundColor: try! .hex("#102030"),
-      backgroundColor: try! .hex("#405060"),
-      tintColor: try! .hex("#708090"),
-      source: .override
-    )
-  )
 
   /// Every host-serialized field populated to a distinctive non-default value,
   /// including the fields the web wire historically dropped: hyperlinks, a

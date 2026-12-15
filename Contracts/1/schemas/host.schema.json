@@ -498,26 +498,6 @@
       ],
       "additionalProperties": true
     },
-    "terminalStyle": {
-      "type": "object",
-      "properties": {
-        "foregroundColor": {
-          "$ref": "#/$defs/color"
-        },
-        "backgroundColor": {
-          "$ref": "#/$defs/color"
-        },
-        "tintColor": {
-          "$ref": "#/$defs/color"
-        }
-      },
-      "required": [
-        "foregroundColor",
-        "backgroundColor",
-        "tintColor"
-      ],
-      "additionalProperties": true
-    },
     "accessibilityProperties": {
       "type": "object",
       "properties": {
@@ -889,9 +869,6 @@
         "preferredGridHeight": {
           "$ref": "#/$defs/dimension"
         },
-        "terminalStyle": {
-          "$ref": "#/$defs/terminalStyle"
-        },
         "rows": {
           "type": "array",
           "items": {
@@ -1051,9 +1028,6 @@
         },
         "preferredGridHeight": {
           "$ref": "#/$defs/dimension"
-        },
-        "terminalStyle": {
-          "$ref": "#/$defs/terminalStyle"
         },
         "encoding": {
           "const": "delta"
@@ -1334,18 +1308,6 @@
         }
       },
       "required": [],
-      "additionalProperties": true
-    },
-    "color": {
-      "type": "object",
-      "properties": {
-        "hex": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "hex"
-      ],
       "additionalProperties": true
     },
     "linkRow": {

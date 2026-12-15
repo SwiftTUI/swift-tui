@@ -8,7 +8,7 @@ import Testing
 
 /// Regression pins for hosted-surface frame retention.
 ///
-/// A production host (SwiftUI/Android) consumes frames through `onFrame` and
+/// A production host (SwiftUI) consumes frames through `onFrame` and
 /// never reads the surface's retained history — that history exists for the
 /// `@_spi(Testing)` frame waiters. Retaining the deep (256-frame) window in a
 /// live host held hundreds of raster + semantics frames at animation cadence

@@ -55,7 +55,7 @@ through the compatibility line.
 
 ## Host and testing contracts
 
-The public `Contracts/1` kit names Swift source, wire, WASM and Android C/JNI
+The public `Contracts/1` kit names Swift source, wire and WASM
 profiles separately. Hosts use supported Host SPI for typed presentation identity
 and owned image payloads. A native host can install a main-actor clipboard
 reader on its raster host with `setClipboardReader(_:)`, so focused
@@ -65,7 +65,4 @@ StyleFixtures. Private renderer/graph access, raw internal probes
 and outgoing SwiftUIHost Raster capture tooling are experimental, even when an
 exact package selection happens to build them.
 
-Platform-only public hosting APIs remain protected on their platforms. Android's
-`AndroidMainExecutorPump.installIfNeeded()` must run before all main-actor work;
-the C host creation entry point performs that bootstrap. Android profiling now
-imports its platform libc and builds as a separately linkable product.
+Platform-only public hosting APIs remain protected on their platforms.

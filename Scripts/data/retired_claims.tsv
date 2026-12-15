@@ -10,7 +10,7 @@ heavy middle of the pipeline runs off the main actor	The frame tail leaves the m
 off-main execution of the heavy stages	The frame tail leaves the main actor only for some frames and some hosts	D5
 evaluate any custom layout on the frame-tail worker	A layout runs on the worker when it and its cache can	D3
 accepts declarations at any time	A WebSocket accepts one declaration for each connection, before its first surface record	D4
-fixture corpus is byte-synced across those repositories	The web and Android repositories hold copies of the wire fixtures; the SwiftUI repository holds none	D4
+fixture corpus is byte-synced across those repositories	The web repository mirrors the wire fixtures. The SwiftUI repository holds none	D4
 toward a 0.9.0 public beta	The compatibility floor is 0.21.0	D5
 framework is Foundation free	The library layers are; a terminal or web host is not	D5
 not bake in focus	An accessibility node carries the focus of its frame	D5
@@ -23,7 +23,6 @@ sized worker stack	The frame tail runs on a Dispatch queue with its usual stack	
 five-module	docs/ARCHITECTURE.md gives the module graph	W8
 module recut	There were two; name the split that is meant, with its plan	W8
 exactly three of semanticsnapshot's	The wire carries what HostWireFrameModel reads	D6
-android always emits	The encoder emits a focus indicator only with a focused identity, for every host	D6
 gates the attach verbs on canimport	TerminalRunner uses a platform test, because the module builds empty elsewhere	D7
 build-order dependencies of that test target	No test target depends on the launch fixtures; the gate builds them	D7
 worker-snapshot budget (4 max(columns	The budget is the smaller side of the terminal	D8

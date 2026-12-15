@@ -11,15 +11,13 @@ The [wire profile](profiles/wire.md) defines admission, state and recovery.
 limits, canonical vocabulary and tuple arities. The [ABNF](grammar/host.abnf)
 owns command framing and scalar syntax. Semantic bounds and transport-specific
 lifecycle rules still apply after structural validation. The
-[Android ABI](profiles/android-abi.md) and [C header](include/swift_tui_android.h)
-specify the binary boundary independently of wire capabilities. The
 [WASI command](profiles/wasi-command.md), [loopback companion](profiles/companion.md)
 and [terminal/CLI](profiles/terminal-cli.md) profiles define their execution,
 bootstrap and ownership boundaries. The [native Swift source profile](profiles/swift-source.md)
 and [compiler-derived inventory](swift/inventory.jsonl) classify host and test
 operations, signature dependencies, actor requirements and default witnesses.
 
-Generated Swift, TypeScript and Kotlin leaf bindings are in `bindings/`.
+Generated Swift and TypeScript leaf bindings are in `bindings/`.
 They contain constants, field sets, tuple arities and the checked UInt64 scalar;
 they do not materialize a JSON tree. Shipping clients perform their own bounded
 single decode and state transitions. A general-purpose schema engine belongs
@@ -42,7 +40,7 @@ stdout. Diagnostics belong on stderr. A nonzero exit, missing/extra observation,
 changed retained state or changed outbound effect fails. A process timeout is
 30 seconds. Trace bytes and expectations are checked in independently of the
 production decoders. The output names exercised and unexercised profiles;
-passing the core trace does not certify an Android library, a browser launch,
+passing the core trace does not certify a browser launch,
 Swift source compatibility or a terminal implementation.
 
 Operations are `feed` (hexadecimal bytes), `action` (target and action),
@@ -81,7 +79,7 @@ failure; an invalid state-bearing record preserves the last valid frame and
 requests repair. Deployed-reader differences belong in the selected comparison
 corpus; they do not expand the canonical writer grammar.
 
-The kit revision, content digest, native ABI major/minor, wire capability bits
+The kit revision, content digest, wire capability bits
 and package release are separate identifiers. Consumers record which profile
 they implement and require, together with the selected schema/binding hashes.
 Generator checks prove copied leaf definitions match their authority; producer

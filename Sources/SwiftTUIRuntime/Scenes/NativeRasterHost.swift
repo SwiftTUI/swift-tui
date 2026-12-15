@@ -1,12 +1,6 @@
 import SwiftTUICore
 import Synchronization
 
-@_spi(Host) @_spi(Testing)
-public enum NativeRasterHostFrameDelivery: Sendable {
-  case asynchronousMainActor
-  case assumedMainActor
-}
-
 /// The frame sink of a retained native host: it receives raster and semantic frames.
 public final class NativeRasterHost:
   LayoutConfigurationHost, RasterHost,
@@ -28,7 +22,6 @@ public final class NativeRasterHost:
   private let clipboardWriter: (@MainActor @Sendable (String) -> Bool)?
 
   @MainActor private var clipboardReader: (@MainActor @Sendable () -> String?)?
-  @MainActor private var linkOpener: (@MainActor @Sendable (LinkDestination) -> Bool)?
 
   public var surfaceSize: CellSize {
     state.withLock(\.surfaceSize)
@@ -71,26 +64,6 @@ public final class NativeRasterHost:
       surfaceSize: surfaceSize,
       appearance: appearance,
       theme: theme,
-      frameDelivery: .asynchronousMainActor,
-      onFrame: onFrame,
-      onClipboardWrite: onClipboardWrite
-    )
-  }
-
-  @_spi(Host)
-  public convenience init(
-    surfaceSize: CellSize,
-    appearance: TerminalAppearance,
-    theme: Theme? = nil,
-    frameDelivery: NativeRasterHostFrameDelivery,
-    onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
-    onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
-  ) {
-    self.init(
-      surfaceSize: surfaceSize,
-      appearance: appearance,
-      theme: theme,
-      frameDelivery: frameDelivery,
       frameHistoryLimit: Self.defaultFrameHistoryLimit,
       onFrame: onFrame,
       onClipboardWrite: onClipboardWrite
@@ -106,29 +79,14 @@ public final class NativeRasterHost:
     surfaceSize: CellSize,
     appearance: TerminalAppearance,
     theme: Theme? = nil,
-    frameDelivery: NativeRasterHostFrameDelivery,
     frameHistoryLimit: Int,
     onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
     onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
   ) {
     self.frameHistoryLimit = max(1, frameHistoryLimit)
-    switch frameDelivery {
-    case .asynchronousMainActor:
-      frameHandler = { frame in
-        Task { @MainActor in
-          onFrame(frame)
-        }
-      }
-    case .assumedMainActor:
-      // The host explicitly promises frames arrive on the main actor (vs the
-      // `.asynchronousMainActor` Task hop). A bare `assumeIsolated` would not
-      // verify that promise in release, so a host that violates it would corrupt
-      // silently; route through the checked helper so a breach is a loud,
-      // attributable crash instead.
-      frameHandler = { frame in
-        withCheckedMainActorAccess("NativeRasterHost.assumedMainActorFrame") {
-          onFrame(frame)
-        }
+    frameHandler = { frame in
+      Task { @MainActor in
+        onFrame(frame)
       }
     }
     clipboardWriter = onClipboardWrite
@@ -206,14 +164,6 @@ public final class NativeRasterHost:
   package func readClipboard() throws -> String? {
     guard let clipboardReader else { throw ClipboardFailure(.noClipboard) }
     return clipboardReader()
-  }
-
-  /// Routes the runtime's default open-link action to the host. A custom
-  /// `OpenLinkAction` and a disabled link never reach `opener`. Hosts that
-  /// install none keep the process-level system opener.
-  @MainActor
-  package func setLinkOpener(_ opener: @escaping @MainActor @Sendable (LinkDestination) -> Bool) {
-    linkOpener = opener
   }
 
   @_spi(Testing) public func waitForFrame(
@@ -351,16 +301,5 @@ extension NativeRasterHost: SemanticFrameHost {
       for: frame.raster,
       damage: frame.rasterDamage
     )
-  }
-}
-
-extension NativeRasterHost: LinkOpeningHost {
-  @MainActor package var opensLinksInHost: Bool {
-    linkOpener != nil
-  }
-
-  @MainActor
-  package func openLinkInHost(_ destination: LinkDestination) -> Bool {
-    linkOpener?(destination) ?? false
   }
 }

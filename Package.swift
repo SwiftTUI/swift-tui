@@ -155,7 +155,6 @@ let packageProducts: [Product] =
     .library(name: "SwiftTUIWASI", targets: ["SwiftTUIWASI"]),
     .library(name: "SwiftTUIWebHost", targets: ["SwiftTUIWebHost"]),
     .library(name: "SwiftTUIWebHostCLI", targets: ["SwiftTUIWebHostCLI"]),
-    .library(name: "SwiftTUIAndroidHost", targets: ["SwiftTUIAndroidHost"]),
     // Exported so example packages can synchronize their tests on
     // the shared poll-free signals instead of timeout-based waiting, and so
     // a package outside swift-tui can step the run loop on a virtual clock
@@ -241,7 +240,7 @@ let package = Package(
         // Native app launch includes the bundled loopback browser companion.
         .target(
           name: "SwiftTUIWebHostCLI",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android, .windows])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .windows])
         ),
       ],
       path: "Sources/SwiftTUI",
@@ -290,7 +289,7 @@ let package = Package(
         "SwiftTUIPlatformIO",
         .target(
           name: "SwiftTUIPTYCPrimitives",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
       ],
       path: "Platforms/Embedding/Sources/SwiftTUIPTYPrimitives",
@@ -318,11 +317,11 @@ let package = Package(
         "SwiftTUIPrimitives",
         .target(
           name: "SwiftTUIPTYPrimitives",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
         .target(
           name: "SwiftTUIVendorUnixSignals",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
       ],
       path: "Platforms/CLI/Sources/SwiftTUICLIAttach",
@@ -340,16 +339,16 @@ let package = Package(
         "SwiftTUIArguments",
         .target(
           name: "SwiftTUITerminalCrashSupport",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android, .windows])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .windows])
         ),
         .product(name: "ArgumentParser", package: "swift-argument-parser"),
         .target(
           name: "SwiftTUICLIAttach",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
         .target(
           name: "SwiftTUIVendorUnixSignals",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
       ],
       path: "Platforms/CLI/Sources/SwiftTUITerminalCLI",
@@ -364,7 +363,7 @@ let package = Package(
         "SwiftTUITerminalCLI",
         .target(
           name: "SwiftTUICLIAttach",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
       ],
       path: "Platforms/CLI/Sources/SwiftTUICLI",
@@ -415,15 +414,6 @@ let package = Package(
       ],
       path: "Platforms/WebHost/Sources/SwiftTUIWebHostCLI",
       swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUIAndroidHost",
-      dependencies: [
-        "SwiftTUIRuntime"
-      ],
-      path: "Platforms/Android/Sources/SwiftTUIAndroidHost",
-      swiftSettings: swiftSettings(),
-      linkerSettings: [.linkedLibrary("log", .when(platforms: [.android]))]
     ),
     .target(
       name: "SwiftTUITestSupport",
@@ -640,15 +630,15 @@ let package = Package(
         // build-history trap, measured live at Stage 6 item 3.
         .target(
           name: "SwiftTUICLIAttach",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
         .target(
           name: "SwiftTUIPlatformIO",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
         .target(
           name: "SwiftTUIPTYPrimitives",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
       ],
       path: "Platforms/CLI/Tests/SwiftTUICLITests",
@@ -661,7 +651,7 @@ let package = Package(
         "SwiftTUITestSupport",
         .target(
           name: "SwiftTUIPTYPrimitives",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
       ],
       path: "Platforms/Embedding/Tests/SwiftTUIPTYPrimitivesTests",
@@ -690,24 +680,14 @@ let package = Package(
       name: "SwiftTUIWebHostTests",
       dependencies: [
         "SwiftTUI",
+        "SwiftTUIRuntime",
+        "SwiftTUIWASIHostWireBridge",
         "SwiftTUICLI",
         "SwiftTUIWebHost",
         "SwiftTUIWebHostCLI",
         "SwiftTUITestSupport",
       ],
       path: "Platforms/WebHost/Tests/SwiftTUIWebHostTests",
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIAndroidHostTests",
-      dependencies: [
-        "SwiftTUIAndroidHost",
-        "SwiftTUIRuntime",
-        "SwiftTUIWASIHostWireBridge",
-        "SwiftTUIWebHost",
-        "SwiftTUITestSupport",
-      ],
-      path: "Platforms/Android/Tests/SwiftTUIAndroidHostTests",
       swiftSettings: swiftSettings()
     ),
     .testTarget(
@@ -726,7 +706,7 @@ let package = Package(
         "SwiftTUICore",
         .target(
           name: "SwiftTUIPTYPrimitives",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
         "CEntryPointImageLocator",
         // The EntryPointFixture* executables are deliberately NOT
@@ -749,7 +729,7 @@ let package = Package(
       dependencies: [
         .target(
           name: "SwiftTUIVendorUnixSignals",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .android])
+          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
         .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
       ],

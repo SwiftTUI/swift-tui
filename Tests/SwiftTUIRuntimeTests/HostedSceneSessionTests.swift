@@ -338,7 +338,7 @@ struct HostedSceneSessionTests {
 
   @Test("hosted scene session forwards live scroll-region offsets in semantic frames")
   func hostedSceneSessionForwardsScrollOffsets() async throws {
-    // This is the path the native SwiftUI and Android hosts consume: the
+    // This is the path the native SwiftUI host consumes: the
     // SemanticFrame delivered to `onFrame` must carry each scroll region's
     // live offset (enriched from the scroll-position registry), so those hosts
     // can route nested scrolling the way the web host already does.

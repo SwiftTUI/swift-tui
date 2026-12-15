@@ -27,7 +27,6 @@ for module in \
   SwiftTUIWASI \
   SwiftTUIWebHost \
   SwiftTUIWebHostCLI \
-  SwiftTUIAndroidHost \
   SwiftTUICore \
   SwiftTUIPrimitives \
   SwiftTUIGraph \

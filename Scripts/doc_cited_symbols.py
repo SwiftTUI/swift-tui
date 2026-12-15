@@ -54,7 +54,7 @@ from renamed_terms import walked_files
 
 LEDGER = "Scripts/data/doc_external_symbols.txt"
 CLAIMS = "Scripts/data/retired_claims.tsv"
-CODE = re.compile(r"\.(swift|sh|py|ts|js|mjs|kt|kts|json|ya?ml|toml|c|h|html|tsv|txt)$")
+CODE = re.compile(r"\.(swift|sh|py|ts|js|mjs|json|ya?ml|toml|c|h|html|tsv|txt)$")
 # A census of every source name would make every name exist.
 NOT_CODE = {LEDGER, CLAIMS, "Scripts/data/renamed_terms.tsv", "Scripts/check_doc_cited_paths.sh"}
 GENERATED = {"docs/PUBLIC_API_BASELINE.md", "docs/PUBLIC_MODULE_MAP.md"}
@@ -72,7 +72,7 @@ HASH_COMMENT = re.compile(r"(?m)^[ \t]*#.*$")
 FENCE = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$")
 SPAN = re.compile(r"(?<!`)`([^`]+)`(?!`)")
 LINE_CITATION = re.compile(r"[\w./+-]+\.\w+:\d+(?:-\d+)?")
-PATH = re.compile(r"[\w@+.*-]+(?:/[\w@+.*-]+)+/?|[\w@+.*-]+\.(?:swift|md|sh|py|ts|json|ya?ml|toml|tsv|txt|kt|h)"
+PATH = re.compile(r"[\w@+.*-]+(?:/[\w@+.*-]+)+/?|[\w@+.*-]+\.(?:swift|md|sh|py|ts|json|ya?ml|toml|tsv|txt|h)"
                   r"|\.(?:git|swift|spi|public)[\w.-]+")
 SYMBOL = re.compile(r"(?P<dot>\.?)(?P<names>[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(?P<call>\([\w:]*\)|\(\.\.\.\))?")
 
@@ -103,7 +103,7 @@ class Source:
 
     def read(self, path, text):
         self.texts[path] = text
-        if path.endswith((".swift", ".kt", ".ts", ".js", ".mjs", ".h", ".c", ".kts")):
+        if path.endswith((".swift", ".ts", ".js", ".mjs", ".h", ".c")):
             text = LINE_COMMENT.sub(r"\1", text)
         elif path.endswith((".sh", ".py", ".toml", ".yml", ".yaml")):
             text = HASH_COMMENT.sub("", text)

@@ -555,10 +555,6 @@ private final class RunLoopTestHarnessHost: TerminalHost {
 /// opener in place the default open-link action hands the destination to the
 /// surface, which declines it, and never spawns the platform's opener.
 extension RunLoopTestHarnessHost: LinkOpeningHost {
-  @MainActor var opensLinksInHost: Bool {
-    true
-  }
-
   @MainActor
   func openLinkInHost(_: LinkDestination) -> Bool {
     false

@@ -1,5 +1,4 @@
 import SwiftTUITestSupport
-import Synchronization
 import Testing
 
 @testable import SwiftTUICore
@@ -262,43 +261,6 @@ extension FrameworkStressRuntimeTransportTests {
     #expect(deltaX == 0)
     #expect(deltaY == 36)
     #expect(mouse.location.cell == CellPoint(x: 6, y: 4))
-  }
-}
-
-// MARK: - Attempt 020: direct-handler handoff
-
-extension FrameworkStressRuntimeTransportTests {
-  @Test("stress runtime transport 020 direct handler handoff partitions event ownership")
-  func runtimeTransport020DirectHandlerHandoffPartitionsEventOwnership() async {
-    // Hypothesis: installing and clearing the direct event path can duplicate
-    // buffered events or strand the first event returned to stream delivery.
-    let reader = InjectedTerminalInputReader()
-    let buffered: [InputEvent] = [.key(.character("a")), .key(.character("b"))]
-    reader.send(buffered)
-
-    let directEvents = Mutex<[InputEvent]>([])
-    reader.installDirectHandler { event in
-      directEvents.withLock { $0.append(event) }
-    } onFinish: {
-    }
-    #expect(directEvents.withLock { $0 } == buffered)
-    reader.send([.key(.character("c")), .key(.character("d"))])
-    reader.clearDirectHandler()
-
-    let task = Task {
-      var events: [InputEvent] = []
-      for await event in reader.inputEvents() {
-        events.append(event)
-      }
-      return events
-    }
-    reader.send(.key(.character("e")))
-    reader.finish()
-
-    #expect(
-      directEvents.withLock { $0 } == buffered + [.key(.character("c")), .key(.character("d"))]
-    )
-    #expect(await task.value == [.key(.character("e"))])
   }
 }
 

@@ -8,8 +8,6 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     let issues: RuntimeIssueMailbox.Contents
     var continuation: AsyncStream<InputEvent>.Continuation?
     var continuationGeneration: UInt64 = 0
-    var directHandler: (@Sendable (InputEvent) -> Void)?
-    var directFinishHandler: (@Sendable () -> Void)?
     var pendingEvents: [InputEvent] = []
     var nextEvent = 0
     var pendingMouseEvents: [InputEvent] = []
@@ -19,7 +17,7 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     var nextEscapeFlushToken: UInt64 = 0
     var finished = false
     var draining = false
-    var hasConsumer: Bool { directHandler != nil || continuation != nil }
+    var hasConsumer: Bool { continuation != nil }
 
     mutating func parse(_ bytes: [UInt8]) -> [InputEvent] {
       defer { parser.reportDrops(to: issues) }
@@ -34,8 +32,8 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
   }
 
   private enum Delivery {
-    case event(InputEvent, @Sendable (InputEvent) -> Void)
-    case end(@Sendable () -> Void)
+    case event(InputEvent, AsyncStream<InputEvent>.Continuation)
+    case end(AsyncStream<InputEvent>.Continuation)
   }
 
   private let state: Mutex<State>
@@ -82,10 +80,9 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     drain()
   }
 
-  /// One queue owns delivery across stream/direct handoffs, timer callbacks,
-  /// and EOF. Callbacks run outside the lock and may reenter any reader method.
-  /// Reentrant sends and finish append work to the same drain, so EOF cannot
-  /// overtake accepted input or be followed by a detached batch's callbacks.
+  /// Serialize delivery across stream replacements, timer callbacks and EOF.
+  /// Yield and finish outside the lock so termination can reenter the reader
+  /// and EOF cannot overtake accepted input.
   private func drain() {
     let acquired = state.withLock { state in
       guard !state.draining, state.hasConsumer else { return false }
@@ -94,45 +91,34 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     }
     guard acquired else { return }
     while let delivery = state.withLock({ state -> Delivery? in
-      if state.nextEvent < state.pendingEvents.count, state.hasConsumer {
+      if state.nextEvent < state.pendingEvents.count, let continuation = state.continuation {
         let event = state.pendingEvents[state.nextEvent]
         state.nextEvent += 1
-        if let handler = state.directHandler { return .event(event, handler) }
-        if let continuation = state.continuation {
-          return .event(event, { continuation.yield($0) })
-        }
+        return .event(event, continuation)
       }
       if state.nextEvent == state.pendingEvents.count {
         state.pendingEvents.removeAll(keepingCapacity: true)
         state.nextEvent = 0
-        if state.finished, state.hasConsumer {
-          let continuation = state.continuation
-          let onFinish = state.directFinishHandler
+        if state.finished, let continuation = state.continuation {
           state.continuation = nil
-          state.directHandler = nil
-          state.directFinishHandler = nil
-          return .end {
-            continuation?.finish()
-            onFinish?()
-          }
+          return .end(continuation)
         }
       }
       state.draining = false
       return nil
     }) {
       switch delivery {
-      case .event(let event, let handler): handler(event)
-      case .end(let finish): finish()
+      case .event(let event, let continuation): continuation.yield(event)
+      case .end(let continuation): continuation.finish()
       }
     }
   }
 
   /// Append through the same pointer ordering barrier on every ingress path.
-  /// Direct delivery remains uncoalesced, as required by the synchronous pump.
   private func append(_ events: [InputEvent], to state: inout State) -> UInt64? {
     var token: UInt64?
     for event in events {
-      if state.directHandler == nil, state.continuation != nil,
+      if state.continuation != nil,
         case .mouse(let mouse) = event, mouse.isCoalescible
       {
         state.pendingMouseEvents.append(event)
@@ -156,32 +142,6 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
     state.activeMouseFlushToken = nil
     state.pendingEvents.append(contentsOf: events)
     return events
-  }
-
-  package func installDirectHandler(
-    _ handler: @escaping @Sendable (InputEvent) -> Void,
-    onFinish: @escaping @Sendable () -> Void
-  ) {
-    let token = state.withLock { state in
-      _ = appendPendingMouse(&state)
-      state.directHandler = handler
-      state.directFinishHandler = onFinish
-      state.activeEscapeFlushToken = nil
-      return armEscapeFlush(&state)
-    }
-    scheduleEscapeFlush(token)
-    drain()
-  }
-
-  package func clearDirectHandler() {
-    let token = state.withLock { state in
-      state.directHandler = nil
-      state.directFinishHandler = nil
-      state.activeEscapeFlushToken = nil
-      return armEscapeFlush(&state)
-    }
-    scheduleEscapeFlush(token)
-    drain()
   }
 
   package func finish() {

@@ -2,8 +2,8 @@ import SwiftTUICore
 
 /// The host-neutral **serialization seam** for a ``SemanticFrame``.
 ///
-/// The browser host and the Android host get a committed frame on one wire,
-/// which `HostWireFrameEncoder` writes. The wire carries a
+/// Both browser transports use `HostWireFrameEncoder` to write a committed
+/// frame. The wire carries a
 /// defined **subset** of a frame. `HostWireSchema` records which keys carry
 /// each stored property of this type. Of ``semantics`` the wire carries what
 /// ``HostWireFrameModel`` reads: the accessibility nodes, the announcements,

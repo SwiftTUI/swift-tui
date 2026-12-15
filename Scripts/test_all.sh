@@ -193,7 +193,6 @@ Scripts/test_gate.sh, which call this script with the same arguments. They are:
   - focused PTY primitive tests
   - focused SwiftTUIWASI / SwiftTUIWASIHostWireBridge tests
   - focused SwiftTUIWebHost tests
-  - focused SwiftTUIAndroidHost tests
   - Tools/TermUIPerf tests
 
 The script also checks required environment dependencies up front:
@@ -1212,11 +1211,6 @@ if [ "$lane" = all ]; then
     "Run SwiftTUIWebHost tests" \
     "$(swift_command_text test --filter SwiftTUIWebHostTests)" \
     run_swift test --filter SwiftTUIWebHostTests
-
-  run_function_step \
-    "Run SwiftTUIAndroidHost tests" \
-    "$(swift_command_text test --filter SwiftTUIAndroidHostTests)" \
-    run_swift test --filter SwiftTUIAndroidHostTests
 fi
 
 # The fixtures are deliberately not build-order dependencies of the test

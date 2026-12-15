@@ -1,6 +1,3 @@
-// Excluded from Windows builds (Windows plan, Stage 6 item 3): the cross-host
-// wire-conformance suite drives the Android and WebHost adapters, whose
-// modules build empty on Windows (whole-file-guarded).
 #if !os(Windows)
 
   import Foundation
@@ -235,8 +232,6 @@
       _ steps: [HostWireConformanceStep],
       entry: HostWireConformanceManifestEntry
     ) throws {
-      var labels: Set<String> = []
-      var pendingAndroidCopies: [(label: String, capacity: Int)] = []
       var activeDecodePlans: Set<String> = []
       var lastIssuedToken = 1
       var currentToken: Int? = entry.kind == .websocketChannel ? 1 : nil
@@ -305,51 +300,6 @@
             requiredCapsProcessedCount = 0
             requiredRefreshRequestCount = 0
             requiredIgnoredStaleCallbackCount = 0
-          } else if entry.kind == .androidABI {
-            guard case .object(let object) = expectation else {
-              preconditionFailure("Android expectation was already validated")
-            }
-            let deliveries = try required(object, "androidDeliveries").array(
-              context: "\(context).androidDeliveries")
-            guard deliveries.count == pendingAndroidCopies.count else {
-              throw HostWireConformanceError.invalid(
-                "\(context): one Android delivery is required per preceding copy action")
-            }
-            for (deliveryIndex, pair) in zip(deliveries, pendingAndroidCopies).enumerated() {
-              guard case .object(let delivery) = pair.0 else {
-                preconditionFailure("Android delivery was already validated")
-              }
-              let label = try required(delivery, "label").string(
-                context: "\(context).androidDeliveries[\(deliveryIndex)].label")
-              let capacity = try required(delivery, "capacity").integer(
-                context: "\(context).androidDeliveries[\(deliveryIndex)].capacity")
-              guard label == pair.1.label, capacity == pair.1.capacity else {
-                throw HostWireConformanceError.invalid(
-                  "\(context): Android delivery order/label/capacity disagrees with copy actions")
-              }
-            }
-            pendingAndroidCopies.removeAll(keepingCapacity: true)
-          }
-        case .androidABI(let action):
-          let object = try action.object(
-            keys: Set(try actionObjectKeys(action, context: context)),
-            context: context
-          )
-          let name = try required(object, "action").string(context: "\(context).action")
-          if name == "sizeQuery" {
-            let label = try required(object, "label").string(context: "\(context).label")
-            guard labels.insert(label).inserted else {
-              throw HostWireConformanceError.invalid("\(context): duplicate size label \(label)")
-            }
-          } else if name == "copy" {
-            let label = try required(object, "label").string(context: "\(context).label")
-            guard labels.contains(label) else {
-              throw HostWireConformanceError.invalid(
-                "\(context): copy references missing or forward label \(label)")
-            }
-            let capacity = try required(object, "capacity").integer(
-              context: "\(context).capacity")
-            pendingAndroidCopies.append((label: label, capacity: capacity))
           }
         case .channel(let action):
           guard case .object(let object) = action else {
@@ -422,20 +372,6 @@
       guard !capsAwaitingDrain else {
         throw HostWireConformanceError.invalid("\(entry.file): queued caps were not drained at EOF")
       }
-      guard pendingAndroidCopies.isEmpty else {
-        throw HostWireConformanceError.invalid(
-          "\(entry.file): Android copy observations were not consumed at EOF")
-      }
-    }
-
-    private static func actionObjectKeys(
-      _ value: HostWireConformanceJSON,
-      context: String
-    ) throws -> [String] {
-      guard case .object(let object) = value else {
-        throw HostWireConformanceError.invalid("\(context): expected action object")
-      }
-      return Array(object.keys)
     }
 
     static func resolveDrops(

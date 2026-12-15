@@ -1,4 +1,4 @@
-#if canImport(Darwin) || canImport(Glibc) || canImport(Android)
+#if canImport(Darwin) || canImport(Glibc)
   import Foundation
   import Synchronization
   import Testing

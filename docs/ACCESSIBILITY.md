@@ -19,7 +19,7 @@ run loop presents: `AccessibilityFocusCoordinator.present` sets
 
 ## Snapshot consumers and their limits
 
-Browser and Android wire frames have a bounded accessibility representation.
+Browser wire frames have a bounded accessibility representation.
 When an oversized tree would reject a visual frame, the encoder retries without
 the tree and reports `accessibility.budgetExceeded` through the standard runtime
 diagnostic channel. The host clears its previous tree; the complete tree returns
@@ -38,7 +38,6 @@ serve an explicitly built DOM bundle through `RuntimeConfiguration.browserAssets
 | Terminal reader | Sequential committed semantic chunks, independent review/history, bounded updates, text editing and typed actions in the existing scene owners. `--reader`, `SWIFTTUI_READER=1`, or F12 activates it. | PTY and runtime tests establish state/routing; actual terminal, screen-reader and remote profiles require separate qualification. |
 | Canvas and DOM browsers | A shared ARIA sidecar receives semantic nodes; supported controls route typed actions back to Swift. | Names, roles and unit assertions do not prove complete assistive task access. |
 | Public SwiftUI host | Presents native semantic elements and runtime-origin focus. | Presentation does not establish assistive action support; macOS and iOS require independent qualification. |
-| Android host | Serializes semantic nodes and exposes native accessibility-provider actions. | Provider tests do not establish TalkBack discovery or operation. |
 | Test support | `renderLinearAccessibilityOutput(_:)` produces a reading-order string using `LinearAccessibilityRenderer`. | A snapshot assertion utility, not a shipped interactive terminal reader or screen-reader output capture. |
 
 Native host packages own their adapter implementations; no browser acceptance transfers to them.
@@ -47,8 +46,6 @@ The reader's implementation is in `SwiftTUIRuntime/Accessibility/TerminalReader*
 Its in-process action acknowledgements are correlated separately from the
 browser wire acknowledgement, so either input can follow the other before a
 frame commits. It does not reuse the test-support linear snapshot renderer.
-
-Android publishes runtime focus to TalkBack. TalkBack focus traversal does not update runtime focus.
 
 ## Assistive action contract
 
@@ -152,7 +149,7 @@ separate from this shared dispatch implementation.
 
 ## Known gaps
 
-SwiftUI and Android overlays need assistive callbacks connected to the
+SwiftUI overlays need assistive callbacks connected to the
 shared contract. A WCAG conformance suite and screen-reader listening evidence
 are not established by semantic snapshots or runtime tests.
 
@@ -248,32 +245,6 @@ and directed caret once. An unchanged acknowledged value does not reset the
 native editor or undo history. Late events from a removed/replaced editor cannot
 mutate its replacement. These source contracts do not establish actual reader
 text-unit navigation or universal browser undo support.
-
-
-### Android input-method editing
-
-The Android host's invisible editor mirrors the focused nonsecure `TextField` or
-`TextEditor` during IME composition.
-It is seeded from the node's `value` and `textSelection` and adopts them again
-whenever they differ from its own state and no edit is unacknowledged. Each
-input-method edit is one full-state `textInput` record on the optional
-`swift_tui_android_text_input` operation
-([Android ABI profile](../Contracts/1/profiles/android-abi.md)): the target,
-the complete text, the directed UTF-16 selection and the composing range. The
-shared WASI/WebSocket input parser does not accept this record.
-
-In the runtime the record is an `editText` request with package-only
-input-method state, so target lifetime, modal scope, enablement, read-only
-refusal and the correlated acknowledgement follow the rules above. Two things
-differ from an assistive `editText`. An offset inside a grapheme snaps to that
-grapheme instead of rejecting the edit: a selection endpoint and the end of
-the composing range to its end, the start of the composing range to its start.
-And the control keeps the composing range in its editing state, drawing it
-underlined while it has keyboard focus. The application binding holds the
-composing text while it is marked; committing it unmarks it and writes nothing.
-Any other edit of the control, a key it handles (Return included, before the
-submit action runs) and loss of keyboard focus commit the range. Secure
-controls refuse the record, because their text was never published to mirror.
 
 ## Correlated input admission
 

@@ -14,7 +14,7 @@ set -eu
 # The second store lets the scan see WASI-only code and its callers. The
 # baseline store is the Darwin build, so run this on macOS.
 #
-# Code compiled only for Windows, Linux or Android stays invisible, and so
+# Code compiled only for Windows or Linux stays invisible, and so
 # does a release-only (`#if DEBUG ... #else`) branch. A declaration or an
 # `import` that is used only there is reported as unused. Do not delete it. Put
 #

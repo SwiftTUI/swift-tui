@@ -135,6 +135,5 @@ private final class ActionHost: BareHost, ClipboardWritingHost, ClipboardReading
   }
   func writeClipboard(_ text: String) throws -> Bool { try write.get() }
   func readClipboard() throws -> String? { try read.get() }
-  var opensLinksInHost: Bool { true }
   func openLinkInHost(_ destination: LinkDestination) -> Bool { false }
 }

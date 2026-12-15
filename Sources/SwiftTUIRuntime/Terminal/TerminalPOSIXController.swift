@@ -8,15 +8,13 @@ import Synchronization
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(ucrt)
   import CRT
 #endif
 
 // Positive host test, not "not WASI": the terminal-control seam compiles
 // exactly where a real terminal host exists (Stage 3.5 of the Windows plan).
-#if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(ucrt)
+#if canImport(Darwin) || canImport(Glibc) || canImport(ucrt)
   /// A shared deadline can be installed while an output write is waiting.
   package final class TerminalWriteBudget: Sendable {
     private let deadline: Mutex<ContinuousClock.Instant?>
@@ -94,7 +92,7 @@ import Synchronization
   }
 #endif
 
-#if canImport(Darwin) || canImport(Glibc) || canImport(Android)
+#if canImport(Darwin) || canImport(Glibc)
   struct POSIXTerminalController: TerminalControlling {
     private var nonblockingRawTerminal: Int32?
 
@@ -124,7 +122,7 @@ import Synchronization
       var rawAttributes = currentAttributes
       unsafe cfmakeraw(&rawAttributes)
       // VMIN = 1, VTIME = 0 at the platform's own indices (Darwin 16/17;
-      // glibc and bionic 6/5, where 16 is VEOL2). The c_cc tuple has no
+      // glibc 6/5, where 16 is VEOL2). The c_cc tuple has no
       // named elements, so write through its bytes; cc_t is one byte.
       withUnsafeMutableBytes(of: &rawAttributes.c_cc) { controls in
         unsafe controls[Int(VMIN)] = 1

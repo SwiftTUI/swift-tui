@@ -93,13 +93,13 @@ ALWAYS_EXCLUDED = (
     "*/Vendor/**",
 )
 PRUNED_DIRECTORIES = {
-    ".git", ".build", ".swiftpm", ".gradle", ".kotlin", ".idea", ".astro",
+    ".git", ".build", ".swiftpm", ".idea", ".astro",
     "node_modules", "DerivedData", "__pycache__", "build", "dist",
 }
 BINARY_SUFFIXES = {
     ".png", ".jpg", ".jpeg", ".gif", ".ico", ".icns", ".pdf", ".wasm", ".br",
-    ".gz", ".zip", ".jar", ".aar", ".apk", ".so", ".dylib", ".a", ".o", ".ttf",
-    ".otf", ".woff", ".woff2", ".mp3", ".m4a", ".mov", ".mp4", ".keystore",
+    ".gz", ".zip", ".so", ".dylib", ".a", ".o", ".ttf",
+    ".otf", ".woff", ".woff2", ".mp3", ".m4a", ".mov", ".mp4",
     ".bin", ".pyc", ".class", ".tiff", ".webp", ".heic", ".car",
 }
 WORD = "A-Za-z0-9_"
@@ -600,7 +600,7 @@ def self_test() -> None:
             "let flag = Name.customLong(\"old-flag\")\n",
             encoding="utf-8",
         )
-        (root / "host/Host.kt").write_text("val event: KeyThing = make()\n", encoding="utf-8")
+        (root / "host/Host.ts").write_text("const event: KeyThing = make()\n", encoding="utf-8")
         (root / "docs/guide.md").write_text(
             "The Stale old\nphrase is at `Sources/Old/Gone.swift:12`.\n"
             "See [it](../Sources/Old/Gone.swift). "
@@ -619,7 +619,7 @@ def self_test() -> None:
         every_file = scan_files(tree, ())
         narrowed = files_holding(tree, every_file, rows)
         expect(
-            set(narrowed) == {"Sources/Old/Gone.swift", "docs/guide.md", "host/Host.kt"}
+            set(narrowed) == {"Sources/Old/Gone.swift", "docs/guide.md", "host/Host.ts"}
             or shutil.which("rg") is None,
             f"the prefilter kept {narrowed}",
         )
@@ -697,7 +697,7 @@ def self_test() -> None:
             f"rewrite produced\n{guide}",
         )
         expect(
-            (root / "host/Host.kt").read_text(encoding="utf-8") == "val event: KeyThing = make()\n",
+            (root / "host/Host.ts").read_text(encoding="utf-8") == "const event: KeyThing = make()\n",
             "a path-scoped row rewrote a file outside its scope",
         )
         expect(

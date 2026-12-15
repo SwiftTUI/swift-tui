@@ -29,7 +29,7 @@ struct AdversarialSetASceneBoundaryTests {
     let probe = SceneBoundaryProbe()
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 4), appearance: .fallback,
-      frameDelivery: .assumedMainActor, onFrame: { _ in probe.first += 1 })
+      onFrame: { _ in probe.first += 1 })
     #expect(throws: AppLaunchError.duplicateSceneIdentifier("duplicate")) {
       _ = try HostedSceneSession(
         for: SceneBoundaryDuplicateApp(), sceneID: "unique", host: surface)
@@ -489,7 +489,6 @@ struct AdversarialSetASceneBoundaryTests {
       for: SceneBoundaryHostedApp(probe: probe), sceneID: "retained",
       host: NativeRasterHost(
         surfaceSize: .init(width: 30, height: 8), appearance: .fallback,
-        frameDelivery: .assumedMainActor,
         onFrame: { frame in
           probe.frames.append(frame.raster.lines.joined(separator: "\n"))
           probe.sizes.append(frame.raster.size)

@@ -18,23 +18,6 @@ extension RunLoop {
     ///
     /// `RunLoopResult.acquiredFrames` reports this count.
     var acquiredFrames = 0
-    #if os(Android)
-      let directPumpState: AndroidDirectRunLoopPumpState<EventPump>
-    #endif
-
-    /// Reconciles the session's frame count with the frames Android's
-    /// `directWake` committed. A no-op on every other host.
-    ///
-    /// `directWake` renders while the run loop's task is suspended and counts
-    /// its frames in the pump state. Sync the loop's own count with it on both
-    /// sides of each point where `directWake` can run (the wait for the next
-    /// event and the yields in `drainPendingEvents`), so neither side's frames
-    /// are lost.
-    mutating func syncDirectPumpFrames() {
-      #if os(Android)
-        directPumpState.sync(loopFrames: &acquiredFrames)
-      #endif
-    }
   }
 
   func sessionResult(
@@ -48,24 +31,12 @@ extension RunLoop {
     )
   }
 
-  /// Presents the pending frames under `drainPolicy`, whatever exit reason
-  /// the drain reports. This is the entry that picks a frame driver: Android's
-  /// synchronous render mode presents on the caller's turn with
-  /// `renderPendingFramesSync`; every other configuration takes
-  /// `renderPendingFramesAsync`.
+  /// Presents pending frames under the drain policy for startup or exit.
   func presentFrames(
     in session: inout EventLoopSession,
     eventPump: EventPump?,
     drainPolicy: FrameDrainPolicy
   ) async throws {
-    #if os(Android)
-      if renderMode == .sync {
-        try renderPendingFramesSync(
-          acquiredFrames: &session.acquiredFrames, eventPump: eventPump,
-          drainPolicy: drainPolicy)
-        return
-      }
-    #endif
     _ = try await renderPendingFramesAsync(
       acquiredFrames: &session.acquiredFrames, eventPump: eventPump, drainPolicy: drainPolicy)
   }
@@ -123,20 +94,7 @@ extension RunLoop {
     if let exitReason = consumeProgrammaticTerminationRequest() {
       return try await finishProgrammaticTermination(exitReason, in: &session)
     }
-    #if os(Android)
-      if let error = session.directPumpState.error {
-        throw error
-      }
-      if let exitReason = session.directPumpState.exitReason {
-        return RunLoopResult(
-          finalState: sceneStateStore.state,
-          acquiredFrames: session.directPumpState.acquiredFrames,
-          exitReason: exitReason
-        )
-      }
-    #endif
     let pendingEvents = await drainPendingEvents(from: eventPump)
-    session.syncDirectPumpFrames()
     guard !pendingEvents.isEmpty else {
       if scheduler.hasPendingFrame(at: .now()) {
         if let exitReason = try await renderPendingFramesAsync(
@@ -146,7 +104,6 @@ extension RunLoop {
           return sessionResult(of: session, exitReason: exitReason)
         }
       }
-      session.syncDirectPumpFrames()
       requestNextWake(using: eventPump, acquiredFrames: session.acquiredFrames)
       return nil
     }
@@ -171,7 +128,6 @@ extension RunLoop {
     ) {
       return sessionResult(of: session, exitReason: exitReason)
     }
-    session.syncDirectPumpFrames()
     requestNextWake(using: eventPump, acquiredFrames: session.acquiredFrames)
     return nil
   }
@@ -224,79 +180,4 @@ extension RunLoop {
     }
     return nil
   }
-
-  #if os(Android)
-    /// The wake the Android host's direct input and signal handlers fire. In
-    /// synchronous render mode it processes the pending events and renders on
-    /// the host's turn, recording the frames and any exit or error in
-    /// `directPumpState` for the run loop to pick up; other modes have none.
-    func makeDirectWake(
-      reportingTo directPumpState: AndroidDirectRunLoopPumpState<EventPump>
-    ) -> (@Sendable () -> Void)? {
-      guard renderMode == .sync else {
-        return nil
-      }
-      return { @Sendable [weak self, directPumpState] in
-        // Fires from the direct input/signal handlers, which the Android
-        // host only invokes on the main looper (via the send_input ABI).
-        // Release-checked (F50): `HostMainExecutor.checkIsolated` proves
-        // the thread via pthread_equal, so a mis-threaded wake traps
-        // attributably instead of racing the run loop.
-        withCheckedMainActorAccess("RunLoop.directWake") {
-          guard let self,
-            let eventPump = directPumpState.eventPump,
-            directPumpState.exitReason == nil,
-            directPumpState.error == nil,
-            !directPumpState.isProcessing
-          else {
-            return
-          }
-
-          directPumpState.isProcessing = true
-          defer {
-            directPumpState.isProcessing = false
-          }
-
-          do {
-            directPumpState.exitReason = try self.processPendingEventsSynchronously(
-              from: eventPump,
-              acquiredFrames: &directPumpState.acquiredFrames
-            )
-          } catch {
-            // recovery-ok: the run loop throws it.
-            directPumpState.error = error
-          }
-        }
-      }
-    }
-  #endif
 }
-
-#if os(Android)
-  // Main-actor-confined: every access is inside the run loop (`@MainActor`) or
-  // the `directWake` closure's `withCheckedMainActorAccess` block. `@MainActor`
-  // isolation makes it `Sendable` for capture in the `@Sendable` wake closure
-  // without an `@unchecked` escape hatch.
-  @MainActor
-  final class AndroidDirectRunLoopPumpState<Pump> {
-    var eventPump: Pump?
-    /// Frames that this session acquired and finished, by `directWake` and by
-    /// the run loop.
-    var acquiredFrames = 0
-    var isProcessing = false
-    var exitReason: RunLoopExitReason?
-    var error: (any Error)?
-    /// The run loop's own count as of its last ``sync(loopFrames:)``.
-    private var syncedLoopFrames = 0
-
-    /// Adds the frames that the run loop acquired since its last sync to
-    /// `acquiredFrames`, then sets the loop's count to that total, which
-    /// includes the frames that `directWake` acquired in the meantime.
-    /// Overwriting the total with the loop's count instead would drop them.
-    func sync(loopFrames: inout Int) {
-      acquiredFrames += loopFrames - syncedLoopFrames
-      loopFrames = acquiredFrames
-      syncedLoopFrames = loopFrames
-    }
-  }
-#endif

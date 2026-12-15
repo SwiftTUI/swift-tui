@@ -6088,7 +6088,7 @@ private struct ImperativeAlertPresentationHarnessView: View {
 }
 
 /// A touch-style host declaration for direct-manipulation tests: identical to
-/// `.cellOnly` except that it opts into drag-to-pan, the way Android, iOS, and
+/// `.cellOnly` except that it opts into drag-to-pan, the way iOS and
 /// coarse-pointer browsers do. Terminal hosts deliberately do not, so a pan
 /// test that forgot to pass this would exercise the desktop paradigm instead.
 private let panningPointerCapabilities = PointerInputCapabilities(

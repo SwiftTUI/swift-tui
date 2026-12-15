@@ -14,7 +14,7 @@ import Testing
 /// identical event script, so a regression that ignores the declaration fails
 /// on one arm rather than passing vacuously on both. The paradigms these arms
 /// stand for are real hosts: `false` is a terminal or a desktop pointer, where
-/// a press-drag is a click-drag; `true` is Android, iOS, or a coarse-pointer
+/// a press-drag is a click-drag; `true` is iOS or a coarse-pointer
 /// browser, where content follows the finger.
 @MainActor
 @Suite

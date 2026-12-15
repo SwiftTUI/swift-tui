@@ -1,5 +1,4 @@
 @_spi(Testing) import SwiftTUITestSupport
-import Synchronization
 import Testing
 
 @testable import SwiftTUIRuntime
@@ -15,79 +14,6 @@ struct AsyncLifecycleGenerationTests {
 
     #expect(await iterator.next() == "SIGWINCH")
     reader.finish()
-  }
-
-  // The direct handler is arbitrary code and can re-enter send()
-  // synchronously (the Android direct pump dispatches event processing from
-  // it, and a presented frame's host callback can request a surface
-  // refresh). The reader's Mutex is not recursive, so these two tests hang
-  // if handler invocation ever moves back inside the lock.
-  @Test("signal reader direct handler can re-enter send without deadlocking")
-  func signalReaderDirectHandlerSupportsReentrantSend() {
-    let reader = InProcessSignalReader()
-    let received = Mutex<[String]>([])
-
-    reader.installDirectHandler { [weak reader] signalName in
-      received.withLock { $0.append(signalName) }
-      if signalName == "SIGWINCH" {
-        reader?.send("SIGUSR1")
-      }
-    } onFinish: {
-    }
-    reader.send("SIGWINCH")
-
-    #expect(received.withLock { $0 } == ["SIGWINCH", "SIGUSR1"])
-    reader.finish()
-  }
-
-  @Test("pre-subscription signal flush supports a re-entrant direct handler")
-  func signalReaderPendingFlushSupportsReentrantSend() {
-    let reader = InProcessSignalReader()
-    let received = Mutex<[String]>([])
-
-    reader.send("SIGWINCH")
-    reader.installDirectHandler { [weak reader] signalName in
-      received.withLock { $0.append(signalName) }
-      if signalName == "SIGWINCH" {
-        reader?.send("SIGUSR1")
-      }
-    } onFinish: {
-    }
-
-    #expect(received.withLock { $0 } == ["SIGWINCH", "SIGUSR1"])
-    reader.finish()
-  }
-
-  @Test("finishing the signal reader reports its end to the direct handler once")
-  func signalReaderFinishReportsEndToDirectHandlerOnce() {
-    let reader = InProcessSignalReader()
-    let log = Mutex<[String]>([])
-    reader.installDirectHandler { signalName in
-      log.withLock { $0.append(signalName) }
-    } onFinish: {
-      log.withLock { $0.append("finished") }
-    }
-
-    reader.send("SIGWINCH")
-    reader.finish()
-    reader.finish()
-    reader.send("SIGWINCH")
-
-    #expect(log.withLock { $0 } == ["SIGWINCH", "finished"])
-  }
-
-  @Test("a signal direct handler installed after finish is told the reader ended")
-  func signalReaderDirectHandlerInstalledAfterFinishIsToldAtOnce() {
-    let reader = InProcessSignalReader()
-    reader.finish()
-    let finishCount = Mutex(0)
-
-    reader.installDirectHandler { _ in
-    } onFinish: {
-      finishCount.withLock { $0 += 1 }
-    }
-
-    #expect(finishCount.withLock { $0 } == 1)
   }
 
   @Test("signal reader ignores stale stream teardown after replacement")

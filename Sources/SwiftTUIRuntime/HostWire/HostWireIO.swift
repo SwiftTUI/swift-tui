@@ -1,7 +1,5 @@
 #if canImport(Darwin)
   import Darwin
-#elseif canImport(Android)
-  import Android
 #elseif canImport(Musl)
   import Musl
 #elseif canImport(Glibc)
@@ -12,10 +10,7 @@
   import CRT
 #endif
 
-// POSIX shims for the host wire transport and image encoder. Widened to
-// `package` when they moved from the WASI bridge into the runtime (the
-// encoders became shared host infrastructure — convergence proposal
-// 2026-07-22-002); the WASI transport keeps consuming them cross-module.
+// POSIX shims shared by the WASI transport and the runtime image encoder.
 
 #if canImport(Darwin)
   package func hostWireOpenRead(
@@ -46,36 +41,6 @@
     _ count: Int
   ) -> Int {
     unsafe Darwin.write(fileDescriptor, buffer, count)
-  }
-#elseif canImport(Android)
-  package func hostWireOpenRead(
-    _ path: String
-  ) -> Int32 {
-    path.withCString { pathPointer in
-      unsafe Android.open(pathPointer, Android.O_RDONLY)
-    }
-  }
-
-  package func hostWireClose(
-    _ fileDescriptor: Int32
-  ) -> Int32 {
-    Android.close(fileDescriptor)
-  }
-
-  package func hostWireRead(
-    _ fileDescriptor: Int32,
-    _ buffer: UnsafeMutableRawPointer?,
-    _ count: Int
-  ) -> Int {
-    unsafe Android.read(fileDescriptor, buffer, count)
-  }
-
-  package func hostWireWrite(
-    _ fileDescriptor: Int32,
-    _ buffer: UnsafeRawPointer?,
-    _ count: Int
-  ) -> Int {
-    unsafe Android.write(fileDescriptor, buffer, count)
   }
 #elseif canImport(Musl)
   package func hostWireOpenRead(
@@ -204,7 +169,7 @@
   }
 #endif
 
-#if canImport(Darwin) || canImport(Android) || canImport(Musl) || canImport(Glibc) || canImport(WASILibc) || canImport(ucrt)
+#if canImport(Darwin) || canImport(Musl) || canImport(Glibc) || canImport(WASILibc) || canImport(ucrt)
   package let hostWireStandardInputFileDescriptor: Int32 = STDIN_FILENO
   package let hostWireStandardOutputFileDescriptor: Int32 = STDOUT_FILENO
 

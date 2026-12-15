@@ -19,10 +19,10 @@ four SPI groups, one for each kind of client. All four are under the
 
 - `@_spi(Host)` is for a program that embeds a scene and shows its frames. It has
   one host role, `SemanticFrameHost`, and the metrics of a host that takes cells.
-  It has the extra entries of `HostedSceneSession` and `NativeRasterHost`, such as
-  their initializers with more options. It has the encoded bytes of an image and
-  of a blended image, and the identities by which a host finds a semantic
-  element. The two types themselves are ordinary public API, and so are the roles
+  On `NativeRasterHost`, it lets a host present semantic frames and install a
+  clipboard reader. It supplies encoded image bytes, including blended images,
+  and the identities a host uses to find semantic elements.
+  `HostedSceneSession` and `NativeRasterHost` are ordinary public API, as are
   `HostMetricsProvider`, `RasterHost`, `TerminalCommandHost` and `TerminalHost`.
 - `@_spi(Launch)` is for a launcher, which starts an app's scenes on a terminal or
   a browser. It has the scene selection, the resources of a scene session, the
@@ -390,12 +390,10 @@ The environment grammar builds them.
 ### Platform integration products
 
 See [Hosts and Platforms](HOSTS-AND-PLATFORMS.md) for the packaging boundaries.
-The policy at this package boundary: runners (`SwiftTUICLI`, `SwiftTUIWASI`,
-`SwiftTUIWebHost`, `SwiftTUIWebHostCLI`) and the in-package
-`SwiftTUIAndroidHost` host ship from this package; the `SwiftUIHost` host is
-wholly external in
-[`swift-tui-swiftui`](https://github.com/SwiftTUI/swift-tui-swiftui); embedding
-plumbing remains in `SwiftTUIPTYPrimitives`; terminal views ship from
+This package ships the `SwiftTUICLI`, `SwiftTUIWASI`, `SwiftTUIWebHost` and
+`SwiftTUIWebHostCLI` runners. The `SwiftUIHost` product ships separately in
+[`swift-tui-swiftui`](https://github.com/SwiftTUI/swift-tui-swiftui).
+Embedding primitives remain in `SwiftTUIPTYPrimitives`. Terminal views ship from
 [`swift-tui-terminal-view`](https://github.com/SwiftTUI/swift-tui-terminal-view). Showcase and
 example targets never become products.
 

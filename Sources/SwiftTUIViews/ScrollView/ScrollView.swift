@@ -320,7 +320,7 @@ public struct ScrollView<Content: View>: PrimitiveView, IterativeResolvableView 
 
       // Direct-manipulation panning: a touch drag that starts on the scroll
       // view's own content (not on an inner control) pans the content so it
-      // follows the finger. iOS, Android, and coarse-pointer browsers forward
+      // follows the finger. iOS and coarse-pointer browsers forward
       // exactly this gesture path as `.dragged`, so panning lights up on those
       // hosts once the body captures the drag stream. The body only claims the
       // press while content actually overflows, so non-scrollable drags still

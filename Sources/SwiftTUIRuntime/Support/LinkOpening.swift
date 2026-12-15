@@ -8,8 +8,6 @@ import SwiftTUIViews
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(Musl)
   import Musl
 #elseif canImport(ucrt)
@@ -19,10 +17,6 @@ import SwiftTUIViews
 /// A host that opens links for the runtime's default
 /// open-link action, instead of this process spawning a platform opener.
 package protocol LinkOpeningHost: AnyObject {
-  /// Whether the host installed an opener. Without one the default action
-  /// keeps using the process-level system opener.
-  @MainActor var opensLinksInHost: Bool { get }
-
   /// Hands `destination` to the host. The result reports whether the host
   /// accepted the request, which need not mean a destination opened.
   @MainActor func openLinkInHost(_ destination: LinkDestination) -> Bool
@@ -73,10 +67,8 @@ package struct LinkOpeningFailure: Error, Equatable {
   }
 }
 
-/// The default open-link action for a run loop presenting on `host`. A
-/// host with a host opener receives the destination; every other host
-/// keeps the process-level system opener. Both are the same host-default
-/// action to authored code: a custom `OpenLinkAction` replaces either.
+/// The host receives the default action when it conforms to `LinkOpeningHost`.
+/// Other hosts use the system opener. A custom `OpenLinkAction` replaces either.
 ///
 /// A link that is not opened answers `false` and goes to `report`.
 @MainActor
@@ -84,7 +76,9 @@ package func systemOpenLinkAction(
   presentingOn host: any HostMetricsProvider,
   report: @escaping @MainActor @Sendable (RuntimeIssue) -> Void
 ) -> OpenLinkAction {
-  let hostOpener = (host as? any LinkOpeningHost).flatMap { $0.opensLinksInHost ? $0 : nil }
+  // Capture the choice separately so a released host can never cause an
+  // outstanding action to fall back to launching the system opener.
+  let hostOpener = host as? any LinkOpeningHost
   return OpenLinkAction(
     snapshotLabel: "OpenLinkAction.systemDefault",
     isPlaceholder: false,

@@ -3,8 +3,6 @@
   import SwiftTUIPlatformIO
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(WASILibc)
   import WASILibc
 #elseif canImport(ucrt)
@@ -62,32 +60,6 @@
   ) -> Int32 {
     unsafe Glibc.poll(descriptors, count, timeoutMilliseconds)
   }
-#elseif canImport(Android)
-  func terminalPlatformWrite(
-    _ fileDescriptor: Int32,
-    _ buffer: UnsafeRawPointer?,
-    _ count: Int
-  ) -> Int {
-    terminalWriteSuppressingSIGPIPE {
-      unsafe Android.write(fileDescriptor, buffer, count)
-    }
-  }
-
-  func terminalPlatformRead(
-    _ fileDescriptor: Int32,
-    _ buffer: UnsafeMutableRawPointer?,
-    _ count: Int
-  ) -> Int {
-    unsafe Android.read(fileDescriptor, buffer, count)
-  }
-
-  func terminalPlatformPoll(
-    _ descriptors: UnsafeMutablePointer<pollfd>?,
-    _ count: nfds_t,
-    _ timeoutMilliseconds: Int32
-  ) -> Int32 {
-    unsafe Android.poll(descriptors, count, timeoutMilliseconds)
-  }
 #elseif canImport(WASILibc)
   func terminalPlatformWrite(
     _ fileDescriptor: Int32,
@@ -116,7 +88,7 @@
   }
 #endif
 
-#if canImport(Glibc) || canImport(Android)
+#if canImport(Glibc)
   /// POSIX write directs SIGPIPE to the calling thread. Block it only for this
   /// synchronous syscall, consume only a newly generated signal on EPIPE, and
   /// restore the caller's mask and errno. No process-wide disposition changes.

@@ -9,10 +9,7 @@ import SwiftTUICore
 // (F18): every emitted value — traversal, style table, link runs, semantic
 // projections — is read from the model, while the RS-framed hand-rolled JSON
 // byte shape (key order, tuple arities, whitespace) stays owned here and
-// frozen by the transport fixtures. It lives in the runtime (not the WASI
-// bridge) because the wire is host-neutral: the WASI/WebHost transports and
-// the converged Android host all emit it (convergence proposal
-// 2026-07-22-002).
+// frozen by the transport fixtures. WASI and the local WebHost both use it.
 
 package enum HostWireFrameEncoder {
   package static func encodeClipboard(
@@ -516,25 +513,7 @@ package enum HostWireFrameEncoder {
       json += ",\"preferredGridWidth\":\(preferredLayoutSize.width)"
       json += ",\"preferredGridHeight\":\(preferredLayoutSize.height)"
     }
-    if let terminalStyle = model.terminalStyle {
-      json += ",\"terminalStyle\":\(encodeTerminalStyle(terminalStyle))"
-    }
     return try json.finish()
-  }
-
-  /// The resolved terminal appearance, emitted only on streams whose host
-  /// consumes a runtime-owned style (the converged Android path); browser
-  /// hosts own their appearance and never receive the key, so browser-path
-  /// bytes are unchanged. Additive-optional per the wire-evolution policy.
-  private static func encodeTerminalStyle(
-    _ style: TerminalRenderStyle
-  ) -> String {
-    let appearance = style.appearance
-    return "{"
-      + "\"foregroundColor\":{\"hex\":\(jsonString(appearance.foregroundColor.hexString(format: .rrggbbaa)))},"
-      + "\"backgroundColor\":{\"hex\":\(jsonString(appearance.backgroundColor.hexString(format: .rrggbbaa)))},"
-      + "\"tintColor\":{\"hex\":\(jsonString(appearance.tintColor.hexString(format: .rrggbbaa)))}"
-      + "}"
   }
 
   /// Per-row hyperlink runs plus a deduplicated URL table. The run and

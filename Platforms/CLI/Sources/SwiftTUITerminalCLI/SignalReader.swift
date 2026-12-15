@@ -1,4 +1,4 @@
-#if os(macOS) || os(iOS) || os(Linux) || os(Android)
+#if os(macOS) || os(iOS) || os(Linux)
   @_exported public import SwiftTUIPlatformIO
   import SwiftTUIVendorUnixSignals
   import Synchronization
@@ -93,7 +93,7 @@
 #endif
 
 @_spi(Launch) public func defaultSignalReader() -> (any SignalReading)? {
-  #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+  #if os(macOS) || os(iOS) || os(Linux)
     SignalReader()
   #else
     nil

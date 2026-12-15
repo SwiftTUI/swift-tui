@@ -6,8 +6,6 @@ import SwiftTUIRuntime
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(ucrt)
   import CRT
 #endif
@@ -139,7 +137,7 @@ public enum RenderOnce {
   // MARK: - Platform helpers
 
   private static func liveTerminalWidth() -> Int? {
-    #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(ucrt)
+    #if canImport(Darwin) || canImport(Glibc) || canImport(ucrt)
       // Share the interactive host's platform controller, including Win32's
       // visible srWindow viewport rather than its scrollback buffer.
       // recovery-ok: output that is not a terminal has no width.

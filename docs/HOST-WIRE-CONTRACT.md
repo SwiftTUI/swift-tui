@@ -10,14 +10,14 @@ field sets. This document explains the runtime details behind the kit's profiles
 
 For host ownership and execution modes, see
 [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md). This contract covers the
-host wire stream shared by the WASI browser host, localhost WebHost, and the
-host-managed Android path. It does not change the terminal-native protocol.
+host wire stream shared by the WASI browser host and localhost WebHost.
+The terminal uses a separate native protocol.
 The external native `SwiftUIHost` receives committed frames directly and does
 not consume this serialized stream.
 
 ## Strict admission and session correlation
 
-Browser and Android readers reject malformed UTF-8, duplicate JSON keys,
+Browser readers reject malformed UTF-8, duplicate JSON keys,
 nonfinite binary64 values (including overflowing exponents), and extended cell
 tuples. State-bearing failure preserves the previous presentation and coalesces
 a keyframe repair; a matching delta cannot cancel that repair. A replacement
@@ -90,14 +90,6 @@ documented in [ACCESSIBILITY.md](ACCESSIBILITY.md). The `geometry`,
 `mouseGeometry` and `mouseViewport` formats are in
 [Captured browser geometry](#captured-browser-geometry).
 
-The host-managed Android path has one more ingress that this stream parser
-does not accept: a `textInput` record on the optional
-`swift_tui_android_text_input` ABI operation, carrying an input method's
-full-state edit of the focused text control. It adds no frame field and no
-capability bit: the host reads the already-emitted `value`, `textSelection`
-and `accessibilityActionResponse`. See
-[Android input-method editing](ACCESSIBILITY.md#android-input-method-editing).
-
 A pointer record is
 `mouse:<kind>:<x>:<y>:<button>:<deltaX>:<deltaY>:<modifiers>`; the
 `mouseGeometry` and `mouseViewport` forms below prefix revisions to the same
@@ -128,14 +120,9 @@ from records or from SGR notches, by summing their deltas when they share a
 cell, modifiers, location precision and geometry revision. A sum that would
 overflow `Int` stays as separate events.
 
-First-party hosts bound each axis of one record to 16 cells and discard the
-excess:
-
-- the browser host (`swift-tui-web`);
-- the SwiftUI host's `NativeScrollWheelAccumulator`;
-- Android's `SwiftTUIInput.verticalScroll`, which sends one gesture as at most
-  `maxNotches` (16) SGR wheel notches of one cell each in the terminal byte
-  stream.
+The browser host (`swift-tui-web`) and the SwiftUI host's
+`NativeScrollWheelAccumulator` bound each axis of one record to 16 cells and
+discard the excess.
 
 The 16-cell bound is host policy, not grammar. A receiver must accept any delta
 within the 2^24 bound above.
@@ -165,8 +152,8 @@ Every `surface` record carries `version: 4`, and has one of two shapes:
 - A delta has `encoding: "delta"` and replaces `rows` with `deltaRows`.
 
 A record with any other `encoding` is invalid. Optional fields such as `epoch`,
-`gen`, links, the focus indicator, preferred grid size, and Android's terminal
-style can appear in both shapes without changing the version. The encoder emits
+`gen`, links, the focus indicator and preferred grid size can appear in both
+shapes without changing the version. The encoder emits
 a delta only after a consumer declares `acceptsDeltaFrames` and establishes
 a compatible baseline. The record also carries `baselineGen`.
 
@@ -213,10 +200,8 @@ The following rules are load-bearing:
 1. Unknown JSON object keys are additive and must be ignored. New optional
    data ships as a new key. Absence means that feature is not present.
 2. Cell, rectangle, point, size, hyperlink, and damage tuples are frozen. The
-   browser decoder requires their exact arity. Android currently reads known
-   slots leniently. Extend the enclosing object with a parallel key instead of
-   adding a tuple element, because deployed browser decoders reject an added
-   slot.
+   browser decoder requires their exact arity. Extend the enclosing object with
+   a parallel key because deployed browser decoders reject added tuple slots.
 3. The version changes only when a reader of the old one would misread a
    record: a field has another name or another meaning. Additive fields do not
    change it. Both shapes of a record carry the same number. No release carries
@@ -229,7 +214,7 @@ The following rules are load-bearing:
    `HostWireSchema` manifest edit and review of every decoder's degradation
    default. An unknown string must not reject an otherwise-structural frame.
 
-Browser and Android decoders accept exactly one `surface` version and report
+Browser decoders accept exactly one `surface` version and report
 any other as unsupported, older ones included. Versions 1 to 3 have other field
 names, and a decoder that read them would drop the focus indicator and refuse
 a frame with a picker without naming the cause. The app and its host therefore
@@ -246,7 +231,7 @@ policy.
 
 | Resource | Inclusive limit | Admission point |
 | --- | --- | --- |
-| Encoded record | 4 MiB (4,194,304 UTF-8 bytes), including RS and record name, excluding terminal LF | Browser byte framing before text decoding/JSON parsing; Android before JSON parsing and before allocating ABI copy buffers; Swift before growing encoded output |
+| Encoded record | 4 MiB (4,194,304 UTF-8 bytes), including RS and record name, excluding terminal LF | Browser byte framing before text decoding/JSON parsing; Swift before growing encoded output |
 | Incomplete input/output record | Same 4 MiB; the input introducer counts as one byte | Swift WASI/WebHost input parser and browser output parser, across arbitrary chunk boundaries |
 | WebSocket message envelope | 8 MiB, possibly containing several records | Server frame/message admission; browser before copying a string or Blob to bytes |
 | Grid | Each axis 0…1,024 cells; area at most 65,536 cells | Producer size ingress before raster creation; consumer before baseline retention, row expansion, or painting |
@@ -260,7 +245,7 @@ policy.
 | Link and damage rows/ranges | At most grid height rows, unique row indexes; at most grid width ranges per row, endpoints within grid | Before range expansion; link runs ordered/nonoverlapping, damage ranges may be unordered/overlapping |
 | Preferred grid dimensions | Same axis/area limits as the grid when both dimensions are supplied | Before passing preferences to host layout |
 | Consumer JSON nesting | 32 object/array levels, including unknown additive values | Lexical scan before JSON parsing |
-| Raster/image dimensions | At most 8,192 pixels per axis and 16,777,216 pixels per bitmap | Before browser canvas sizing; before default browser PNG/GIF/JPEG decode or Android bitmap decode; also checked on declared image pixel sizes |
+| Raster/image dimensions | At most 8,192 pixels per axis and 16,777,216 pixels per bitmap | Before browser canvas sizing; before default browser PNG/GIF/JPEG decode; also checked on declared image pixel sizes |
 
 Product checks use bounded operands or widened arithmetic. A dense 256×256
 text frame remains supported. A 65,537-cell rectangular grid cannot be formed
@@ -281,16 +266,13 @@ framing. EOF clears that discard state. A refused WebSocket envelope is dropped
 as a whole and resets its incomplete fragment. Swift input framing follows the
 same discard-through-LF rule and produces no input event for a rejected command.
 Rejected resizes retain the current grid; an oversized configured initial grid
-uses 80×24. Android rejects oversized size-query and retry results before
-`ByteArray` allocation.
+uses 80×24.
 
 Consumer refusal never replaces the last accepted baseline or advances its
 generation. Budget failures request one deduplicated keyframe repair until a
 full frame arrives; there is no diagnostic copy of rejected payload bytes.
-Browser deltas that still name the retained baseline can apply; Android waits
-for the full frame while its repair is pending. Invalid delta row/span/style
-metadata is refused before mutation. Android also builds the complete candidate
-frame before committing its baseline and consumed generation.
+Browser deltas that still name the retained baseline can apply. The browser
+checks delta rows, spans and styles before updating that baseline.
 
 Swift encoding uses candidate delivery state, bounded component collection,
 and a byte-counted output builder. Renderer damage from an older grid or
@@ -304,10 +286,9 @@ The complete tree returns automatically on the next frame that fits. Other
 metadata retains its normal validation and admission rules.
 
 The first successful omission in an episode reports the fixed warning
-`accessibility.budgetExceeded` to the log of the run (`RuntimeIssueSink.runLog`),
-or on Android to the system log.
-Diagnostics remain outside the surface record: Android accepts one record per
-copy, and appending a diagnostic could overflow WebHost's outbound byte budget.
+`accessibility.budgetExceeded` to the run log (`RuntimeIssueSink.runLog`).
+Diagnostics stay outside the surface record because appending a diagnostic
+could overflow WebHost's outbound byte budget.
 Repeated omitted frames do not repeat the warning; an admitted complete tree or
 a new negotiated encoding epoch starts a new episode. The internal encoding
 outcome also returns the warning separately. Omission is a degraded accessibility
@@ -321,9 +302,7 @@ clipboard writes fail with `ClipboardFailure` (`overWireBudget`) before queue
 admission. Image transmit-once
 history is capped at 1,024 IDs. At the cap the encoder forgets only IDs that
 the record being encoded does not place, so forgetting causes a later payload
-retransmission but never re-sends a payload that record could omit. Android
-recovery tracking also caps admission and releases IDs when payloads arrive or
-placements disappear.
+retransmission but never re-sends a payload that record could omit.
 
 Canvas backing stores reduce their rendering scale to fit the pixel budget;
 CSS geometry and input coordinates retain their original scale. Image decode
@@ -374,17 +353,12 @@ Each newly negotiated encoding state receives a process-local `UInt32`
 `epochID`. Records emitted from that state carry the additive-optional keys
 `epoch` and `gen`. `gen` begins at 1 and increases once for every full or delta
 record the encoding state commits. A delta also carries `baselineGen`, the
-generation immediately preceding it in that epoch. On the Android copy ABI, the
-commit is the delivery leg. The encoder discards a generation for a handshake
-that never copied. Thus, a consumer never receives a `baselineGen` that names an
-unsent record.
+generation immediately preceding it in that epoch.
 
-The tuple `(epoch, gen)` is encoder-owned. It is not the runtime frame
-`sequence`. A keyframe repair can re-encode the same Android frame sequence at a
-new generation. The host can skip several runtime frames before it consumes one
-Android record. Reconstructing the complete encoding state, such
-as an accepted WebSocket capability declaration, allocates a new epoch.
-Repairing an existing state does not.
+The encoder owns the tuple `(epoch, gen)` independently of the runtime frame
+`sequence`. Rebuilding the encoding state after an accepted WebSocket
+capability declaration allocates a new epoch. Repairing an existing state
+keeps the same epoch.
 
 These fields are optional in the schema for legacy compatibility but are
 always emitted by the current Swift encoder.
@@ -425,13 +399,6 @@ payload-carrying appearance repairs that ID. Requests are deduplicated per ID
 while outstanding. A consumer retries a delivery failure only when its
 transport defines that failure as retryable.
 
-Android resolves the resync JNI entry point lazily for version-skew
-compatibility. A return value of zero means the old native host does not expose
-the entry point. Android treats that request as unavailable and keeps the ID
-outstanding and deduplicated until its payload arrives or the encoding epoch is
-reset or restarted. It does not retry-poll the unavailable symbol, and an
-incidental keyframe does not count as image repair.
-
 The browser canvas painter retains a first-seen payload through at most three
 decode attempts. It drops the retained base64 after decode succeeds. It requests
 the ID after the retry budget ends or after a payload-less record misses its
@@ -444,11 +411,6 @@ request stays deduplicated while its ID remains present and unresolved. Payload
 arrival, removal from a presented frame, or an encoding epoch reset clears the
 request. Disappearance therefore lets a later reappearance
 request the ID again.
-
-Android keeps its decoded bitmap cache bounded at 8 MiB. An ordinary eviction
-is repaired through the same per-ID request and payload re-application path
-rather than by pinning every transmitted image in memory. Oversized Android
-images continue to bypass the cache.
 
 ### Delta baseline
 
@@ -506,13 +468,9 @@ retained the bytes.
 | --- | --- |
 | WASI browser | Capabilities and state are created with the transport. `present` encodes and mutates state, then synchronously writes the complete record to stdout. A write error can occur after the mutation. There is no acknowledgement. Reloading constructs a fresh transport. A parsed `resync` record mutates the existing state under its mutex. |
 | Localhost WebHost | `present` encodes and mutates state before enqueuing bytes on the asynchronous FIFO sink pump. Send completion and failure are observed later through `drain` or a subsequent enqueue. An accepted `caps` declaration replaces all encoding state and begins a new connection epoch. `resync` instead repairs the current epoch under the same state mutex. Whether a record is *delivered* is a separate decision the channel makes from its connection phase — see [WebHost connection lifecycle](#webhost-connection-lifecycle). |
-| Host-managed Android | **Delivery-coupled.** Encoding is deferred to `copyLatestFrameBytes` and runs against a *candidate* copy of the encoding state. A size query for a newer sequence encodes and stores that candidate beside committed state. A copy serves the scratch that its preceding size query measured. It never serves a newer re-encode. It promotes candidate → committed only after it writes bytes into the caller's buffer. An accepted resync drops the whole scratch, including any uncommitted candidate, so the next handshake re-encodes from repaired committed state. |
 
 The WASI and WebHost rows are encode-time epochs. A failed write, a failed
 asynchronous send, or a consumer eviction does not roll the encoder state back.
-Android is the only transport where encode and delivery are separate calls.
-Its ratchet is therefore coupled to delivery. See
-[Android delivery-coupled commit](#android-delivery-coupled-commit).
 
 ## Capability ingress
 
@@ -542,10 +500,6 @@ The ingress lifecycle differs by transport:
   pre-capabilities phase. A second declaration on the same connection does not
   start a new epoch. An accepted declaration clears the delta baseline and transmitted-image
   set, marks the session surface-active, and requests a refresh.
-- **Host-managed Android: before scene start only.** `declareCapabilities`
-  rejects malformed declarations and declarations after start. The JNI bridge
-  resolves the declaration symbol lazily, so a newer AAR against an older
-  native host degrades to defaults.
 
 `SWIFTTUI_SURFACE_MAX_VERSION` is retired and inert. Versions are decoder
 shape guards, not negotiated ceilings.
@@ -559,7 +513,7 @@ prior boundaries. The encoder clips regions to the viewport. Overlapping
 paragraph rectangles are ambiguous, so it omits their paragraph snapshot while
 retaining the raster. The browser validates unique ids and positive, disjoint,
 in-grid bounds before retaining them; ownership work is bounded by grid cells.
-Older browser and Android consumers ignore this additive object key.
+Older browser consumers ignore this additive object key.
 
 The DOM presenter groups the existing visible runs into `<p>` elements with
 `display: contents`; the row fragments retain their Swift-authored positions.
@@ -614,7 +568,7 @@ The Canvas legacy-resize path uses browser revision zero; DOM uses its positive
 request revision. Both values must match the current producer configuration and
 committed interaction map. The viewport revision is a positive JavaScript-safe
 integer; browser revision zero is allowed only in this shared-viewport record.
-WASI and Android own their requested grid and do not emit this extension.
+WASI owns its requested grid and does not emit this extension.
 
 After the first positive request, a transport ignores legacy resizes. Pointer
 records retain their revision through parsing, coalescing and the async input
@@ -632,8 +586,7 @@ this kind ignore it; reliable cancellation requires a receiver implementing it.
 
 A DOM host retains its previous presentation while waiting, then paints the
 matching text, accessibility bounds and pointer geometry together. It rejects
-old responses as paint candidates without skipping transport decoding. Android
-has no geometry input ingress; declaring this optional field yields zero only.
+old responses as paint candidates without skipping transport decoding.
 
 ## Delivery repair uplink
 
@@ -663,9 +616,6 @@ Ingress follows each host's existing control channel:
   environment-owned.
 - **Localhost WebHost:** `WebSocketInputReader` routes it to
   `WebSocketHostWireTransport`.
-- **Host-managed Android:** `AndroidHostSceneHost.requestResync(json:)` and
-  the `swift_tui_android_request_resync` C ABI route it to mutex-guarded host
-  state.
 
 ## Current consumer contract
 
@@ -678,40 +628,19 @@ Every delta-capable consumer is required to:
    request until a full frame is applied. Retry only delivery failures that the
    transport defines as retryable.
 4. Request selected image payloads after bounded decode retries or cache
-   misses while bounding admission and retained unresolved data. Browser can
-   defer overflow and deduplicates an admitted ID until payload, disappearance,
-   or epoch reset, while Android deduplicates until payload, disappearance, or
-   restart. An unavailable Android JNI request remains outstanding instead of being
-   retried or cleared by an incidental keyframe.
+   misses while bounding admission and retained unresolved data. The browser
+   can defer overflow and deduplicates an admitted ID until payload repair,
+   disappearance or epoch reset.
 5. Read the style table of a delta as the capabilities say. Without
    `styleAppend`, replace the retained table with the complete accumulated one.
    With `styleAppend`, append the new styles at `stylesBase`; see
    [Persistent style epoch](#persistent-style-epoch).
 
-The sibling browser and Android decoders both consume the producer's additive
-generation fields. They retain the last applied `(epoch, gen)`, refuse a
-stamped delta whose baseline does not match, and request a keyframe instead of
-corrupting the retained grid. Their delivery paths deduplicate an outstanding
-keyframe request until a full frame is applied. Browser transports requeue
-retryable send or queue failures. Android's lazy-JNI old-host return of zero
-means unavailable. It remains deduplicated instead of repeatedly invoking a
-missing entry point.
-
-Both consumers also implement resend-on-miss without making image retention
-unbounded. Browser decode failures use the bounded retry path above. The limits
-are 256 unresolved canvas entries, 64 MiB of retained payload, and 1,024
-admitted outstanding request IDs. Capacity overflow can be deferred for
-a later frame. A browser request is cleared by payload repair, disappearance
-from a presented frame, or epoch reset. Android keeps its 8 MiB `LruCache` and
-drains missing payload IDs into image-resync requests. It suppresses another
-successful request for an ID until a payload-carrying record or disappearance
-clears it. When the Android resync entry point is unavailable, the ID remains outstanding
-until payload repair, disappearance, or restart. An incidental
-keyframe retaining the placement does not clear it. Browser and Android accept
-unknown string tokens
-structurally. Browser consumption applies the defaults above. Android retains
-focus, accessibility, and scaling strings, omits image format from its model,
-and applies host-side defaults.
+The browser transports requeue retryable send or queue failures. The Canvas
+painter bounds image recovery as described in
+[Transmit-once images](#transmit-once-images). Browser decoders accept unknown
+string tokens and apply the defaults in
+[String token vocabularies](#string-token-vocabularies).
 
 ## WebHost connection lifecycle
 
@@ -819,41 +748,6 @@ allocations. Diagnostic samples of suppressed surfaces are also capped at 32
 records / 4 MiB. A sustained slow consumer is disconnected once it exceeds the
 budget; visual coalescing is not part of this policy.
 
-## Android delivery-coupled commit
-
-The two-phase copy ABI is a size query (`outBuffer == nil`) followed by a copy.
-Because those are two calls, a frame commit can land between them, and the
-first call can be abandoned entirely. The ABI is sound under both:
-
-- **The size query is not a delivery acknowledgement.** It encodes against a
-  candidate copy of the encoding state. This copy contains the transmitted-image
-  set, the accumulated style epoch, and the delta baseline. The query leaves
-  committed state untouched. A handshake that is never copied consumes no generation, transmits
-  no image, and advances no baseline. The next size query re-encodes from
-  committed state. Therefore, the record after an abandoned candidate uses the
-  generation and baseline generation that the consumer holds.
-- **A copy delivers what its size query measured.** A commit that lands
-  mid-handshake does not make the copy re-encode: reporting one frame's size
-  and delivering another is exactly the straddle this coupling closes. The
-  newer frame is picked up by the next poll.
-- **Accumulated damage follows the same candidate rule.** Damage unions across
-  committed-but-unpolled frames, because a consumed frame's own damage
-  under-covers the diff against the previous *consumed* frame. The candidate
-  encode consumes that union. Frames that arrive during the handshake
-  accumulate from empty. Thus, a commit drops exactly the damage that the
-  delivered record covered. An abandoned candidate folds its damage back into the live
-  accumulator instead of dropping it.
-- **An undersized copy is not a delivery.** When the caller's capacity cannot
-  hold the record, the reported size is returned, no bytes leave the process,
-  and nothing ratchets. The client retries with the reported size and receives
-  the same record.
-
-A host can therefore commit frames from a thread other than the one performing
-the handshake without corrupting the wire. The shipped Kotlin poll loop still
-calls `tick()` and then the handshake sequentially on the Android main looper.
-That ordering is a scheduling property of the client, not a soundness
-requirement of the ABI.
-
 ## Contract stage status
 
 The coordination root tracks this program in
@@ -863,34 +757,24 @@ forward-looking. The rows below describe only the state at this package's
 
 | Coordination stage | State at `HEAD` |
 | --- | --- |
-| S1 | Complete: every surface record carries an epoch and generation. Deltas name their baseline generation. All three Swift host ingresses accept keyframe/image resync. The sibling browser and Android decoders compare stamped baselines and emit deduplicated keyframe repairs. |
-| S2 | Resend-on-miss is complete. Browser decode/cache misses enter bounded unresolved/request tracking, with overflow deferred and admitted IDs deduplicated until payload repair, disappearance, or epoch reset. Android bitmap-cache eviction requests selected IDs deduplicated until payload repair or epoch reset. Android treats a lazy-JNI old-host return of zero as unavailable rather than retrying it or treating an incidental keyframe as image repair. The wire still has no retained-image acknowledgement. |
-| S3a | Complete: the Android copy ABI encodes against a candidate and commits only when bytes are copied out. An abandoned size query, an undersized copy, or a commit landing mid-handshake leaves committed encoder state and accumulated damage intact. See [Android delivery-coupled commit](#android-delivery-coupled-commit). |
+| S1 | Every surface record carries an epoch and generation. Deltas name their baseline generation. WASI and WebHost accept keyframe and image resync. Browser decoders compare stamped baselines and request a single keyframe repair when needed. |
+| S2 | Browser decode and cache misses enter bounded recovery tracking. Consumers defer overflow and deduplicate admitted IDs until payload repair, disappearance or epoch reset. The wire has no retained-image acknowledgement. |
 | S3b | Complete: the detached backlog drops surface records and bounds reliable controls at 32 records / 4 MiB, refusing overflow. Connected output has bounded admission and socket-write acknowledgement. A client close is connection-local and leaves scene input alive. Connection tokens gate input, capabilities, sends, completions, and failures. Session stop is the sole idempotent terminal transition. See [WebHost connection lifecycle](#webhost-connection-lifecycle). |
-| S3d | Complete: with `styleAppend` negotiated, a delta carries `stylesBase` and only its appended styles. All three decoders splice onto their retained table and refuse a base that does not match it. Undeclared streams keep the full retransmit byte for byte. See [Style epoch](#persistent-style-epoch). |
+| S3d | Complete: with `styleAppend` negotiated, a delta carries `stylesBase` and only its appended styles. The browser and Swift reference decoders append to the retained table and reject mismatched bases. Undeclared streams keep the full retransmit byte for byte. See [Style epoch](#persistent-style-epoch). |
 | S3e | Complete. The browser/WASI shared input queue writes a control record larger than its remaining 64 KiB capacity as ordered chunks. It does not reject the record, so a large paste arrives intact. A write that fits with nothing queued ahead of it still lands **synchronously**. Only a write that cannot fit suspends and waits for capacity. Writes are **serialized**. A small write issued while a chunked one is suspended queues behind it. It does not take the fast path or land inside the first record. Capacity waits are bounded by a caller-owned deadline, and a deadline failure surfaces as a runtime issue in the mount, not console-only. |
-
-The Stage SV investigation also tested the claimed unbounded Android damage
-union. That claim is **refuted**, not a current gap:
-`HostDamage` normalizes duplicate rows and overlapping ranges during
-construction. After 10,000 unpolled one-cell commits, the public copy seam
-still emitted one row and one range. There is no required S3c stage unless
-different evidence establishes a separate bound problem.
-The measurement is recorded in the coordination root's
-`docs/reports/2026-07-28-006-delivery-coupled-wire-epochs-sv-evidence.md`.
 
 ## Conformance corpus
 
 `Fixtures/Transport/conformance-manifest.json` and its `conformance-*.jsonl`
 bodies are the wire fixtures of the cross-host conformance corpus. The recorder
 test (`Scripts/record_host_wire_conformance_fixtures.sh`) writes them from the
-production encoder. The web and Android repositories mirror them byte for
-byte, and the coordination gate for wire fixtures compares the three copies. A
-`record` fixture replays its emits through each runner it lists: the Swift
-reference applier, the browser Canvas and DOM painters, and the Android
-decoder. Each expectation compares retained explicit cells, visible images,
-resync requests and, when present, resolved style runs. The loaders bind each
-mutation class to the fixture kinds, stage and runners it may use.
+production encoder. The web repository mirrors them byte for byte. The
+coordination gate compares both copies. A `record` fixture replays its emits
+through the runners it lists, drawn from the Swift reference applier and the
+browser Canvas and DOM painters. Each expectation compares retained explicit
+cells, visible images, resync requests and, when present, resolved style runs.
+The loaders bind each mutation class to the fixture kinds, stage and runners
+it may use.
 
 - `conformance-omitted-trailing-row.jsonl` (`control`) covers
   [Admitted raster rows](#admitted-raster-rows). A full frame omits its empty
@@ -905,9 +789,8 @@ mutation class to the fixture kinds, stage and runners it may use.
 
 `non-json-number` is the only class whose `surface` payload may fail JSON
 parsing. Every other emitted `surface` payload must be a JSON object. The
-contract does not say whether a syntax refusal requests a repair. Android
-requests one deduplicated keyframe. The browser decoder returns the line as
-plain text output and requests nothing. The mutated records therefore arrive
+contract leaves repair after syntax refusal to the host. The browser decoder
+returns the line as plain text and requests nothing. The mutated records arrive
 while a keyframe repair is already outstanding, so the corpus does not assert
 that host policy.
 
@@ -922,21 +805,15 @@ The principal Swift sources for this contract are:
 - `Sources/SwiftTUIRuntime/HostWire/HostWireBudget.swift`
 - `Sources/SwiftTUIRuntime/HostWire/HostWireFrameEncoder.swift`
 - `Sources/SwiftTUIRuntime/HostWire/HostWireImageEncoder.swift`
-- `Sources/SwiftTUIRuntime/Input/TextInputEditWire.swift`
 - `Platforms/WASI/Sources/WASIHostWireBridge/HostWireInputParser.swift`
 - `Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift`
 - `Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketHostWireTransport.swift`
 - `Platforms/WebHost/Sources/SwiftTUIWebHost/WebHostServer.swift`
-- `Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidHostSceneHost.swift`
-- `Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidHostABI.swift`
 - `Sources/SwiftTUICore/Commit/HostDamage.swift`
 
-Consumer behavior is implemented in the sibling repositories by
-`swift-tui-web/packages/web/src/HostWireTransport.ts`, its DOM and canvas
-painters, and
-`swift-tui-android/swift-tui-host/src/main/kotlin/sh/swifttui/android/host/`.
-Those repositories remain the source of truth for their own decoder and
-renderer behavior.
+The browser decoder and renderer behavior is defined in
+`swift-tui-web/packages/web/src/HostWireTransport.ts` and the sibling DOM and
+Canvas painters.
 
 ### Composite presentation properties
 

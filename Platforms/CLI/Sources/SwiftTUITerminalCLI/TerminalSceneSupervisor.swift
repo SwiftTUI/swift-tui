@@ -4,13 +4,13 @@ import Foundation
 // Secondary (attachable) scenes render into a PTY, which only exists where
 // the POSIX-only attach subsystem is linked (its dependency edge is
 // platform-conditional).
-#if os(macOS) || os(iOS) || os(Linux) || os(Android)
+#if os(macOS) || os(iOS) || os(Linux)
   import SwiftTUICLIAttach
 #endif
 
 // The sigaction-based vendor module carries CrashSignalHandler; its edge is
 // platform-conditional (it can never build on Windows).
-#if os(macOS) || os(iOS) || os(Linux) || os(Android)
+#if os(macOS) || os(iOS) || os(Linux)
   import SwiftTUIVendorUnixSignals
 #elseif os(Windows)
   import SwiftTUITerminalCrashSupport
@@ -43,7 +43,7 @@ final class TerminalSceneSupervisor {
   /// Whether a client is attached to a secondary scene's PTY. It makes
   /// `onAttachmentChanged` report each change once.
   private var isClientAttached = false
-  #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+  #if os(macOS) || os(iOS) || os(Linux)
     private let ptyPair: ScenePty?
   #endif
   #if os(macOS)
@@ -80,12 +80,12 @@ final class TerminalSceneSupervisor {
       }
 
     if let resources {
-      #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+      #if os(macOS) || os(iOS) || os(Linux)
         ptyPair = nil
       #endif
       self.resources = resources
     } else if isPrimary {
-      #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+      #if os(macOS) || os(iOS) || os(Linux)
         ptyPair = nil
       #endif
       let environment = ProcessInfo.processInfo.environment
@@ -106,7 +106,7 @@ final class TerminalSceneSupervisor {
         terminalHost.crashResetChanged = { bytes in
           bytes.withUnsafeBufferPointer { unsafe stui_crash_update_reset($0.baseAddress, $0.count) }
         }
-      #elseif os(macOS) || os(iOS) || os(Linux) || os(Android)
+      #elseif os(macOS) || os(iOS) || os(Linux)
         terminalHost.crashResetChanged = CrashSignalHandler.updateResetBytes
       #endif
       let inputReader = InputReader()
@@ -142,7 +142,7 @@ final class TerminalSceneSupervisor {
       }
       self.resources = resources
     } else {
-      #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+      #if os(macOS) || os(iOS) || os(Linux)
         let pty = try ScenePty()
         ptyPair = pty
         let environment = ProcessInfo.processInfo.environment
@@ -201,7 +201,7 @@ final class TerminalSceneSupervisor {
       }
   }
 
-  #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+  #if os(macOS) || os(iOS) || os(Linux)
     /// The slave path of the PTY an attach client would connect to, or `nil`
     /// for the primary scene (which owns the real tty).
     var attachPtyPath: String? {
@@ -229,7 +229,7 @@ final class TerminalSceneSupervisor {
     if isPrimary {
       installCrashGuard()
       defer {
-        #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+        #if os(macOS) || os(iOS) || os(Linux)
           CrashSignalHandler.uninstall()
         #elseif os(Windows)
           stui_windows_crash_uninstall()
@@ -249,7 +249,7 @@ final class TerminalSceneSupervisor {
       // Keep dormant secondary scenes alive. PTY attachment only changes their
       // output and input, never the graph or its @State storage.
       let monitor = Task { @MainActor in
-        #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+        #if os(macOS) || os(iOS) || os(Linux)
           guard let ptyPair else { return }
           while !Task.isCancelled {
             let attached = await ptyPair.hasAttachedClient()
@@ -307,7 +307,7 @@ final class TerminalSceneSupervisor {
 
   func shutdown() {
     companionEndpoint?.stop()
-    #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+    #if os(macOS) || os(iOS) || os(Linux)
       guard let ptyPair else { return }
       Task {
         await ptyPair.close()
@@ -324,14 +324,14 @@ final class TerminalSceneSupervisor {
   ///
   /// Only meaningful for the primary scene, which owns the real tty via stdio.
   private func installCrashGuard() {
-    #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+    #if os(macOS) || os(iOS) || os(Linux)
       installPOSIXCrashGuard()
     #elseif os(Windows)
       stui_windows_crash_install()
     #endif
   }
 
-  #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+  #if os(macOS) || os(iOS) || os(Linux)
     private func installPOSIXCrashGuard() {
       // Read the current terminal attributes before the session enters raw mode.
       // These are the attributes we want to restore on crash.
@@ -376,7 +376,7 @@ final class TerminalSceneSupervisor {
   private func waitForClient(
     onAttachmentChanged: @escaping @Sendable (Bool) -> Void
   ) async -> Bool {
-    #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+    #if os(macOS) || os(iOS) || os(Linux)
       guard let pty = ptyPair else { return true }
 
       while !Task.isCancelled {

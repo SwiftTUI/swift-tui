@@ -379,16 +379,19 @@ struct AdversarialSetAFrameBoundaryTests {
     // Hypothesis: onFrame runs while the surface's frame-history mutex is
     // locked, deadlocking a host that immediately updates its geometry.
     let holder = FrameBoundarySurfaceHolder()
+    let updated = AsyncEvent()
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 12, height: 3), appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       onFrame: { frame in
         holder.sequences.append(frame.sequence)
         holder.surface?.updateSurfaceSize(.init(width: 19, height: 4))
+        updated.fire()
       })
     holder.surface = surface
     let raster = RasterSurface(size: .init(width: 12, height: 3), lines: ["callback"])
     _ = try surface.present(raster)
+    await updated.wait()
+    try Task.checkCancellation()
     #expect(surface.surfaceSize == .init(width: 19, height: 4))
     #expect(holder.sequences.count == 1)
     let retained = await surface.waitForFrame { $0.raster.lines.contains("callback") }
@@ -488,7 +491,7 @@ struct AdversarialSetAFrameBoundaryTests {
 
   }
 
-  @Test func setA573CooperativeExitPresentsNewContentWithoutStartingItsTask() throws {
+  @Test func setA573CooperativeExitPresentsNewContentWithoutStartingItsTask() async throws {
     // Hypothesis: the required final presentation mounts a new task after
     // shutdown has already cancelled the session's prior task generation.
     let probe = FrameBoundaryProbe()
@@ -527,7 +530,7 @@ struct AdversarialSetAFrameBoundaryTests {
     let buffer = EventPumpBuffer()
     _ = buffer.enqueue(.input(.key(.init(.return))))
     _ = buffer.enqueue(.input(.key(.init(.escape))))
-    let exit = try loop.processPendingEventsSynchronously(
+    let exit = try await loop.serviceTestWake(
       from: .init(
         stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
         hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {},
@@ -571,7 +574,6 @@ struct AdversarialSetAFrameBoundaryTests {
     let frames = FrameBoundaryObservedFrames()
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 30, height: 4), appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       onFrame: { frame in
         for value in 0..<3 where frame.raster.lines.joined().contains("thread=\(value)") {
           frames.byValue[value] = frame

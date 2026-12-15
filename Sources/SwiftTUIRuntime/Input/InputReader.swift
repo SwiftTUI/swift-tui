@@ -1,5 +1,5 @@
 import SwiftTUICore
-// periphery:ignore - `POSIXReadinessSource` is used only in the Linux and Android branches
+// periphery:ignore - `POSIXReadinessSource` is used only in the Linux branch
 import SwiftTUIPlatformIO
 import Synchronization
 

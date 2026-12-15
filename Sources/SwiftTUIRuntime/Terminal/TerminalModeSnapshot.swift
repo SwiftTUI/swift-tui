@@ -2,15 +2,13 @@
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(ucrt)
   import CRT
 #endif
 
 // Positive host test, not "not WASI": the terminal-control family compiles
 // exactly where a real terminal host exists (Stage 3.5 of the Windows plan).
-#if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(ucrt)
+#if canImport(Darwin) || canImport(Glibc) || canImport(ucrt)
   /// An opaque snapshot of the terminal's pre-raw-mode state, captured by
   /// ``TerminalControlling/enterRawMode(input:output:)`` and consumed only by
   /// ``TerminalControlling/restore(_:input:output:)``.

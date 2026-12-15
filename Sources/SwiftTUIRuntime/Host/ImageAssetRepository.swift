@@ -12,8 +12,6 @@ import SwiftTUICore
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(WASILibc)
   import WASILibc
 #elseif canImport(ucrt)
@@ -660,8 +658,6 @@ private func closeFile(
     _ = Darwin.close(fileDescriptor)
   #elseif canImport(Glibc)
     _ = Glibc.close(fileDescriptor)
-  #elseif canImport(Android)
-    _ = Android.close(fileDescriptor)
   #elseif canImport(WASILibc)
     _ = WASILibc.close(fileDescriptor)
   #elseif canImport(ucrt)

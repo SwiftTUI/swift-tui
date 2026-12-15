@@ -7,13 +7,11 @@
     package import Darwin
   #elseif canImport(Glibc)
     package import Glibc
-  #elseif canImport(Android)
-    package import Android
   #elseif canImport(Musl)
     package import Musl
   #endif
 
-  #if canImport(Darwin) || canImport(Android)
+  #if canImport(Darwin)
     private let sceneSocketStreamType = SOCK_STREAM
   #elseif canImport(Glibc) || canImport(Musl)
     private let sceneSocketStreamType = Int32(SOCK_STREAM.rawValue)
@@ -113,9 +111,8 @@
     _ buffer: UnsafeRawPointer?,
     _ count: Int
   ) -> Int {
-    #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
-      // Android's send declaration requires a nonnull pointer. A nil buffer
-      // follows write(2)'s existing zero-count/error behavior below.
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
+      // A nil buffer follows write(2)'s existing zero-count/error behavior below.
       if let buffer = unsafe buffer {
         let sent = unsafe send(fileDescriptor, buffer, count, Int32(MSG_NOSIGNAL))
         if sent >= 0 || errno != ENOTSOCK {

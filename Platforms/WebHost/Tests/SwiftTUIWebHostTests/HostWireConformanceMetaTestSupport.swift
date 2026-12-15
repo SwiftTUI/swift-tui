@@ -1,6 +1,3 @@
-// Excluded from Windows builds (Windows plan, Stage 6 item 3): the cross-host
-// wire-conformance suite drives the Android and WebHost adapters, whose
-// modules build empty on Windows (whole-file-guarded).
 #if !os(Windows)
 
   import Foundation
@@ -115,25 +112,13 @@
       case index(Int)
     }
 
-    /// The fixture's first expectation, plus the step index it occupies. Meta
-    /// tests corrupt *that* interval, so they need the index to splice a
-    /// corrupted expectation back into the step list at the right place —
-    /// a multi-interval fixture is no longer "the last step".
-    static func firstExpectation(
-      in fixture: HostWireConformanceFixture
-    ) throws -> (stepIndex: Int, expectation: HostWireConformanceJSON) {
-      for (index, step) in fixture.steps.enumerated() {
-        if case .expect(let expectation) = step {
-          return (index, expectation)
-        }
-      }
-      throw HostWireConformanceError.invalid("\(fixture.entry.file): expectation missing")
-    }
-
     static func expectation(
       in fixture: HostWireConformanceFixture
     ) throws -> HostWireConformanceJSON {
-      try firstExpectation(in: fixture).expectation
+      guard let first = expectations(in: fixture).first else {
+        throw HostWireConformanceError.invalid("\(fixture.entry.file): expectation missing")
+      }
+      return first
     }
 
     /// Every expectation interval, in fixture order.
@@ -228,68 +213,6 @@
       }
       object[key] = .array(array)
       return .object(object)
-    }
-
-    static func replacingArrayCensus(
-      at path: [JSONPathPart],
-      in value: HostWireConformanceJSON
-    ) throws -> HostWireConformanceJSON {
-      guard let head = path.first else {
-        guard case .array(var array) = value else {
-          throw HostWireConformanceError.invalid("meta path does not end at an array")
-        }
-        if array.isEmpty {
-          array.append(.null)
-        } else {
-          array.removeLast()
-        }
-        return .array(array)
-      }
-      let tail = Array(path.dropFirst())
-      switch (head, value) {
-      case (.key(let key), .object(var object)):
-        guard let child = object[key] else {
-          throw HostWireConformanceError.invalid("meta path missing key \(key)")
-        }
-        object[key] = try replacingArrayCensus(at: tail, in: child)
-        return .object(object)
-      case (.index(let index), .array(var array)):
-        guard array.indices.contains(index) else {
-          throw HostWireConformanceError.invalid("meta path missing index \(index)")
-        }
-        array[index] = try replacingArrayCensus(at: tail, in: array[index])
-        return .array(array)
-      default:
-        throw HostWireConformanceError.invalid("meta path shape mismatch")
-      }
-    }
-
-    static func appendingAndroidGridCell(
-      to value: HostWireConformanceJSON
-    ) throws -> HostWireConformanceJSON {
-      guard case .object(var root) = value,
-        case .array(var deliveries) = root["androidDeliveries"],
-        case .object(var delivery) = deliveries[0],
-        case .object(var record) = delivery["record"],
-        case .array(var rows) = record["rows"],
-        case .object(var row) = rows[0],
-        case .array(var cells) = row["cells"]
-      else {
-        throw HostWireConformanceError.invalid("Android grid meta shape changed")
-      }
-      cells.append(
-        .object([
-          "column": .integer(3),
-          "text": .string("Z"),
-          "span": .integer(1),
-        ]))
-      row["cells"] = .array(cells)
-      rows[0] = .object(row)
-      record["rows"] = .array(rows)
-      delivery["record"] = .object(record)
-      deliveries[0] = .object(delivery)
-      root["androidDeliveries"] = .array(deliveries)
-      return .object(root)
     }
 
     static func swappingDeliveredAndSuppressedMembership(

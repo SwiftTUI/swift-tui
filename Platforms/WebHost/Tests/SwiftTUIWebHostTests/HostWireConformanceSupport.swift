@@ -1,6 +1,3 @@
-// Excluded from Windows builds (Windows plan, Stage 6 item 3): the cross-host
-// wire-conformance suite drives the Android and WebHost adapters, whose
-// modules build empty on Windows (whole-file-guarded).
 #if !os(Windows)
 
   import Foundation
@@ -27,7 +24,6 @@
   enum HostWireConformanceStage: String, CaseIterable {
     case s1
     case s2
-    case s3a
     case s3b
     case s3d
   }
@@ -36,15 +32,12 @@
     case swiftReference = "swift-reference"
     case webCanvas = "web-canvas"
     case webDOM = "web-dom"
-    case android
-    case swiftAndroidABI = "swift-android-abi"
     case swiftWebSocketChannel = "swift-websocket-channel"
   }
 
   enum HostWireConformanceKind: String, CaseIterable {
     case record
     case webPainter = "web-painter"
-    case androidABI = "android-abi"
     case websocketChannel = "websocket-channel"
   }
 
@@ -55,7 +48,6 @@
     case imageDecodeFailure = "image-decode-failure"
     case unknownToken = "unknown-token"
     case epochReanchor = "epoch-reanchor"
-    case androidDeliveryCommit = "android-delivery-commit"
     case websocketDetachedBacklog = "websocket-detached-backlog"
     case styleAppend = "style-append"
     /// A production record with one number token replaced by a spelling
@@ -85,7 +77,6 @@
     case evictImages([String])
     case reconnect(capsAfter: Int?)
     case decodeFailure(id: String, outcomes: [String])
-    case androidABI(HostWireConformanceJSON)
     case channel(HostWireConformanceJSON)
     case expect(HostWireConformanceJSON)
 
@@ -93,7 +84,7 @@
       switch self {
       case .emit, .drop:
         return false
-      case .evictImages, .reconnect, .decodeFailure, .androidABI, .channel, .expect:
+      case .evictImages, .reconnect, .decodeFailure, .channel, .expect:
         return true
       }
     }
@@ -109,12 +100,6 @@
     static let manifestFilename = "conformance-manifest.json"
     static let formatVersion = 1
     static let activeSwiftReferenceStages: Set<HostWireConformanceStage> = [.s1, .s2, .s3d]
-    /// The epoch both the `android-abi` recorder and the `swift-android-abi`
-    /// runner pin the host's encoding state to, so the byte-frozen fixture can
-    /// name an exact `epoch` the process-global counter could never reproduce.
-    /// The assertion is real: the emitted record must carry *this* epoch, and
-    /// candidate-commit must not re-anchor it mid-handshake.
-    static let androidABIRunnerEpochID: UInt32 = 301
 
     var manifestData: Data
     var manifest: HostWireConformanceManifest
@@ -314,29 +299,27 @@
         )
       switch entry.mutationClass {
       case .control:
-        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM, .android])
+        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM])
       case .baselineLoss:
-        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM, .android])
+        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM])
       case .imageForget:
         if entry.kind == .record {
-          expected = (.record, .s2, [.swiftReference, .android])
+          expected = (.record, .s2, [.swiftReference])
         } else {
           expected = (.webPainter, .s2, [.webCanvas, .webDOM])
         }
       case .imageDecodeFailure:
         expected = (.webPainter, .s2, [.webCanvas])
       case .unknownToken:
-        expected = (.record, .s1, [.webCanvas, .webDOM, .android])
+        expected = (.record, .s1, [.webCanvas, .webDOM])
       case .epochReanchor:
-        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM, .android])
-      case .androidDeliveryCommit:
-        expected = (.androidABI, .s3a, [.swiftAndroidABI])
+        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM])
       case .websocketDetachedBacklog:
         expected = (.websocketChannel, .s3b, [.swiftWebSocketChannel])
       case .styleAppend:
-        expected = (.record, .s3d, [.swiftReference, .webCanvas, .webDOM, .android])
+        expected = (.record, .s3d, [.swiftReference, .webCanvas, .webDOM])
       case .nonJSONNumber:
-        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM, .android])
+        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM])
       }
       guard entry.kind == expected.kind, entry.requiresStage == expected.stage,
         entry.runners == expected.runners
@@ -498,13 +481,6 @@
             "\(context): decode plan must have an ID and failure/success outcomes")
         }
         return .decodeFailure(id: id, outcomes: outcomes)
-      case "androidABI":
-        guard entry.kind == .androidABI else {
-          throw HostWireConformanceError.invalid(
-            "\(context): androidABI is inapplicable to \(entry.kind)")
-        }
-        try validateAndroidABIAction(value, context: "\(context).androidABI")
-        return .androidABI(value)
       case "channel":
         guard entry.kind == .websocketChannel else {
           throw HostWireConformanceError.invalid(
@@ -560,7 +536,6 @@
       id: .swiftReference,
       implementedStages: HostWireConformanceCorpus.activeSwiftReferenceStages
     )
-    static let swiftAndroidABI = Self(id: .swiftAndroidABI, implementedStages: [.s3a])
     static let swiftWebSocketChannel = Self(
       id: .swiftWebSocketChannel,
       implementedStages: [.s3b]

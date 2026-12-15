@@ -4,8 +4,6 @@ import Synchronization
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(Musl)
   import Musl
 #elseif canImport(ucrt)
@@ -138,7 +136,7 @@ package enum DiagnosticScreenOwnership {
       guard !entries.isEmpty else { return true }
       let owners = entries.values.map(\.owner)
       guard !owners.contains(.unknown) else { return false }
-      #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+      #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
         if isatty(descriptor) == 0 {
           var info = stat()
           guard unsafe fstat(descriptor, &info) == 0,
@@ -156,7 +154,7 @@ package enum DiagnosticScreenOwnership {
   }
 
   private static func classify(_ descriptor: Int32) -> Owner {
-    #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
       guard descriptor >= 0 else { return .unknown }
       var info = stat()
       guard unsafe fstat(descriptor, &info) == 0 else { return .unknown }
@@ -178,7 +176,7 @@ package enum DiagnosticScreenOwnership {
     #endif
   }
 
-  #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+  #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
     /// The identity of a non-terminal descriptor whose `fstat(2)` is `info`,
     /// or `nil` when it cannot be established. Linux's sockfs gives every
     /// socket its own inode, so the file identity serves there. macOS asks

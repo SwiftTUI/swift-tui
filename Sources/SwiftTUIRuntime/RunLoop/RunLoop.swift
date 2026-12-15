@@ -204,10 +204,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// on every presented semantic frame. Scoped to one host geometry
   /// session: `reconcileHostGeometry(_:)` clears it when the session changes.
   package var latestAccessibilityActionResponse: AccessibilityActionResponse?
-  /// The control whose text a host input method currently marks as composing.
-  /// A composition belongs to keyboard focus: once focus is elsewhere,
-  /// `finishTextCompositionIfFocusMoved()` commits it.
-  package var textCompositionIdentity: Identity?
   /// Arrivals of the inputs dispatched since the last frame acquisition
   /// whose dispatch asked the scheduler for work (see
   /// ``handle(_:)``). Transferred into the frame at acquisition and
@@ -472,20 +468,8 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// event dispatch, frames, and — because an unstructured `Task` copies the
   /// creating task's locals — the `.task` bodies those frames start.
   ///
-  /// A synchronous re-entry has no such task to inherit from. The Android host
-  /// is the one that does this: with `renderMode == .sync` an input arrives
-  /// through the JNI `send_input` call on the Android main thread and reaches
-  /// `directWake` directly, not through the loop's `await`ing event pump. Every
-  /// registration made under that call — a `withAnimation` in a button action,
-  /// or one in a `.task` body belonging to a view the frame just mounted —
-  /// then read its sink as `nil`. The registrations are optional-chained, so
-  /// they were dropped in silence: the authored `Animation` never reached the
-  /// controller (the default curve played instead) and the completion closure
-  /// was never registered, so nothing ever fired it. In the counter demo that
-  /// wedged the "one ripple at a time" guard closed for the life of the
-  /// process — one ripple per launch, no error anywhere.
-  ///
-  /// Any future synchronous re-entry point belongs inside this scope too.
+  /// A manually driven test session has no run task to inherit from.
+  /// Bind these same sinks while dispatching events and presenting frames.
   @MainActor
   package func withRuntimeRegistrationScope<Result>(
     _ operation: () throws -> Result
@@ -567,15 +551,8 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
       }
     }
 
-    #if os(Android)
-      let directPumpState = AndroidDirectRunLoopPumpState<EventPump>()
-      let eventPump = makeEventPump(directWake: makeDirectWake(reportingTo: directPumpState))
-      directPumpState.eventPump = eventPump
-      var session = EventLoopSession(eventPump: eventPump, directPumpState: directPumpState)
-    #else
-      let eventPump = makeEventPump()
-      var session = EventLoopSession(eventPump: eventPump)
-    #endif
+    let eventPump = makeEventPump()
+    var session = EventLoopSession(eventPump: eventPump)
     renderIntentGenerationAtLastImmediateWake = nil
     eventPumpWake = eventPump.wakeNow
     defer {
@@ -602,15 +579,12 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
       return result
     }
 
-    session.syncDirectPumpFrames()
     while await iterator.next() != nil {
-      session.syncDirectPumpFrames()
       if let result = try await serviceWake(in: &session) {
         return result
       }
     }
 
-    session.syncDirectPumpFrames()
     _ = terminationDisposition(for: .inputEnded)
     return sessionResult(of: session, exitReason: .inputEnded)
   }

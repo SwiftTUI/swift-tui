@@ -213,9 +213,7 @@
       #expect(recorder.inputEndedReports == 0)
     }
 
-    // An empty clipboard write is still a clipboard record (adjacent to
-    // STUI-732 on the Android bridge): the browser clears its clipboard
-    // instead of keeping stale text.
+    // An empty clipboard record clears the browser clipboard.
     @Test func setB349AnEmptyClipboardWriteEmitsAnEmptyRecord() throws {
       let pipe = Pipe()
       let transport = HostWireTransport(

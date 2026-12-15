@@ -18,7 +18,6 @@ documentation comment states the destination too.
 | Web host, and the browser companion of a terminal application | `.runLog` and the browser | The run log and the console of the page. The page itself shows the issue when the application is a debug build. |
 | Browser (WASI) | The browser | The console of the page. The page itself shows the issue when the application is a debug build. |
 | SwiftUI host | `.unifiedLog` | The unified log, subsystem `sh.swifttui`. |
-| Android | `.logcat` | `adb logcat -s SwiftTUI` |
 | `RunLoopTestHarness` and `ViewTestRenderer` | `RuntimeIssueCollector` | The test, which fails on an issue that it did not declare. |
 
 A `RunLoop` or a `HostedSceneSession` that names no sink reports to `.runLog`.
@@ -43,7 +42,7 @@ there too.
   keeps its sockets there. For another user of the machine the log cannot be
   written. The line at the end of a debug build says so, and a redirected
   standard error still receives each report.
-- Windows uses the temporary directory instead of `/tmp`, and so does Android.
+- Windows uses the temporary directory instead of `/tmp`.
   WASI has no files at a path, so its run log is standard error, which the
   browser writes to the console.
 - A debug build writes one line to standard error at the end when application

@@ -1,21 +1,12 @@
 /// Host-declared wire capabilities: what a connected host has said it can
 /// accept beyond today's deployed defaults.
 ///
-/// This is the single Swift-side currency behind the three capability
-/// ingresses (WASI environment keys, the WebSocket `caps:` control record,
-/// and the Android `declareCapabilities` host call — see
-/// ``HostWireSchema/capabilityMappings`` for the canonical key/ingress
-/// manifest). The defaults reproduce today's behavior exactly: a host that
-/// declares nothing gets today's bytes, byte for byte.
+/// WASI environment keys and the WebSocket capability record populate this
+/// declaration. See ``HostWireSchema/capabilityMappings``. The default
+/// declaration requests full frames without extensions.
 ///
-/// Capabilities are **named feature bits, not a version ceiling.** A record
-/// shape that a decoder may not know may be emitted only after the host
-/// declared that shape acceptable, and the safety net beneath that is
-/// decoder-side: both decoders hard-reject a `surface` record whose `version`
-/// is not the one that they understand (the F57 skew guard), which does
-/// not depend on a client declaring its ceiling honestly. A declared ceiling
-/// would be a second, weaker copy of that guard — and, being an integer only
-/// ever compared against one threshold, a boolean wearing an integer.
+/// A capability permits a specific record shape. The browser separately
+/// checks each record's version before accepting it.
 package struct HostWireCapabilities: Equatable, Sendable {
   /// Whether the host accepts delta records (`deltaRows`). It gates the delta
   /// record shape and nothing else.

@@ -3,8 +3,6 @@
     import Darwin
   #elseif canImport(Glibc)
     import Glibc
-  #elseif canImport(Android)
-    import Android
   #elseif canImport(Musl)
     import Musl
   #endif
@@ -116,8 +114,6 @@
           return unsafe Darwin.connect(fd, address, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
         #elseif canImport(Glibc)
           return unsafe Glibc.connect(fd, address, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
-        #elseif canImport(Android)
-          return unsafe Android.connect(fd, address, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
         #elseif canImport(Musl)
           return unsafe Musl.connect(fd, address, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
         #endif
@@ -317,38 +313,6 @@
       _ fd: Int32
     ) -> Int32 {
       Glibc.close(fd)
-    }
-  #elseif canImport(Android)
-    private let noSignalSendFlags = Int32(MSG_NOSIGNAL)
-
-    private func systemBind(
-      _ fd: Int32,
-      _ address: UnsafePointer<sockaddr>,
-      _ length: socklen_t
-    ) -> Int32 {
-      unsafe Android.bind(fd, address, length)
-    }
-
-    private func systemAccept(
-      _ fd: Int32,
-      _ address: UnsafeMutablePointer<sockaddr>?,
-      _ length: UnsafeMutablePointer<socklen_t>?
-    ) -> Int32 {
-      unsafe Android.accept(fd, address, length)
-    }
-
-    private func systemPoll(
-      _ descriptors: UnsafeMutablePointer<pollfd>,
-      _ count: nfds_t,
-      _ timeout: Int32
-    ) -> Int32 {
-      unsafe Android.poll(descriptors, count, timeout)
-    }
-
-    private func systemClose(
-      _ fd: Int32
-    ) -> Int32 {
-      Android.close(fd)
     }
   #elseif canImport(Musl)
     private let noSignalSendFlags = Int32(MSG_NOSIGNAL)

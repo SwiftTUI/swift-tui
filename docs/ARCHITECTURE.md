@@ -189,7 +189,6 @@ flowchart TD
     SwiftTUIWASIHostWireBridge --> SwiftTUIRuntime
     SwiftTUIWASI --> SwiftTUIWASIHostWireBridge
     SwiftTUIWebHost --> SwiftTUIWASIHostWireBridge
-    SwiftTUIAndroidHost --> SwiftTUIRuntime
     SwiftTUIWebHostCLI --> SwiftTUIWebHost
     SwiftTUIWebHostCLI --> SwiftTUITerminalCLI
     SwiftTUIWebHostCLI --> SwiftTUIArguments
@@ -360,8 +359,7 @@ contains no nested Swift packages.
   depends on this leaf value; its `UnixSignal` spelling is a compatibility
   alias, so existing typed signal arrays still work with `SignalReader`;
   `SwiftTUIWASI` (`WASIRunner`), `SwiftTUIWebHost` (`WebHostRunner`),
-  `SwiftTUIWebHostCLI` (`SwiftTUILauncher.installWebHost()`),
-  `SwiftTUIAndroidHost`, and
+  `SwiftTUIWebHostCLI` (`SwiftTUILauncher.installWebHost()`), and
   `SwiftTUIArguments` (argument parsing and `RuntimeConfiguration` flags).
   `SwiftTUITerminalCLI`, `SwiftTUICLIAttach`, and `SwiftTUIPlatformIO` are
   non-product support targets. External packages select `SwiftTUICLI` or another
@@ -372,7 +370,7 @@ contains no nested Swift packages.
   Socket, pipe, and terminal writes save and restore shared file status flags
   around one nonblocking syscall; pipes also scope their no-SIGPIPE policy.
   Readiness waits occur outside the lock. Owned scene descriptors retain their
-  separate lifecycle policy. On Linux, Android and Musl,
+  separate lifecycle policy. On Linux with Glibc or Musl,
   `SwiftTUIPlatformIO/POSIXReadinessSource.swift` waits with `poll` on a dedicated
   thread and delivers one callback at a time through a user-data dispatch source.
   Cancellation retires the poller before the owner may close or recycle its fd.
@@ -427,12 +425,12 @@ documented in [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md).
 `RunLoop/RunLoop.swift` owns an interactive session's setup and teardown.
 `RunLoop+EventLoop.swift` holds the steps of the session's event loop: servicing
 one wake, dispatching a drained batch of events, and finishing a programmatic
-termination. It also holds the pump state of Android's direct wake.
+termination.
 
 `SwiftTUIRuntime/HostWire/HostWireBudget.swift` owns shared producer grid and
 record admission, bounded component collection, and the encoded-byte builder.
-`HostWireFrameEncoder` applies it transactionally; the WASI, WebHost, and
-Android ingresses apply grid/record limits before wire-driven allocation.
+`HostWireFrameEncoder` applies it transactionally. WASI and WebHost apply
+grid and record limits before wire-driven allocation.
 The shipped limits and refusal behavior are in [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md#allocation-budgets).
 
 The passive composition families live beside their primitives in
@@ -701,7 +699,7 @@ Sources/
   SwiftTUIProfiling/   Activation, Sinks, CPU, Memory, Progress
                        (optional opt-in profiling product)
 Platforms/             Arguments, CLI, WASI, WebHost,
-                       Android, Embedding  (sources for the product targets)
+                       Embedding  (sources for the product targets)
 Vendor/                swift-figlet, swift-gif, swift-jpeg, swift-png,
                        UnixSignals  (third-party code, own licenses)
 Tools/TermUIPerf/      Performance scenario harness + committed benchmark
@@ -1089,8 +1087,6 @@ evaluates from the root. Retained reuse is off too, unless
 
 **The render mode** (`RuntimeRenderMode`) says how the run loop waits for a
 frame. `async` is the default, and `SWIFTTUI_RENDER_MODE` selects another one.
-The Android host always passes `sync` to its session: the frame is finished
-before the host's call returns.
 
 ### The hosts around the terminal's host
 
@@ -1276,7 +1272,7 @@ can reuse it. Terminal preparation bakes that opacity over the ordered destinati
 and emits an opaque placement, matching the existing terminal blend path.
 
 Terminal preparation, hosted raster delivery, and both full/delta web wire
-encoding use this preparation. Android consumes that same wire encoder. The
+encoding use this preparation. The
 ordinary PNG attachment protocol remains sufficient; native CoreGraphics/canvas
 blend-mode replay and a new wire version are unnecessary. Hosts still paint
 final cells followed by image attachments; this is ordered image precomposition,

@@ -11,8 +11,6 @@
     import Glibc
   #elseif canImport(Musl)
     import Musl
-  #elseif canImport(Android)
-    import Android
   #endif
 
   @Suite(.serialized)
@@ -119,7 +117,7 @@
       var customAction = sigaction()
       #if canImport(Darwin)
         unsafe customAction.__sigaction_u.__sa_handler = { _ in }
-      #elseif canImport(Glibc) || canImport(Musl) || canImport(Android)
+      #elseif canImport(Glibc) || canImport(Musl)
         customAction.__sigaction_handler = .init(sa_handler: { _ in })
       #endif
       unsafe sigemptyset(&customAction.sa_mask)

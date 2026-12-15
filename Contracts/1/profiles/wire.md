@@ -3,7 +3,7 @@
 Profile ID: `swifttui.host-wire/2`. JSON Schema dialect: 2020-12.
 The schema defines structure. This document defines semantics and admission;
 passing the schema alone does not establish conformance. Package versions,
-contract kit revisions, wire capabilities and native ABI revisions are separate.
+contract kit revisions and wire capabilities are separate.
 Every `surface` record carries version 4. A record with `encoding: "delta"` is
 a delta, a record without `encoding` is a full frame, and any other `encoding`
 is invalid. A reader reports a record of any other version as unsupported and
@@ -92,14 +92,6 @@ that encoding state. The pump drops dependent queued batches and disconnects
 the failed connection. Teardown retires its token and fragments/backlog. A replacement connection starts a
 new session even if it selects the same scene. `sharedViewport` requires
 `geometryRevisions`; pointer events echo the presented geometry/viewport.
-
-Android (`swifttui.android-delivery/1`) declares wire capabilities before start.
-A size query prepares a candidate but consumes no frame, generation, damage or
-clipboard. Undersized and abandoned copies do not commit. A successful copy
-commits exactly the prepared candidate even when a newer frame arrives between
-query and copy. Resync invalidates a prepared candidate. Clipboard copying has
-its own drain state; successful clipboard copy drains once, independently of
-frame copy. Destroy invalidates the handle and all prepared state.
 
 ## Ordered scene catalogs
 

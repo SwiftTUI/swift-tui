@@ -2,8 +2,6 @@
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(WASILibc)
   import WASILibc
 #elseif canImport(ucrt)
@@ -18,8 +16,6 @@ package func powDouble(
     Darwin.pow(base, exponent)
   #elseif canImport(Glibc)
     Glibc.pow(base, exponent)
-  #elseif canImport(Android)
-    Android.pow(base, exponent)
   #elseif canImport(WASILibc)
     WASILibc.pow(base, exponent)
   #elseif canImport(ucrt)
@@ -36,8 +32,6 @@ package func logDouble(
     Darwin.log(value)
   #elseif canImport(Glibc)
     Glibc.log(value)
-  #elseif canImport(Android)
-    Android.log(value)
   #elseif canImport(WASILibc)
     WASILibc.log(value)
   #elseif canImport(ucrt)

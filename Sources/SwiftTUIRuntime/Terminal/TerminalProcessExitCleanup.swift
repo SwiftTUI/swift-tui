@@ -6,14 +6,12 @@ import Synchronization
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(ucrt)
   import CRT
 #endif
 
 // Positive host test, not "not WASI" (Stage 3.5 of the Windows plan).
-#if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(ucrt)
+#if canImport(Darwin) || canImport(Glibc) || canImport(ucrt)
   package struct TerminalProcessExitResetAction: Sendable {
     package let inputFileDescriptor: Int32
     package let outputFileDescriptor: Int32

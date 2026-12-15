@@ -135,24 +135,23 @@ struct AdversarialSetAEditingTests {
     #expect(!cut.shouldWriteBinding)
   }
 
-  @Test func setA039ExternalEmptyValueRetiresCompositionAndColumn() {
+  @Test func setA039ExternalEmptyValueResetsPreferredColumn() {
     let value = TextInputValue(
       text: "a👩🏽‍💻\nb", selection: selection(4, 1),
-      composingRange: TextRange(TextOffset(1)..<TextOffset(2)), preferredVisualColumn: 90)
+      preferredVisualColumn: 90)
     let result = value.synchronized(with: "")
     #expect(result == TextInputValue())
     let inserted = reduce(result, .insertText("z"))
     #expect(inserted.value == TextInputValue(text: "z"))
   }
 
-  @Test func setA040SelectionReplacementRetiresCompositionAndColumn() {
+  @Test func setA040SelectionReplacementResetsPreferredColumn() {
     let value = TextInputValue(
       text: "a👩🏽‍💻z", selection: selection(2, 1),
-      composingRange: TextRange(TextOffset(1)..<TextOffset(2)), preferredVisualColumn: 90)
+      preferredVisualColumn: 90)
     let result = reduce(value, .replaceSelection("🇺🇳"))
     #expect(result.value.text == "a🇺🇳z")
     #expect(result.value.selection == .caret(at: TextOffset(2)))
-    #expect(result.value.composingRange == nil)
     #expect(result.value.preferredVisualColumn == nil)
   }
 
@@ -166,7 +165,6 @@ struct AdversarialSetAEditingTests {
       #expect(result.value.selection == .caret(at: TextOffset(caret)))
       #expect(result.value.selection.head.rawValue <= result.value.text.count)
     }
-    #expect(result.value.composingRange == nil)
   }
 
   private func selection(_ anchor: Int, _ head: Int) -> TextSelection {

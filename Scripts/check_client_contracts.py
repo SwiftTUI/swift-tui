@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix='swifttui-contract-generator-') as temp:
     assert subprocess.run(generator + ['--check'], capture_output=True).returncode != 0
     subprocess.run(generator, check=True, capture_output=True)
     subprocess.run(generator + ['--check'], check=True, capture_output=True)
-    for language in ['swift', 'ts', 'kt']:
+    for language in ['swift', 'ts']:
         name = 'bindings/HostContract.' + language
         assert (copied_kit / name).read_bytes() != (kit / name).read_bytes(), language
 print(f"client contract kit: {report['steps']} independent steps, four rejected transition mutations, rejected digest corruption")

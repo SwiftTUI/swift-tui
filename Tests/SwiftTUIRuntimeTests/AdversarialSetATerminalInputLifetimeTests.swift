@@ -11,8 +11,6 @@
     import Darwin
   #elseif canImport(Glibc)
     import Glibc
-  #elseif canImport(Android)
-    import Android
   #elseif canImport(Musl)
     import Musl
   #endif
@@ -245,21 +243,20 @@
       }
     }
 
-    @Test func setA1013DetachingADirectConsumerCannotSilentlyConsumeItsPendingEscape() async throws
-    {
-      // Hypothesis: direct-handler detach leaves its old flush token alive; the
-      // callback then empties the parser while no consumer can receive its key.
+    @Test func setA1013DetachingAStreamCannotSilentlyConsumeItsPendingEscape() async throws {
+      // A cancelled stream's old timer must leave the pending key available
+      // for the next stream to disambiguate.
       let reader = InjectedTerminalInputReader(mouseFlushScheduling: .manual)
-      let direct = TerminalLifetimeObservation<InputEvent>()
-      reader.installDirectHandler({ direct.record($0) }, onFinish: { direct.ended.fire() })
+      let first = reader.inputEvents()
       reader.send([0x1B])
-      reader.clearDirectHandler()
+      let consumer = Task { for await _ in first {} }
+      consumer.cancel()
+      await consumer.value
       reader.flushPendingEscapeDisambiguation()
       let stream = reader.inputEvents()
       reader.send(Array("a".utf8))
       reader.finish()
       let events = try await terminalLifetimeCollect(stream)
-      #expect(direct.snapshot.isEmpty)
       do {
         #expect(events == [.key(.character("a"), modifiers: .alt)])
       }
@@ -278,26 +275,6 @@
       let events = try await terminalLifetimeCollect(stream)
       do {
         #expect(events == [move, .key(.escape)])
-      }
-    }
-
-    @Test func setA1015ReentrantFinishCannotBeFollowedByBufferedDirectEvents() {
-      // Hypothesis: draining a detached copy of pre-consumer events continues
-      // invoking the direct handler after reentrant finish reports EOF.
-      let reader = InjectedTerminalInputReader(mouseFlushScheduling: .manual)
-      reader.send([.key(.character("a")), .key(.character("b"))])
-      let observed = Mutex<[String]>([])
-      reader.installDirectHandler(
-        { event in
-          observed.withLock { $0.append("event") }
-          if event == .key(.character("a")) { reader.finish() }
-        }, onFinish: { observed.withLock { $0.append("end") } })
-      reader.finish()
-      let trace = observed.withLock { $0 }
-      #expect(trace.first == "event")
-      #expect(trace.filter { $0 == "end" }.count == 1)
-      do {
-        #expect(trace.last == "end")
       }
     }
 
@@ -350,23 +327,6 @@
       let events = try await terminalLifetimeCollect(stream)
       #expect(residue.isEmpty)
       #expect(events == [last])
-    }
-
-    @Test func setA1019ClearingDirectDeliveryReturnsFutureEventsToTheExistingStream() async throws {
-      // Hypothesis: installing a direct handler destroys the stream continuation
-      // or broadcasts to both owners, so detaching cannot restore sole delivery.
-      let reader = InjectedTerminalInputReader(mouseFlushScheduling: .manual)
-      let stream = reader.inputEvents()
-      let direct = TerminalLifetimeObservation<InputEvent>()
-      reader.send(.key(.character("a")))
-      reader.installDirectHandler({ direct.record($0) }, onFinish: { direct.ended.fire() })
-      reader.send(.key(.character("b")))
-      reader.clearDirectHandler()
-      reader.send(.key(.character("c")))
-      reader.finish()
-      let events = try await terminalLifetimeCollect(stream)
-      #expect(direct.snapshot == [.key(.character("b"))])
-      #expect(events == [.key(.character("a")), .key(.character("c"))])
     }
 
     @Test func setA1020AdmissionSurvivesDrainUntilTheFinalEventCopyIsReleased() {
@@ -730,8 +690,6 @@
       unsafe Darwin.write(descriptor, bytes, count)
     #elseif canImport(Glibc)
       unsafe Glibc.write(descriptor, bytes, count)
-    #elseif canImport(Android)
-      unsafe Android.write(descriptor, bytes, count)
     #elseif canImport(Musl)
       unsafe Musl.write(descriptor, bytes, count)
     #endif

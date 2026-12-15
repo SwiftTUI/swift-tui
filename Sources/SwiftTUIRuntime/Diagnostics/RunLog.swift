@@ -171,7 +171,7 @@ extension RuntimeIssueSink {
   /// every session.
   ///
   /// The log is the file `/tmp/swifttui/<binary>/<date>-<process ID>.log`, in
-  /// the temporary directory on Windows and on Android. The link `latest.log`
+  /// the temporary directory on Windows. The link `latest.log`
   /// beside it points to the newest run:
   ///
   /// ```sh

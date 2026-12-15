@@ -1,6 +1,3 @@
-// Excluded from Windows builds (Windows plan, Stage 6 item 3): the cross-host
-// wire-conformance suite drives the Android and WebHost adapters, whose
-// modules build empty on Windows (whole-file-guarded).
 #if !os(Windows)
 
   import Foundation
@@ -85,16 +82,6 @@
             styleRuns,
             rows: rows,
             context: "\(context).styleRuns"
-          )
-        }
-      case .androidABI:
-        let object = try value.object(keys: ["androidDeliveries"], context: context)
-        let deliveries = try required(object, "androidDeliveries").array(
-          context: "\(context).androidDeliveries")
-        for (index, delivery) in deliveries.enumerated() {
-          try validateAndroidDelivery(
-            delivery,
-            context: "\(context).androidDeliveries[\(index)]"
           )
         }
       case .websocketChannel:
@@ -262,145 +249,6 @@
         }
       }
     }
-
-    static func validateAndroidABIAction(
-      _ value: HostWireConformanceJSON,
-      context: String
-    ) throws {
-      guard case .object(let object) = value else {
-        throw HostWireConformanceError.invalid("\(context): expected object")
-      }
-      let action = try required(object, "action").string(context: "\(context).action")
-      switch action {
-      case "publish":
-        guard
-          Set(object.keys)
-            == ["action", "sequence", "width", "height", "rows", "damage"]
-        else {
-          throw HostWireConformanceError.invalid("\(context): invalid publish fields")
-        }
-        let sequence = try required(object, "sequence").integer(
-          context: "\(context).sequence")
-        let width = try required(object, "width").integer(context: "\(context).width")
-        let height = try required(object, "height").integer(context: "\(context).height")
-        guard sequence >= 0, width >= 0, height >= 0 else {
-          throw HostWireConformanceError.invalid("\(context): publish integers must be nonnegative")
-        }
-        let rows = try parseGridRows(required(object, "rows"), context: "\(context).rows")
-        for row in rows {
-          guard row.row < height,
-            row.cells.allSatisfy({
-              $0.column <= width && $0.span <= width - $0.column
-            })
-          else {
-            throw HostWireConformanceError.invalid(
-              "\(context): published grid cell is outside width/height")
-          }
-        }
-        try validateDamage(
-          required(object, "damage"), width: width, height: height, context: "\(context).damage")
-      case "sizeQuery":
-        guard Set(object.keys) == ["action", "label"] else {
-          throw HostWireConformanceError.invalid("\(context): invalid sizeQuery fields")
-        }
-        guard !(try required(object, "label").string(context: "\(context).label")).isEmpty else {
-          throw HostWireConformanceError.invalid("\(context): size label must be nonempty")
-        }
-      case "copy":
-        guard Set(object.keys) == ["action", "label", "capacity"] else {
-          throw HostWireConformanceError.invalid("\(context): invalid copy fields")
-        }
-        guard !(try required(object, "label").string(context: "\(context).label")).isEmpty,
-          try required(object, "capacity").integer(context: "\(context).capacity") >= 0
-        else {
-          throw HostWireConformanceError.invalid("\(context): invalid copy label/capacity")
-        }
-      default:
-        throw HostWireConformanceError.invalid("\(context): unknown Android ABI action \(action)")
-      }
-    }
-
-    private static func validateDamage(
-      _ value: HostWireConformanceJSON,
-      width: Int,
-      height: Int,
-      context: String
-    ) throws {
-      if value == .null {
-        return
-      }
-      let object = try value.object(keys: ["rows"], context: context)
-      let rows = try required(object, "rows").array(context: "\(context).rows")
-      var priorRow = -1
-      for (index, rowValue) in rows.enumerated() {
-        let rowContext = "\(context).rows[\(index)]"
-        let rowObject = try rowValue.object(keys: ["row", "ranges"], context: rowContext)
-        let row = try required(rowObject, "row").integer(context: "\(rowContext).row")
-        guard row >= 0, row < height, row > priorRow else {
-          throw HostWireConformanceError.invalid("\(rowContext): invalid damage row")
-        }
-        priorRow = row
-        let ranges = try required(rowObject, "ranges").array(context: "\(rowContext).ranges")
-        for (rangeIndex, rangeValue) in ranges.enumerated() {
-          let rangeContext = "\(rowContext).ranges[\(rangeIndex)]"
-          let pair = try rangeValue.array(context: rangeContext)
-          guard pair.count == 2 else {
-            throw HostWireConformanceError.invalid("\(rangeContext): expected [start,end]")
-          }
-          let start = try pair[0].integer(context: "\(rangeContext)[0]")
-          let end = try pair[1].integer(context: "\(rangeContext)[1]")
-          guard start >= 0, start < end, end <= width else {
-            throw HostWireConformanceError.invalid(
-              "\(rangeContext): damage range must be increasing and in-grid")
-          }
-        }
-      }
-    }
-
-    private static func validateAndroidDelivery(
-      _ value: HostWireConformanceJSON,
-      context: String
-    ) throws {
-      let object = try value.object(
-        keys: ["label", "reported", "capacity", "returned", "copied", "record"],
-        context: context
-      )
-      guard !(try required(object, "label").string(context: "\(context).label")).isEmpty else {
-        throw HostWireConformanceError.invalid("\(context): delivery label must be nonempty")
-      }
-      for key in ["reported", "capacity", "returned"] {
-        guard try required(object, key).integer(context: "\(context).\(key)") >= 0 else {
-          throw HostWireConformanceError.invalid("\(context): \(key) must be nonnegative")
-        }
-      }
-      let copied = try required(object, "copied").bool(context: "\(context).copied")
-      let record = required(object, "record")
-      if !copied {
-        guard record == .null else {
-          throw HostWireConformanceError.invalid(
-            "\(context): uncopied delivery record must be null")
-        }
-        return
-      }
-      let recordObject = try record.object(
-        keys: ["kind", "epoch", "gen", "baselineGen", "rows"],
-        context: "\(context).record"
-      )
-      let kind = try required(recordObject, "kind").string(context: "\(context).record.kind")
-      guard kind == "full" || kind == "delta" else {
-        throw HostWireConformanceError.invalid("\(context): invalid decoded record kind")
-      }
-      for key in ["epoch", "gen", "baselineGen"] {
-        let stamp = required(recordObject, key)
-        guard
-          stamp == .null || ((try? stamp.integer(context: "\(context).record.\(key)")) ?? -1) >= 0
-        else {
-          throw HostWireConformanceError.invalid("\(context): invalid decoded record stamp")
-        }
-      }
-      _ = try parseGridRows(required(recordObject, "rows"), context: "\(context).record.rows")
-    }
-
   }
 
 #endif

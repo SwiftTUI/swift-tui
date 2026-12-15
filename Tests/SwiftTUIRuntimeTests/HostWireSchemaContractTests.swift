@@ -8,8 +8,7 @@ import Testing
 /// ``HostWireSchema`` mapping — a wire key, a decomposition, or a
 /// deliberate not-serialized rationale. Adding a stored property to any of
 /// these types without deciding its wire treatment fails here; the encoder
-/// totality suites (`HostWireTotalityTests`,
-/// `AndroidHostWireTotalityTests`) then hold the mapping to reality.
+/// totality suite `HostWireTotalityTests` checks the actual records.
 @Suite
 struct HostWireSchemaContractTests {
   private static func fixtures() -> [(typeName: String, instance: Any)] {
@@ -29,8 +28,6 @@ struct HostWireSchemaContractTests {
         "AccessibilityActionResponse",
         AccessibilityActionResponse(requestID: 1, target: "node", result: .accepted)
       ),
-      ("TerminalRenderStyle", TerminalRenderStyle(appearance: .fallback)),
-      ("TerminalAppearance", TerminalAppearance.fallback),
       (
         "HostFrameProjection",
         HostFrameProjection(
@@ -130,7 +127,6 @@ struct HostWireSchemaContractTests {
       "dragRegions": ("HostWireFrameModel", "dragRegions"),
       "paragraphs": ("HostWireFrameModel", "paragraphs"),
       "focusIndicator": ("HostWireFrameModel", "focusIndicator"),
-      "terminalStyle": ("HostWireFrameModel", "terminalStyle"),
     ]
     let emittedKeys = HostWireSchema.WebWire.fullFrameKeys
       .union(HostWireSchema.WebWire.fullFrameOptionalKeys)
@@ -148,8 +144,6 @@ struct HostWireSchemaContractTests {
     let nestedSources: [String: Set<String>] = [
       "AccessibilityFocusRequest": ["generation", "actionTarget"],
       "AccessibilityActionResponse": ["requestID", "actionTarget", "result"],
-      "TerminalRenderStyle": ["appearance"],
-      "TerminalAppearance": HostWireSchema.WebWire.terminalStyleKeys,
     ]
     for (type, properties) in nestedSources {
       let mapped = Set((HostWireSchema.sourceFieldMappings[type] ?? []).map(\.property))
@@ -209,13 +203,12 @@ struct HostWireSchemaContractTests {
     )
   }
 
-  @Test("every capability mapping names its default and all three ingresses")
+  @Test("every capability mapping names its default and both ingresses")
   func capabilityMappingsCarryDefaultsAndIngresses() {
     for mapping in HostWireSchema.capabilityMappings {
       #expect(!mapping.defaultValue.isEmpty, "\(mapping.field): empty default")
       #expect(!mapping.wasiIngress.isEmpty, "\(mapping.field): empty WASI ingress")
       #expect(!mapping.webSocketIngress.isEmpty, "\(mapping.field): empty WebSocket ingress")
-      #expect(!mapping.androidIngress.isEmpty, "\(mapping.field): empty Android ingress")
     }
   }
 

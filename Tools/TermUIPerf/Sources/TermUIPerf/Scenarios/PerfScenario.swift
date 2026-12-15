@@ -7,8 +7,6 @@ import Foundation
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(Musl)
   import Musl
 #endif
@@ -18,7 +16,7 @@ func monotonicSeconds() -> Double {
 }
 
 func environmentValue(_ key: String) -> String? {
-  #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+  #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
     return key.withCString { name in
       guard let value = unsafe getenv(name) else {
         return nil
@@ -31,7 +29,7 @@ func environmentValue(_ key: String) -> String? {
 }
 
 func setEnvironmentValue(_ value: String?, for key: String) throws {
-  #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+  #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
     let result: Int32
     if let value {
       result = key.withCString { name in
@@ -877,7 +875,7 @@ public enum PerfScenarioRunner {
     if exited.wait(timeout: .now() + timeout) != .success {
       if process.isRunning { process.terminate() }
       if exited.wait(timeout: .now() + 0.25) != .success {
-        #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+        #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
           if process.isRunning { _ = kill(process.processIdentifier, SIGKILL) }
         #endif
         _ = exited.wait(timeout: .now() + 0.25)
@@ -893,7 +891,7 @@ public enum PerfScenarioRunner {
   }
 
   private static func environmentValue(_ key: String) -> String? {
-    #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
       return key.withCString { name in
         guard let value = unsafe getenv(name) else {
           return nil
@@ -906,7 +904,7 @@ public enum PerfScenarioRunner {
   }
 
   private static func setEnvironmentValue(_ value: String?, for key: String) throws {
-    #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
       let result: Int32
       if let value {
         result = key.withCString { name in

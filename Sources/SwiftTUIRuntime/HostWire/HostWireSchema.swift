@@ -6,10 +6,7 @@ import SwiftTUICore
 ///
 /// ``HostFrameProjection`` is the single seam host serialization reads a frame
 /// through; the generated public contract supplies the serialized field sets.
-/// This file retains the private Swift source-property mapping. Since the Android host converged onto the host wire and the
-/// legacy keyed-JSON format was retired (convergence proposal
-/// 2026-07-22-002, Stage C4), every host speaks ONE wire. It is pinned
-/// against reality by two suites:
+/// Two suites check the Swift source-property mapping against the wire.
 /// - `HostWireTotalityTests` encodes a fully-populated frame and
 ///   asserts the emitted JSON key sets equal the manifest's — both
 ///   directions, so an encoder-only field and a manifest-only field each
@@ -22,8 +19,8 @@ import SwiftTUICore
 ///
 /// ## Wire-evolution policy (load-bearing)
 ///
-/// Deployed decoders (browser `swift-tui-web/packages/web/src/HostWireTransport.ts`, Android
-/// `SwiftTUIHostWireSession`) are positive-check allowlists:
+/// The browser decoder in `swift-tui-web/packages/web/src/HostWireTransport.ts`
+/// checks records against an allowlist.
 /// - Unknown *object keys* are ignored, so new data MUST ship as new optional
 ///   object keys (additive evolution). Absent means "feature not present".
 /// - The cell/rect/point/size *tuples* are validated with exact-length
@@ -58,7 +55,7 @@ package enum HostWireSchema {
   }
 
   /// One stored property of a source-of-truth type and its treatment on the
-  /// converged wire. `property` must match the `Mirror` child label exactly.
+  /// host wire. `property` must match the `Mirror` child label exactly.
   package struct FieldMapping: Sendable {
     package let property: String
     package let wire: WireTreatment
@@ -85,7 +82,6 @@ package enum HostWireSchema {
       .init("focusedIdentity", wire: .derived("focusIndicator and per-node isFocused")),
       .init("damage", wire: .key("damage")),
       .init("focusIndicator", wire: .key("focusIndicator")),
-      .init("terminalStyle", wire: .key("terminalStyle")),
       .init("surface", wire: .decomposed("rows/deltaRows/styles/links/linkTargets")),
       .init("accessibilityNodes", wire: .key("accessibilityTree")),
       .init("paragraphs", wire: .key("paragraphs")),
@@ -119,34 +115,6 @@ package enum HostWireSchema {
       .init("requestID", wire: .key("requestID")),
       .init("actionTarget", wire: .key("target")),
       .init("result", wire: .key("result")),
-    ],
-    "TerminalRenderStyle": [
-      .init(
-        "appearance", wire: .decomposed("terminalStyle.foregroundColor/backgroundColor/tintColor")),
-      .init("theme", wire: .notSerialized("Theme is resolved into raster styles before encoding")),
-      .init(
-        "reduceMotion", wire: .notSerialized("Host input preference, applied before rendering")),
-      .init("contrast", wire: .notSerialized("Host input preference, applied before rendering")),
-      .init(
-        "differentiateWithoutColor",
-        wire: .notSerialized("Host input preference, applied before rendering")),
-      .init(
-        "reduceTransparency",
-        wire: .notSerialized("Host input preference, applied before rendering")),
-      .init(
-        "accessibilityPalette",
-        wire: .notSerialized("Host input preference, applied before rendering")),
-    ],
-    "TerminalAppearance": [
-      .init("foregroundColor", wire: .key("foregroundColor")),
-      .init("backgroundColor", wire: .key("backgroundColor")),
-      .init("tintColor", wire: .key("tintColor")),
-      .init("palette", wire: .notSerialized("Palette is resolved into per-cell colors")),
-      .init("colorSchemeContrast", wire: .notSerialized("Contrast is resolved before encoding")),
-      .init(
-        "source",
-        wire: .notSerialized("Local appearance provenance is not a rendering input on the receiver")
-      ),
     ],
     "HostFrameProjection": [
       .init(
@@ -438,10 +406,6 @@ package enum HostWireSchema {
     package static let accessibilityAnnouncementKeys: Set<String> = HostContract.announcementFields
     package static let scrollRegionKeys: Set<String> = HostContract.scrollRegionFields
     package static let focusIndicatorKeys: Set<String> = HostContract.focusIndicatorFields
-    /// Additive-optional: emitted only on streams whose host consumes a
-    /// runtime-owned appearance (the converged Android path).
-    package static let terminalStyleKeys: Set<String> = HostContract.terminalStyleFields
-    package static let colorKeys: Set<String> = HostContract.colorFields
     /// `[x, text, spanWidth, styleIndex]` — FROZEN; see the tuple policy above.
     package static let cellTupleArity = HostContract.cellArity
     /// `[rowIndex, runs]`.
@@ -489,26 +453,17 @@ package enum HostWireSchema {
     /// Acceptance re-anchors its delta baseline and transmitted-image set;
     /// repeated declarations on the same connection are ignored.
     package let webSocketIngress: String
-    /// Android JNI ingress: the `declareCapabilities` host call, accepted
-    /// only before scene start. The JNI loader resolves the optional symbol once, so
-    /// a new AAR against an old host library degrades to defaults.
-    ///
-    /// Lifecycle: pre-start only. The poll-model host cannot change record
-    /// shape mid-session, so a post-start declaration is rejected.
-    package let androidIngress: String
 
     package init(
       _ field: String,
       defaultValue: String,
       wasi: String,
-      webSocket: String,
-      android: String
+      webSocket: String
     ) {
       self.field = field
       self.defaultValue = defaultValue
       wasiIngress = wasi
       webSocketIngress = webSocket
-      androidIngress = android
     }
   }
 
@@ -516,7 +471,7 @@ package enum HostWireSchema {
   /// field, its per-transport declaration ingress, and its
   /// absence-means-today default.
   ///
-  /// All three transports negotiate emission from the declaration, through
+  /// Both transports negotiate emission from the declaration, through
   /// `HostWireCapabilities.negotiatedEncodingState()`. Declaring is always
   /// safe: the defaults reproduce today's bytes.
   ///
@@ -532,30 +487,25 @@ package enum HostWireSchema {
     .init(
       "sharedViewport", defaultValue: "false",
       wasi: "not applied; WASI owns its requested grid",
-      webSocket: "caps record key sharedViewport",
-      android: "not applied; native host owns its requested grid"
+      webSocket: "caps record key sharedViewport"
     ),
     .init(
       "geometryRevisions",
       defaultValue: "false",
       wasi: "env SWIFTTUI_GEOMETRY_REVISIONS",
-      webSocket: "caps record key geometryRevisions",
-      android:
-        "declareCapabilities key geometryRevisions (revision zero; no geometry input ingress)"
+      webSocket: "caps record key geometryRevisions"
     ),
     .init(
       "acceptsDeltaFrames",
       defaultValue: "false",
       wasi: "env SWIFTTUI_HOST_WIRE_DELTA",
-      webSocket: "caps record key acceptsDeltaFrames",
-      android: "declareCapabilities key acceptsDeltaFrames"
+      webSocket: "caps record key acceptsDeltaFrames"
     ),
     .init(
       "styleAppend",
       defaultValue: "false",
       wasi: "env SWIFTTUI_HOST_WIRE_STYLE_APPEND",
-      webSocket: "caps record key styleAppend",
-      android: "declareCapabilities key styleAppend"
+      webSocket: "caps record key styleAppend"
     ),
   ]
 
@@ -576,7 +526,7 @@ package enum HostWireSchema {
   /// Frozen image-scaling tokens emitted on surface image records.
   package static let scalingModeTokens: Set<String> = HostContract.scalingModeTokens
 
-  /// The focus-semantics wire token for the converged wire; the encoder
+  /// The focus-semantics wire token for the host wire; the encoder
   /// consumes it directly and `HostWireTotalityTests` pins the emitted
   /// values.
   package static func focusSemanticsToken(

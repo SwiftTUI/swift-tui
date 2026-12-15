@@ -35,6 +35,5 @@ SwiftTUICLI
 SwiftTUIWASI
 SwiftTUIWebHost
 SwiftTUIWebHostCLI
-SwiftTUIAndroidHost
 SwiftTUIAnimatedImage
 SwiftTUIProfiling

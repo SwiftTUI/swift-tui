@@ -1,4 +1,4 @@
-{"formatVersion":1,"manifestSHA256":"3de42c3f1d66d24e41a2726dde982833de7c16817d001096fc23aa00143f99a3","bodySHA256":"60161b16a5d683aa90997cd11241a5fd6d43ff50bd6e9516d2bf6bd3e63a60a7"}
+{"formatVersion":1,"manifestSHA256":"67ca6dd4c8bf564b2cdad6c57b40439fa780e199d0758bed742b3975305d82fa","bodySHA256":"60161b16a5d683aa90997cd11241a5fd6d43ff50bd6e9516d2bf6bd3e63a60a7"}
 {"emit":"\u001esurface:{\"version\":4,\"epoch\":105,\"gen\":1,\"sequence\":1,\"width\":1,\"height\":1,\"styles\":[null],\"rows\":[[[0,\" \",1,0]]],\"images\":[{\"id\":\"png:bcec09977defadd4:86\",\"format\":\"png\",\"bounds\":[0,0,1,1],\"visibleBounds\":[0,0,1,1],\"scalingMode\":\"stretch\",\"opacity\":1.0,\"pixelSize\":[2,2],\"dataBase64\":\"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAHUlEQVR4AQESAO3/AP8AAP//AAD/AP8AAP//AAD/R8oH+YOsvdsAAAAASUVORK5CYII=\"}]}\n"}
 {"expect":{"imagesVisible":["png:bcec09977defadd4:86"],"resyncRequests":[],"rows":[{"cells":[{"column":0,"span":1,"text":" "}],"row":0}]}}
 {"evictImages":["png:bcec09977defadd4:86"]}

@@ -5,8 +5,6 @@ import Synchronization
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(WASILibc)
   import WASILibc
 #elseif canImport(ucrt)
@@ -789,12 +787,8 @@ package func currentProcessEnvironment() -> [String: String] {
     }
 
     return environment
-  #elseif canImport(Android) || canImport(ucrt)
-    // Android imports `environ` as shared mutable global state, which trips
-    // strict concurrency checking in Swift 6, and Windows has no `environ`
-    // convention worth honoring — console capabilities come from the console
-    // API, not TERM-style variables. The empty map preserves the terminal
-    // runtime's default capability detection behavior on both.
+  #elseif canImport(ucrt)
+    // Windows reads console capabilities through the console API.
     [:]
   #else
     var environment: [String: String] = [:]

@@ -59,7 +59,7 @@ def main():
     if count == 0: raise ValueError('no conformance traces selected')
     print(json.dumps({'profile': manifest['profile'], 'kit': manifest['contentSHA256'], 'runner': args.adapter,
                       'exercisedProfiles': sorted(profiles),
-                      'notExercised': ['android-native', 'wasi-execution', 'companion-bootstrap', 'terminal-cli', 'swift-source'],
+                      'notExercised': ['wasi-execution', 'companion-bootstrap', 'terminal-cli', 'swift-source'],
                       'traces': traces, 'steps': count, 'passed': not failures, 'failures': failures}, indent=2))
     return bool(failures)
 

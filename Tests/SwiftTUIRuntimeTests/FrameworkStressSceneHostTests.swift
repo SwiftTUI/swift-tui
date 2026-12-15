@@ -351,19 +351,19 @@ private struct SceneHost008DynamicScene: Scene {
 
 extension FrameworkStressSceneHostTests {
   @Test("stress scene host 009 mixed surface submissions preserve generated sequence monotonicity")
-  func sceneHost009MixedSurfaceSubmissionsPreserveGeneratedSequenceMonotonicity() throws {
+  func sceneHost009MixedSurfaceSubmissionsPreserveGeneratedSequenceMonotonicity() async throws {
     // Hypothesis: an explicit semantic-frame submission can advance frame
     // history without advancing the sequence used by later raster submissions.
-    var observedSequences: [SemanticFrameSequence] = []
+    let recorder = SceneHostFrameRecorder()
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 8, height: 1),
       appearance: .fallback,
-      frameDelivery: .assumedMainActor,
-      onFrame: { frame in observedSequences.append(frame.sequence) }
+      onFrame: { frame in recorder.record(frame) }
     )
 
     _ = try surface.present(sceneHostRaster(marker: "initial"))
-    #expect(observedSequences == [0])
+    await recorder.updates.wait { recorder.frames.count == 1 }
+    #expect(recorder.frames.map(\.sequence) == [0])
 
     for generation in 0..<16 {
       let explicitSequence = SemanticFrameSequence(rawValue: UInt64(100 + generation * 3))
@@ -377,7 +377,9 @@ extension FrameworkStressSceneHostTests {
       )
       _ = try surface.present(sceneHostRaster(marker: "generated \(generation)"))
 
-      #expect(observedSequences.suffix(2) == [explicitSequence, explicitSequence.next])
+      await recorder.updates.wait { recorder.frames.count == 3 + generation * 2 }
+      #expect(
+        recorder.frames.suffix(2).map(\.sequence) == [explicitSequence, explicitSequence.next])
     }
   }
 }
@@ -441,7 +443,6 @@ extension FrameworkStressSceneHostTests {
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 8, height: 1),
       appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       frameHistoryLimit: 256,
       onFrame: { _ in }
     )
@@ -475,7 +476,6 @@ extension FrameworkStressSceneHostTests {
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 8, height: 1),
       appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       frameHistoryLimit: 256,
       onFrame: { _ in }
     )
@@ -516,7 +516,6 @@ extension FrameworkStressSceneHostTests {
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 4),
       appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       frameHistoryLimit: 256,
       onFrame: { _ in }
     )
@@ -573,7 +572,6 @@ extension FrameworkStressSceneHostTests {
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 4),
       appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       onFrame: { _ in }
     )
     let session = try HostedSceneSession(
@@ -672,7 +670,6 @@ extension FrameworkStressSceneHostTests {
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 80, height: 4),
       appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       onFrame: { _ in }
     )
     let session = try HostedSceneSession(
@@ -748,7 +745,6 @@ extension FrameworkStressSceneHostTests {
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 24, height: 5),
       appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       frameHistoryLimit: 256,
       onFrame: { _ in }
     )
@@ -1366,7 +1362,6 @@ extension FrameworkStressSceneHostTests {
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 24, height: 4),
       appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       onFrame: { _ in }
     )
     let session = try HostedSceneSession(
@@ -1416,7 +1411,6 @@ extension FrameworkStressSceneHostTests {
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 24, height: 4),
       appearance: .fallback,
-      frameDelivery: .assumedMainActor,
       onFrame: { _ in }
     )
     let session = try HostedSceneSession(

@@ -2,8 +2,6 @@
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(Musl)
   import Musl
 #elseif canImport(ucrt)
@@ -101,7 +99,7 @@ public enum CPUSampler {
   public static let defaultSampleInterval: Duration = .milliseconds(250)
 
   public static func readCurrentUsage() throws -> ProcessCPUReading {
-    #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
       var usage = rusage()
       #if canImport(Glibc)
         let result = unsafe getrusage(__rusage_who_t(RUSAGE_SELF.rawValue), &usage)
@@ -205,7 +203,7 @@ public enum CPUSampler {
     return Double(components.seconds) + Double(components.attoseconds) / 1_000_000_000_000_000_000
   }
 
-  #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+  #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
     private static func seconds(_ value: timeval) -> Double {
       Double(value.tv_sec) + Double(value.tv_usec) / 1_000_000
     }

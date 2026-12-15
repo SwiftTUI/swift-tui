@@ -62,8 +62,7 @@ extension HostWireGeneration: CustomStringConvertible {
 /// emit, derived **once** per presented frame from the
 /// ``HostFrameProjection`` seam.
 ///
-/// `HostWireFrameEncoder` — the converged wire every host emits since the
-/// legacy Android keyed-JSON format retired — is a *format adapter* over
+/// `HostWireFrameEncoder` is a format adapter over
 /// this model: it owns the RS-framed byte shape while reading every emitted
 /// value from here — row/cell traversal and span math, style-table
 /// interning, hyperlink run derivation, accessibility/scroll/focus
@@ -84,11 +83,6 @@ package struct HostWireFrameModel {
   /// semantic snapshot). The encoder emits it only when it has a focused
   /// identity, for every host.
   package let focusIndicator: FocusIndicator?
-  /// The resolved terminal appearance for hosts that consume a
-  /// runtime-owned style (the converged Android stream). Host config, not
-  /// frame content — `nil` everywhere the host owns its appearance, and the
-  /// encoder omits the additive key entirely.
-  package let terminalStyle: TerminalRenderStyle?
 
   // MARK: - Cell surface
 
@@ -206,9 +200,7 @@ package struct HostWireFrameModel {
 
   // MARK: - Images
 
-  /// Attachments pass through untransformed; payload resolution is
-  /// per-adapter (web reads file sources, Android forwards identifiers) but
-  /// the pre-blend gate is shared — see ``blendedImagePayload(for:compositor:fallbackBackground:)``.
+  /// File and data sources share the image pre-blend gate.
   package let imageAttachments: [RasterImageAttachment]
 
   package func omittingAccessibilityTree() -> Self {
@@ -220,8 +212,7 @@ package struct HostWireFrameModel {
   // MARK: - Construction
 
   package init(
-    _ projection: HostFrameProjection,
-    terminalStyle: TerminalRenderStyle? = nil
+    _ projection: HostFrameProjection
   ) {
     self.init(
       surface: projection.raster,
@@ -230,7 +221,6 @@ package struct HostWireFrameModel {
       focusedIdentity: projection.focusedIdentity,
       damage: projection.rasterDamage,
       preferredLayoutSize: projection.preferredLayoutSize,
-      terminalStyle: terminalStyle,
       geometryRevision: projection.hostGeometryStamp?.revision,
       viewportRevision: projection.hostGeometryStamp?.viewportRevision
     )
@@ -243,7 +233,6 @@ package struct HostWireFrameModel {
     focusedIdentity: Identity?,
     damage: HostDamage?,
     preferredLayoutSize: CellSize?,
-    terminalStyle: TerminalRenderStyle? = nil,
     geometryRevision: HostGeometryRevision? = nil,
     viewportRevision: UInt64? = nil
   ) {
@@ -256,7 +245,6 @@ package struct HostWireFrameModel {
     self.focusedIdentity = focusedIdentity
     self.damage = HostWireBudget.clippedDamage(damage, in: surface.size)
     focusIndicator = semanticSnapshot?.focusIndicator(for: focusedIdentity)
-    self.terminalStyle = terminalStyle
     accessibilityNodes = (semanticSnapshot?.accessibilityNodes ?? []).map { node in
       WireAccessibilityNode(node, focusedIdentity: focusedIdentity)
     }
@@ -449,8 +437,7 @@ package struct HostWireFrameModel {
 
 /// Cross-frame encoding state for a delta-capable host wire: the persistent
 /// style table, the transmitted-image dedup set, and the delta baseline.
-/// Every transport that writes the host wire holds one: the browser, the
-/// localhost WebHost and Android.
+/// Each WASI and WebSocket transport owns an independent state.
 package struct HostWireEncodingState: Sendable {
   package let epochID: HostWireEpochID
   package var recordsEncoded: UInt64

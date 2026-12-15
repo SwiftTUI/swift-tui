@@ -1,9 +1,5 @@
 import SwiftTUIViews
 
-#if os(Android)
-  @_spi(MainActorUtilities) import _Concurrency
-#endif
-
 public enum HostedSceneSessionError: Error, Equatable, Sendable, CustomStringConvertible {
   case sceneNotFound(WindowIdentifier)
 
@@ -35,7 +31,6 @@ public final class HostedSceneSession {
   private let sceneStateStore: SceneStateStore<SceneSessionState>
   private let focusTracker: FocusTracker
   private let runScene: HostedSceneRunner
-  private let renderMode: RuntimeRenderMode?
   private let onFocusIndicatorChange: (@MainActor @Sendable (FocusIndicator) -> Void)?
   private let runtimeIssueSink: RuntimeIssueSink
   private var acceptsFocusIndicator = false
@@ -76,48 +71,6 @@ public final class HostedSceneSession {
           focusTracker: focusTracker
         )
       },
-      renderMode: nil,
-      runtimeIssueSink: runtimeIssueSink,
-      onFocusIndicatorChange: onFocusIndicatorChange
-    )
-  }
-
-  @_spi(Host)
-  public convenience init<A: App>(
-    for app: A,
-    sceneID: WindowIdentifier,
-    host: NativeRasterHost,
-    renderMode: RuntimeRenderMode?,
-    runtimeIssueSink: RuntimeIssueSink = .runLog,
-    onFocusIndicatorChange:
-      (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
-  ) throws {
-    let sessionName = "\(String(reflecting: A.self)).\(sceneID.rawValue)"
-    let selections = collectWindowSceneSelections(from: app.body)
-    guard !selections.isEmpty else { throw AppLaunchError.noScenes }
-    try validateWindowSceneIdentifiers(selections.map(\.descriptor))
-    guard
-      let selection = selections.first(where: {
-        $0.identifier == sceneID
-      })
-    else {
-      throw HostedSceneSessionError.sceneNotFound(sceneID)
-    }
-
-    self.init(
-      descriptor: selection.descriptor,
-      rootIdentity: selection.rootIdentity,
-      sessionName: sessionName,
-      host: host,
-      runScene: { resources, sceneStateStore, focusTracker in
-        try await selection.run(
-          sessionName: sessionName,
-          resources: resources,
-          sceneStateStore: sceneStateStore,
-          focusTracker: focusTracker
-        )
-      },
-      renderMode: renderMode,
       runtimeIssueSink: runtimeIssueSink,
       onFocusIndicatorChange: onFocusIndicatorChange
     )
@@ -129,7 +82,6 @@ public final class HostedSceneSession {
     sessionName: String,
     host: NativeRasterHost,
     runScene: @escaping HostedSceneRunner,
-    renderMode: RuntimeRenderMode? = nil,
     runtimeIssueSink: RuntimeIssueSink = .runLog,
     onFocusIndicatorChange:
       (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
@@ -137,7 +89,6 @@ public final class HostedSceneSession {
     self.descriptor = descriptor
     self.sessionName = sessionName
     self.runScene = runScene
-    self.renderMode = renderMode
     signalReader = InProcessSignalReader()
     self.host = host
     inputReader = InjectedTerminalInputReader()
@@ -169,7 +120,6 @@ public final class HostedSceneSession {
       signalReader: signalReader,
       scheduler: scheduler,
       sceneHostKind: .hosted(descriptor.id),
-      renderMode: renderMode,
       focusIndicatorHandler: { [weak self] indicator in
         guard let self, self.acceptsFocusIndicator, self.runGeneration == generation else {
           return
@@ -179,27 +129,15 @@ public final class HostedSceneSession {
     )
     resources.runtimeIssueSink = runtimeIssueSink
 
-    #if os(Android)
-      let task = Task.immediate {
-        @MainActor [runScene, sceneStateStore, focusTracker, resources] in
-        let result = try await runScene(
-          resources,
-          sceneStateStore,
-          focusTracker
-        )
-        return result.exitReason
-      }
-    #else
-      let task = Task {
-        @MainActor [runScene, sceneStateStore, focusTracker, resources] in
-        let result = try await runScene(
-          resources,
-          sceneStateStore,
-          focusTracker
-        )
-        return result.exitReason
-      }
-    #endif
+    let task = Task {
+      @MainActor [runScene, sceneStateStore, focusTracker, resources] in
+      let result = try await runScene(
+        resources,
+        sceneStateStore,
+        focusTracker
+      )
+      return result.exitReason
+    }
 
     runTask = task
 

@@ -92,7 +92,7 @@ The pipeline and source layout are documented in
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) aligned with file moves.
 - New files that touch C stdio/POSIX (`open`/`write`/`getenv`/`FILE`, …) must
   stay **WASI-safe and strict-memory-safety clean**. Import each libc:
-  `Darwin`, `Glibc`, `Android`, and `Musl`. Exclude path-based POSIX code with
+  `Darwin`, `Glibc`, and `Musl`. Exclude path-based POSIX code with
   `#if !canImport(WASILibc)`. Use `DebugLogRouter` and
   `TerminalPOSIXController` as models. Mark each unsafe call `unsafe`.
   A WASI-only break in 0.0.19 passed the Linux-only gate. The
@@ -102,13 +102,6 @@ The pipeline and source layout are documented in
   build --swift-sdk swift-6.4.3-RELEASE_wasm --target SwiftTUIWASI`. Use
   `--target`, not `--product`. A library-product build includes non-WASI PTY
   targets.
-- No host lane builds `#if os(Android)` code. The repository gate has an
-  `Android cross-compile` lane for `SwiftTUIAndroidHost` and `SwiftTUIArguments`.
-  Before you push an Android-related change, run `Scripts/check_android_cross_compile.sh`. It
-  needs the `swift-6.4.3-RELEASE_android` Swift SDK and Android NDK
-  `30.0.16248370`, and it fails when either is missing. On arm64 Linux, add
-  `--triple aarch64-unknown-linux-android28 --build-system native`: Google
-  ships Linux NDK host tools for x86_64 only.
 - Treat a change of a rendered-text golden as evidence, not housekeeping — see
   [DEVELOPMENT.md](https://github.com/SwiftTUI/swift-tui-org/blob/main/docs/swift-tui/DEVELOPMENT.md#rendered-text-goldens).
 - For runtime state bugs, distinguish transient flicker from true state loss.
@@ -192,7 +185,7 @@ Root test targets cover the following areas.
 
 - Engine and authoring — `SwiftTUIGraphTests`, `SwiftTUICoreTests`, `SwiftTUIViewsTests`.
 - Runtime and tools — `SwiftTUIRuntimeTests`, `SwiftTUIProfilingTests`, `SwiftTUIAnimatedImageTests`, `SwiftTUIArgumentsTests`, `EntryPointLaunchTests`.
-- Platform integrations — `SwiftTUICLITests`, `SwiftTUIPTYPrimitivesTests`, `SwiftTUIWASIHostWireBridgeTests`, `SwiftTUIWASITests`, `SwiftTUIWebHostTests`, `SwiftTUIAndroidHostTests`.
+- Platform integrations — `SwiftTUICLITests`, `SwiftTUIPTYPrimitivesTests`, `SwiftTUIWASIHostWireBridgeTests`, `SwiftTUIWASITests`, `SwiftTUIWebHostTests`.
 - Vendored libraries — `SwiftTUIVendorUnixSignalsTests`, `SwiftTUIVendorFigletTests`, `SwiftTUIVendorGIFTests`, `SwiftTUIVendorJPEGTests`, `SwiftTUIVendorPNGTests`.
 
 A new test source needs a row in `Scripts/data/test-ownership.json`; see

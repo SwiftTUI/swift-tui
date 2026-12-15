@@ -113,22 +113,22 @@ struct RunLoopDrainFairnessTests {
   @Test(
     "owned producer is cancelled before presentation and final-frame task starts are refused",
     arguments: [false, true], [false, true])
-  func ownedProducerStopsBeforeExit(inputEnds: Bool, synchronous: Bool) async throws {
+  func ownedProducerStopsBeforeExit(inputEnds: Bool, manual: Bool) async throws {
     try await checkOwnedProducerExit(
-      inputEnds: inputEnds, synchronous: synchronous,
+      inputEnds: inputEnds, manual: manual,
       scheduler: FrameScheduler())
     try await checkOwnedProducerExit(
-      inputEnds: inputEnds, synchronous: synchronous,
+      inputEnds: inputEnds, manual: manual,
       scheduler: ForwardingFrameScheduler())
   }
 
   private func checkOwnedProducerExit(
-    inputEnds: Bool, synchronous: Bool, scheduler: any FrameScheduling
+    inputEnds: Bool, manual: Bool, scheduler: any FrameScheduling
   ) async throws {
     let harness = OwnedProducerExitHarness(scheduler: scheduler)
     var frames = 0
     var runTask: Task<RunLoopResult<CooperativeExitState>, any Error>?
-    if synchronous {
+    if manual {
       harness.runLoop.isSessionActive = true
       harness.state.invalidator = harness.scheduler
       harness.runLoop.focusTracker.invalidator = harness.scheduler
@@ -152,10 +152,10 @@ struct RunLoopDrainFairnessTests {
       harness.input.send(.key(.character("c"), modifiers: .ctrl))
     }
     let exit: RunLoopExitReason?
-    if synchronous {
+    if manual {
       let pump = harness.runLoop.makeEventPump()
       defer { pump.cancel() }
-      exit = try harness.runLoop.processPendingEventsSynchronously(
+      exit = try await harness.runLoop.serviceTestWake(
         from: pump, acquiredFrames: &frames)
     } else {
       harness.scheduler.requestInput()
@@ -171,7 +171,7 @@ struct RunLoopDrainFairnessTests {
     #expect(harness.runLoop.lifecycleCoordinator.refusedStartsAfterShutdownCount == 1)
     #expect(harness.runLoop.lifecycleCoordinator.taskStartSkipCount == 0)
     #expect(harness.runLoop.lifecycleCoordinator.activeTaskCount == 0)
-    if !synchronous { #expect(harness.surface.sessionEvents == ["enter", "exit"]) }
+    if !manual { #expect(harness.surface.sessionEvents == ["enter", "exit"]) }
     try await waitUntil { harness.producer.finished }
     #expect(harness.state.state.tick == harness.inputTick)
   }
@@ -454,8 +454,8 @@ struct RunLoopDrainFairnessTests {
     }
   }
 
-  @Test("a synchronous EOF-only batch presents prior input without a diagnostic tally")
-  func separateEOFPresentsUnattributedInput() throws {
+  @Test("an EOF-only batch presents prior input without a diagnostic tally")
+  func separateEOFPresentsUnattributedInput() async throws {
     let harness = CooperativeExitHarness(scheduler: ForwardingFrameScheduler())
     let loop = harness.runLoop
     loop.isSessionActive = true
@@ -475,7 +475,7 @@ struct RunLoopDrainFairnessTests {
     #expect(loop.handle(.input(.key(.return))) == nil)
     #expect(loop.pendingAnsweredInputs == nil)
     harness.input.finish()
-    let exit = try loop.processPendingEventsSynchronously(from: pump, acquiredFrames: &frames)
+    let exit = try await loop.serviceTestWake(from: pump, acquiredFrames: &frames)
     #expect(exit == .inputEnded)
     #expect(harness.surface.frames.last?.contains("input 1 tick ") == true)
     #expect(harness.producer.committedFrames >= 1)
@@ -659,9 +659,9 @@ struct RunLoopDrainFairnessTests {
   }
 
   @Test(
-    "direct synchronous event-pump exit excludes independent producer writes",
+    "a manually serviced exit excludes independent producer writes",
     arguments: [false, true])
-  func directSynchronousCooperativeExitStopsAfterRequiredPresentation(inputEnds: Bool) throws {
+  func manualCooperativeExitStopsAfterRequiredPresentation(inputEnds: Bool) async throws {
     let harness = CooperativeExitHarness()
     harness.runLoop.isSessionActive = true
     harness.runLoop.sceneStateStore.invalidator = harness.scheduler
@@ -682,7 +682,7 @@ struct RunLoopDrainFairnessTests {
     } else {
       harness.input.send(.key(.character("c"), modifiers: .ctrl))
     }
-    let exit = try harness.runLoop.processPendingEventsSynchronously(
+    let exit = try await harness.runLoop.serviceTestWake(
       from: pump, acquiredFrames: &frames)
 
     let expectedExit: RunLoopExitReason

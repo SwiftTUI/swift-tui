@@ -1,17 +1,6 @@
 {
   "fixtures" : [
     {
-      "bodySHA256" : "86f91a23618624a306493f5692ee84fcd45d385a6919beb1eab4afbcf9435311",
-      "file" : "conformance-android-delivery-commit.jsonl",
-      "kind" : "android-abi",
-      "mutationClass" : "android-delivery-commit",
-      "requiresStage" : "s3a",
-      "runners" : [
-        "swift-android-abi"
-      ],
-      "scenario" : "android-delivery-commits-copied-candidate"
-    },
-    {
       "bodySHA256" : "a61faeb2a050abe3034d29d8538295ef005472a06312434514ea2b2104602edc",
       "file" : "conformance-baseline-loss.jsonl",
       "kind" : "record",
@@ -20,8 +9,7 @@
       "runners" : [
         "swift-reference",
         "web-canvas",
-        "web-dom",
-        "android"
+        "web-dom"
       ],
       "scenario" : "baseline-loss-refuses-stale-delta"
     },
@@ -34,8 +22,7 @@
       "runners" : [
         "swift-reference",
         "web-canvas",
-        "web-dom",
-        "android"
+        "web-dom"
       ],
       "scenario" : "control-steady-delta"
     },
@@ -48,8 +35,7 @@
       "runners" : [
         "swift-reference",
         "web-canvas",
-        "web-dom",
-        "android"
+        "web-dom"
       ],
       "scenario" : "epoch-reanchor-and-style-budget-full"
     },
@@ -71,8 +57,7 @@
       "mutationClass" : "image-forget",
       "requiresStage" : "s2",
       "runners" : [
-        "swift-reference",
-        "android"
+        "swift-reference"
       ],
       "scenario" : "image-forget-requests-and-reapplies"
     },
@@ -97,8 +82,7 @@
       "runners" : [
         "swift-reference",
         "web-canvas",
-        "web-dom",
-        "android"
+        "web-dom"
       ],
       "scenario" : "non-json-style-number-refused-before-clean-keyframe"
     },
@@ -111,8 +95,7 @@
       "runners" : [
         "swift-reference",
         "web-canvas",
-        "web-dom",
-        "android"
+        "web-dom"
       ],
       "scenario" : "delta-populates-and-clears-omitted-trailing-row"
     },
@@ -125,8 +108,7 @@
       "runners" : [
         "swift-reference",
         "web-canvas",
-        "web-dom",
-        "android"
+        "web-dom"
       ],
       "scenario" : "style-append-splices-onto-the-retained-table"
     },
@@ -138,8 +120,7 @@
       "requiresStage" : "s1",
       "runners" : [
         "web-canvas",
-        "web-dom",
-        "android"
+        "web-dom"
       ],
       "scenario" : "unknown-token-degrades-per-record"
     },

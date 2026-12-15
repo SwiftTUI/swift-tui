@@ -13,10 +13,9 @@ extension RunLoop {
   /// progress bounds (at most nine acquisitions to a forced commit).
   nonisolated package static var maxFramesPerDrainPass: Int { 16 }
 
-  /// The synchronous frame driver, for direct event-pump re-entry and test
-  /// helpers. It runs one drain pass on the caller's turn. A session takes
-  /// the asynchronous driver, ``renderPendingFramesAsync(acquiredFrames:eventPump:drainPolicy:)``,
-  /// except in Android's synchronous render mode.
+  /// Runs one drain pass on the caller's turn for manually driven test
+  /// sessions. Interactive sessions use
+  /// ``renderPendingFramesAsync(acquiredFrames:eventPump:drainPolicy:)``.
   /// Signal termination limits this drain to one acquisition, just as the
   /// async driver does. This path does not perform off-screen frame elision.
   package func renderPendingFramesSync(

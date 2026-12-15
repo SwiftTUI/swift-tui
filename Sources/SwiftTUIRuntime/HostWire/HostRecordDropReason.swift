@@ -29,7 +29,6 @@ package enum HostRecordDropReason: String, DropReason, CaseIterable {
   case malformedMouse
   case malformedPaste
   case malformedAccessibilityAction
-  case malformedTextInput
 
   package func issue(detail: String?) -> RuntimeIssue {
     RuntimeIssue(

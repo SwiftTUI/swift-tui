@@ -1,6 +1,3 @@
-// Excluded from Windows builds (Windows plan, Stage 6 item 3): the cross-host
-// wire-conformance suite drives the Android and WebHost adapters, whose
-// modules build empty on Windows (whole-file-guarded).
 #if !os(Windows)
 
   import Foundation
@@ -20,7 +17,6 @@
       scenarios.append(try styleAppendScenario())
       scenarios.append(omittedTrailingRowScenario())
       scenarios.append(try nonJSONNumberScenario())
-      scenarios.append(try androidDeliveryCommitScenario())
       scenarios.append(try websocketDetachedBacklogScenario())
       return scenarios
     }
@@ -51,7 +47,7 @@
         kind: .record,
         mutationClass: .control,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM, .android],
+        runners: [.swiftReference, .webCanvas, .webDOM],
         steps: [
           ["emit": initial],
           ["emit": changed],
@@ -107,7 +103,7 @@
         kind: .record,
         mutationClass: .baselineLoss,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM, .android],
+        runners: [.swiftReference, .webCanvas, .webDOM],
         steps: [
           ["emit": initial],
           ["emit": dropped],
@@ -178,7 +174,7 @@
         kind: .record,
         mutationClass: .epochReanchor,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM, .android],
+        runners: [.swiftReference, .webCanvas, .webDOM],
         steps: [
           ["emit": first],
           ["emit": styleBudgetFull],
@@ -268,7 +264,7 @@
         kind: .record,
         mutationClass: .imageForget,
         requiresStage: .s2,
-        runners: [.swiftReference, .android],
+        runners: [.swiftReference],
         steps: [
           ["emit": records.initial],
           [
@@ -379,7 +375,7 @@
         kind: .record,
         mutationClass: .unknownToken,
         requiresStage: .s1,
-        runners: [.webCanvas, .webDOM, .android],
+        runners: [.webCanvas, .webDOM],
         steps: [
           ["emit": mutated],
           [
@@ -424,7 +420,7 @@
         kind: .record,
         mutationClass: .styleAppend,
         requiresStage: .s3d,
-        runners: [.swiftReference, .webCanvas, .webDOM, .android],
+        runners: [.swiftReference, .webCanvas, .webDOM],
         steps: [
           ["emit": first],
           ["emit": appended],
@@ -515,7 +511,7 @@
         kind: .record,
         mutationClass: .control,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM, .android],
+        runners: [.swiftReference, .webCanvas, .webDOM],
         steps: [
           ["emit": populateBaseline],
           ["emit": populated],
@@ -540,7 +536,7 @@
     /// the unknown-token scenario, the recorder replaces one token of a real
     /// encoder record. The mutated records are the keyframe repair that
     /// follows a lost delta. The contract does not say whether a syntax
-    /// refusal requests another repair, and Android and the browser differ.
+    /// refusal requests another repair.
     /// Refusing while the repair is outstanding keeps that host policy out of
     /// the observation. The unmutated keyframe then repairs the stream, so the
     /// replaced token is the only difference between refusal and repair.
@@ -604,7 +600,7 @@
         kind: .record,
         mutationClass: .nonJSONNumber,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM, .android],
+        runners: [.swiftReference, .webCanvas, .webDOM],
         steps: [
           ["emit": initial],
           ["emit": dropped],
@@ -632,173 +628,6 @@
                 )
               ]
             )
-          ],
-        ]
-      )
-    }
-
-    private static func androidDeliveryCommitScenario() throws -> Scenario {
-      var state = HostWireEncodingState(
-        deltaEnabled: true,
-        epochID: HostWireEpochID(
-          rawValue: HostWireConformanceCorpus.androidABIRunnerEpochID)
-      )
-      // This scenario's bytes must be the bytes the *Android host seam* emits,
-      // not the bytes a bare encoder call emits: the host always encodes with
-      // its render style (`AndroidHostStyle.default.renderStyle`), so the record
-      // carries a `terminalStyle` object. Recording without it produced a
-      // fixture no real ABI delivery could ever satisfy.
-      let hostStyle = TerminalRenderStyle(appearance: .fallback)
-      // Two independently damageable columns with a gap between them: that is
-      // what makes the accumulated-damage half of the candidate rule observable
-      // in the delivered rows rather than only in the byte count.
-      let first = encode(
-        surface: gappedSurface("A", "Z"),
-        sequence: 1,
-        damage: nil,
-        state: &state,
-        terminalStyle: hostStyle
-      )
-      let second = encode(
-        surface: gappedSurface("B", "Z"),
-        sequence: 2,
-        damage: columnDamage([0..<1]),
-        state: &state,
-        terminalStyle: hostStyle
-      )
-      // The abandoned-handshake discriminator. Sequence 3 changes the trailing
-      // column and is size-queried but never copied, so nothing of it ever
-      // reaches the wire: its generation must not be consumed and its damage
-      // must not be lost. The recorder therefore does *not* encode it — the next
-      // delivered record is sequence 4's delta, still generation 3 against
-      // baseline generation 2, and it must carry *both* changed columns.
-      //
-      // An encoder that ratchets at encode time instead hands the consumer
-      // generation 4 over a baseline generation 3 it never received; one that
-      // drops the abandoned candidate's damage silently strands the trailing
-      // column at its stale glyph forever.
-      let third = encode(
-        surface: gappedSurface("C", "Y"),
-        sequence: 4,
-        damage: columnDamage([0..<1, 2..<3]),
-        state: &state,
-        terminalStyle: hostStyle
-      )
-      let fourth = encode(
-        surface: gappedSurface("C", "X"),
-        sequence: 5,
-        damage: columnDamage([2..<3]),
-        state: &state,
-        terminalStyle: hostStyle
-      )
-      return Scenario(
-        file: "conformance-android-delivery-commit.jsonl",
-        scenario: "android-delivery-commits-copied-candidate",
-        kind: .androidABI,
-        mutationClass: .androidDeliveryCommit,
-        requiresStage: .s3a,
-        runners: [.swiftAndroidABI],
-        steps: [
-          [
-            "androidABI": [
-              "action": "publish", "sequence": 1, "width": 3, "height": 1,
-              "rows": [gridRow(0, [(0, "A", 1), (2, "Z", 1)])], "damage": NSNull(),
-            ]
-          ],
-          ["androidABI": ["action": "sizeQuery", "label": "q1"]],
-          [
-            "androidABI": [
-              "action": "publish", "sequence": 2, "width": 3, "height": 1,
-              "rows": [gridRow(0, [(0, "B", 1), (2, "Z", 1)])],
-              "damage": ["rows": [["row": 0, "ranges": [[0, 1]]]]],
-            ]
-          ],
-          // The straddle: sequence 2 committed between q1's size query and its
-          // copy. The copy must still deliver the bytes q1 measured.
-          ["androidABI": ["action": "copy", "label": "q1", "capacity": 4096]],
-          ["androidABI": ["action": "sizeQuery", "label": "q2"]],
-          ["androidABI": ["action": "copy", "label": "q2", "capacity": 4096]],
-          [
-            "expect": [
-              "androidDeliveries": [
-                try HostWireConformanceRecordDecoding.androidDelivery(
-                  label: "q1",
-                  reported: first.utf8.count,
-                  capacity: 4096,
-                  returned: first.utf8.count,
-                  raw: first
-                ),
-                try HostWireConformanceRecordDecoding.androidDelivery(
-                  label: "q2",
-                  reported: second.utf8.count,
-                  capacity: 4096,
-                  returned: second.utf8.count,
-                  raw: second
-                ),
-              ]
-            ]
-          ],
-          [
-            "androidABI": [
-              "action": "publish", "sequence": 3, "width": 3, "height": 1,
-              "rows": [gridRow(0, [(0, "B", 1), (2, "Y", 1)])],
-              "damage": ["rows": [["row": 0, "ranges": [[2, 3]]]]],
-            ]
-          ],
-          // Size-queried, never copied: the abandoned handshake.
-          ["androidABI": ["action": "sizeQuery", "label": "q3"]],
-          [
-            "androidABI": [
-              "action": "publish", "sequence": 4, "width": 3, "height": 1,
-              "rows": [gridRow(0, [(0, "C", 1), (2, "Y", 1)])],
-              "damage": ["rows": [["row": 0, "ranges": [[0, 1]]]]],
-            ]
-          ],
-          ["androidABI": ["action": "sizeQuery", "label": "q4"]],
-          // Undersized copy: the reported size comes back, no bytes go out.
-          ["androidABI": ["action": "copy", "label": "q4", "capacity": 4]],
-          ["androidABI": ["action": "copy", "label": "q4", "capacity": 4096]],
-          [
-            "expect": [
-              "androidDeliveries": [
-                try HostWireConformanceRecordDecoding.androidDelivery(
-                  label: "q4",
-                  reported: third.utf8.count,
-                  capacity: 4,
-                  returned: third.utf8.count,
-                  raw: nil
-                ),
-                try HostWireConformanceRecordDecoding.androidDelivery(
-                  label: "q4",
-                  reported: third.utf8.count,
-                  capacity: 4096,
-                  returned: third.utf8.count,
-                  raw: third
-                ),
-              ]
-            ]
-          ],
-          [
-            "androidABI": [
-              "action": "publish", "sequence": 5, "width": 3, "height": 1,
-              "rows": [gridRow(0, [(0, "C", 1), (2, "X", 1)])],
-              "damage": ["rows": [["row": 0, "ranges": [[2, 3]]]]],
-            ]
-          ],
-          ["androidABI": ["action": "sizeQuery", "label": "q5"]],
-          ["androidABI": ["action": "copy", "label": "q5", "capacity": 4096]],
-          [
-            "expect": [
-              "androidDeliveries": [
-                try HostWireConformanceRecordDecoding.androidDelivery(
-                  label: "q5",
-                  reported: fourth.utf8.count,
-                  capacity: 4096,
-                  returned: fourth.utf8.count,
-                  raw: fourth
-                )
-              ]
-            ]
           ],
         ]
       )
@@ -944,8 +773,7 @@
       surface: RasterSurface,
       sequence: SemanticFrameSequence,
       damage: HostDamage?,
-      state: inout HostWireEncodingState,
-      terminalStyle: TerminalRenderStyle? = nil
+      state: inout HostWireEncodingState
     ) -> String {
       HostWireFrameEncoder.encode(
         HostWireFrameModel(
@@ -954,8 +782,7 @@
           semanticSnapshot: nil,
           focusedIdentity: nil,
           damage: damage,
-          preferredLayoutSize: nil,
-          terminalStyle: terminalStyle
+          preferredLayoutSize: nil
         ),
         fallbackBackground: TerminalAppearance.fallback.backgroundColor,
         state: &state

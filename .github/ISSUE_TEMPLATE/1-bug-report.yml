@@ -22,7 +22,7 @@ body:
         - SwiftTUI version:
         - Swift version (`swift --version`):
         - OS:
-        - Surface: terminal / browser (WASI) / WebHost / SwiftUI host / Android
+        - Surface: terminal / browser (WASI) / WebHost / SwiftUI host
         - Terminal emulator (if terminal):
     validations:
       required: false

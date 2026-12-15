@@ -2,8 +2,6 @@
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(Musl)
   import Musl
 #elseif canImport(ucrt)
@@ -18,8 +16,9 @@
 /// /tmp/swifttui/<binary>/latest.log                  a link to the newest run log
 /// ```
 ///
-/// `/tmp` is the temporary directory on Windows and on Android. Only its user
-/// can read a file of the run or open the run's directory.
+/// On Windows, `/tmp` in the examples stands for the system temporary
+/// directory. Only the user who starts the run can read its files or open
+/// its directory.
 ///
 /// Scene discovery keeps its sockets in the first two directories, and refuses
 /// to offer the companion's address from a directory that another user can
@@ -72,8 +71,6 @@ package struct RunFiles: Sendable, Equatable {
     #if os(Windows)
       return FeatureFlags.environmentValue(named: "TEMP")
         ?? FeatureFlags.environmentValue(named: "TMP") ?? "C:/Windows/Temp"
-    #elseif os(Android)
-      return FeatureFlags.environmentValue(named: "TMPDIR") ?? "/data/local/tmp"
     #else
       return "/tmp"
     #endif

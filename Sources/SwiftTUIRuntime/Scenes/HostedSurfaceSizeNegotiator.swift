@@ -2,8 +2,7 @@ import SwiftTUICore
 
 /// A continuous size in the native host's layout coordinate space.
 ///
-/// Hosts map this to their own layout units: SwiftUI/AppKit/UIKit use points,
-/// while Android Compose can use pixels after applying density.
+/// SwiftUI, AppKit and UIKit measure this size in points.
 public struct HostLengthSize: Equatable, Hashable, Sendable {
   public var width: Double
   public var height: Double

@@ -316,7 +316,6 @@ webSurfaceStandardInputFileDescriptor	hostWireStandardInputFileDescriptor	member
 webSurfaceStandardOutputFileDescriptor	hostWireStandardOutputFileDescriptor	member	internal	all	H10
 webSurfaceWrite	hostWireWrite	member	internal	all	H10
 decodedWebSurfaceRecord	decodedHostWireRecord	member	internal	all	H10
-android_host_declared_web_surface_emits_converged_records	android_host_declared_host_wire_emits_converged_records	member	internal	all	H10
 SwiftTUIWASISurfaceBridge	SwiftTUIWASIHostWireBridge	target	internal	all	H10
 SwiftTUIWASISurfaceBridgeTests	SwiftTUIWASIHostWireBridgeTests	target	internal	all	H10
 WASISurfaceBridge	WASIHostWireBridge	target	internal	all	H10
@@ -364,7 +363,7 @@ web-surface-styled	host-wire-styled	token	internal	all	H10
 web-surface-composited-image	host-wire-composited-image	token	internal	all	H10
 web-surface-totality	host-wire-totality	token	internal	all	H10
 web-surface-open-world-tokens	host-wire-open-world-tokens	token	internal	all	H10
-web-surface	host-wire	token	internal	path:swift-tui/**,swift-tui-web/**,swift-tui-android/**,swift-tui-examples/**	H10
+web-surface	host-wire	token	internal	path:swift-tui/**,swift-tui-web/**,swift-tui-examples/**	H10
 WebHostSurfaceFrame	HostWireFrame	type	public	all	H10
 WebHostSurfaceDeltaFrame	HostWireDeltaFrame	type	public	all	H10
 WebHostSurfaceDeltaRow	HostWireDeltaRow	type	public	all	H10
@@ -457,20 +456,14 @@ WebSurfaceConformanceLoader	HostWireConformanceLoader	type	internal	all	H10
 WebSurfaceConformanceRunner	HostWireConformanceRunner	type	internal	all	H10
 WebSurfaceConformanceTest	HostWireConformanceTest	type	internal	all	H10
 WebSurfaceConformanceSupport	HostWireConformanceSupport	type	internal	all	H10
-swift-tui-host/src/main/kotlin/sh/swifttui/android/host/SwiftTUIWebSurfaceSession.kt	swift-tui-host/src/main/kotlin/sh/swifttui/android/host/SwiftTUIHostWireSession.kt	file	internal	all	H10
-swift-tui-host/src/test/kotlin/sh/swifttui/android/host/SwiftTUIWebSurfaceSessionTest.kt	swift-tui-host/src/test/kotlin/sh/swifttui/android/host/SwiftTUIHostWireSessionTest.kt	file	internal	all	H10
-swift-tui-host/src/test/kotlin/sh/swifttui/android/host/WebSurfaceConformanceHostSchema.kt	swift-tui-host/src/test/kotlin/sh/swifttui/android/host/HostWireConformanceHostSchema.kt	file	internal	all	H10
-swift-tui-host/src/test/kotlin/sh/swifttui/android/host/WebSurfaceConformanceRunner.kt	swift-tui-host/src/test/kotlin/sh/swifttui/android/host/HostWireConformanceRunner.kt	file	internal	all	H10
-swift-tui-host/src/test/kotlin/sh/swifttui/android/host/WebSurfaceConformanceTest.kt	swift-tui-host/src/test/kotlin/sh/swifttui/android/host/HostWireConformanceTest.kt	file	internal	all	H10
-swift-tui-host/src/test/kotlin/sh/swifttui/android/host/WebSurfaceConformanceSupport.kt	swift-tui-host/src/test/kotlin/sh/swifttui/android/host/HostWireConformanceSupport.kt	file	internal	all	H10
 SwiftTUIFocusPresentation	SwiftTUIFocusIndicator	type	public	all	L1
 toWebFocusPresentation	toWebFocusIndicator	member	internal	all	L1
-focusPresentation	focusIndicator	wire-field	wire	path:swift-tui/Contracts/1/schemas/**,swift-tui/Contracts/1/fixtures/**,swift-tui/Contracts/1/examples/**,swift-tui/Contracts/1/bindings/**,swift-tui/Fixtures/**,swift-tui/docs/HOST-WIRE-CONTRACT.md,swift-tui-web/**,swift-tui-android/**,swift-tui-examples/AndroidGallery/**	L1
+focusPresentation	focusIndicator	wire-field	wire	path:swift-tui/Contracts/1/schemas/**,swift-tui/Contracts/1/fixtures/**,swift-tui/Contracts/1/examples/**,swift-tui/Contracts/1/bindings/**,swift-tui/Fixtures/**,swift-tui/docs/HOST-WIRE-CONTRACT.md,swift-tui-web/**	L1
 presentation	pattern	wire-field	wire	manual	L1
 focusPresentationFields	focusIndicatorFields	member	internal	all	L1
 focusPresentationKeys	focusIndicatorKeys	member	internal	all	L1
 FOCUS_PRESENTATION_FIELDS	FOCUS_INDICATOR_FIELDS	member	internal	all	L1
-swifttui.host-wire/1	swifttui.host-wire/2	token	wire	path:swift-tui/**,swift-tui-web/**,swift-tui-android/**	L1
+swifttui.host-wire/1	swifttui.host-wire/2	token	wire	path:swift-tui/**,swift-tui-web/**	L1
 SWIFTTUI_SURFACE_DELTA	SWIFTTUI_HOST_WIRE_DELTA	environment-variable	wire	all	H10
 SWIFTTUI_SURFACE_STYLE_APPEND	SWIFTTUI_HOST_WIRE_STYLE_APPEND	environment-variable	wire	all	H10
 surfaceDelta	hostWireDelta	member	internal	all	H10
@@ -612,7 +605,6 @@ TerminalPresentationMetrics	HostOutputMetrics	type	public	all	H6
 PresentationMetrics	HostOutputMetrics	type	public	all	H6
 presentationMetrics	hostOutputMetrics	member	internal	all	H6
 HostedRasterSurface	NativeRasterHost	type	public	all	H6
-HostedRasterSurfaceFrameDelivery	NativeRasterHostFrameDelivery	type	spi	all	H6
 HostedRasterSurfaceState	NativeRasterHostState	type	internal	all	H6
 SemanticHostFrame	SemanticFrame	type	public	all	H6
 nextSemanticHostFrameSequence	nextSemanticFrameSequence	member	internal	all	H6
@@ -751,8 +743,8 @@ StateContainer	SceneStateStore	type	public	path:swift-tui/**,swift-tui-terminal-
 stateContainer	sceneStateStore	member	public	all	G15
 Sources/SwiftTUIGraph/Runtime/StateContainer.swift	Sources/SwiftTUIGraph/Pipeline/SceneStateStore.swift	file	internal	all	G15
 TaskPriority	ViewTaskPriority	type	public	manual	V18
-# `KeyEvent` is also a name of Windows' INPUT_RECORD, of Android and of Compose.
-# The scope leaves out the Kotlin files and the two Windows console files.
+# `KeyEvent` is also a name of Windows' INPUT_RECORD.
+# The scope leaves out the two Windows console files.
 KeyEvent	Key	type	public	path:swift-tui/Sources/SwiftTUIGraph/**,swift-tui/Sources/SwiftTUIViews/**,swift-tui/Sources/SwiftTUIRuntime/Input/**,swift-tui/Sources/SwiftTUIRuntime/RunLoop/**,swift-tui/Sources/SwiftTUIRuntime/Scenes/**,swift-tui/Platforms/**/*.swift,swift-tui/Tools/**/*.swift,swift-tui/Tests/SwiftTUIGraphTests/**,swift-tui/Tests/SwiftTUIViewsTests/**,swift-tui/Tests/SwiftTUIRuntimeTests/[!W]*,swift-tui/docs/**,swift-tui/Contracts/**,swift-tui-examples/**/*.swift,swift-tui-swiftui/**/*.swift,swift-tui-terminal-view/**/*.swift,swift-tui-transitions/**/*.swift,org/**/*.swift,org/docs/**,org/audio-course/**	V21
 keyEvent	key	member	internal	manual	V21
 KeyHandlingResult	AppKeyHandlerResult	type	public	all	V21

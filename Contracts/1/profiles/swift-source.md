@@ -55,9 +55,7 @@ hash algorithm or persistent stability across framework releases.
 the standard capabilities supplied by its default witness. Metrics-provider
 default witnesses remain available to an external conformer. A host owns its
 presentation and callbacks; it need not serialize and decode a frame in process.
-The explicit `NativeRasterHostFrameDelivery.assumedMainActor` option requires
-the producer to call from the main actor and checks that promise in optimized
-builds. The ordinary initializer schedules callbacks on the main actor.
+`NativeRasterHost` schedules frame callbacks on the main actor.
 
 ## Launcher operations
 

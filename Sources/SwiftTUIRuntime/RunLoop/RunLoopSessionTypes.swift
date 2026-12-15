@@ -99,11 +99,6 @@ public final class InProcessSignalReader: SignalReading, Sendable {
   private struct State: Sendable {
     var continuation: Sink?
     var continuationGeneration: UInt64 = 0
-    var directHandler: (@Sendable (RuntimeSignal) -> Void)?
-    var directFinishHandler: (@Sendable () -> Void)?
-    /// Advances on every install and clear, so a pending flush can tell that
-    /// the handler it started for is no longer the installed one.
-    var directHandlerGeneration: UInt64 = 0
     // Hosted transports can publish their initial resize while the run loop
     // is still installing its event streams. Preserve that wake instead of
     // leaving the first frame at the fallback grid until unrelated input.
@@ -151,105 +146,25 @@ public final class InProcessSignalReader: SignalReading, Sendable {
   public func send(_ name: String) { send(RuntimeSignal(name: name)) }
 
   public func send(_ signalName: RuntimeSignal) {
-    // The direct handler is arbitrary code: the Android direct pump
-    // dispatches run-loop event processing synchronously from it, and that
-    // processing can re-enter send() (a host callback requesting a surface
-    // refresh). The Mutex is not recursive, so the handler must be invoked
-    // OUTSIDE the lock. Continuation yields stay in-lock — AsyncStream's
-    // yield is non-blocking and runs no consumer code inline. A handler
-    // invocation that races clearDirectHandler()/finish() can still deliver
-    // one in-flight signal after the clear, matching the pre-buffering
-    // behavior of this type.
-    let directHandler = state.withLock { state -> (@Sendable (RuntimeSignal) -> Void)? in
-      guard !state.isFinished else {
-        return nil
-      }
-      if let directHandler = state.directHandler {
-        return directHandler
-      }
+    state.withLock { state in
+      guard !state.isFinished else { return }
       if let continuation = state.continuation {
         continuation.yield(signalName)
       } else {
         state.pendingSignals.append(signalName)
       }
-      return nil
     }
-    directHandler?(signalName)
   }
 
   public func finish() {
-    let (continuation, directFinishHandler) = state.withLock { state in
+    let continuation = state.withLock { state in
       let continuation = state.continuation
       state.continuation = nil
-      state.directHandler = nil
-      let directFinishHandler = state.directFinishHandler
-      state.directFinishHandler = nil
       state.pendingSignals.removeAll(keepingCapacity: false)
       state.isFinished = true
-      return (continuation, directFinishHandler)
+      return continuation
     }
     continuation?.finish()
-    directFinishHandler?()
-  }
-
-  /// Routes signals to `handler` instead of the ``events()`` stream, and
-  /// reports the reader's end to `onFinish` exactly once: from ``finish()``,
-  /// or right away when the reader has already finished. This is the direct
-  /// path's counterpart of the stream finishing. ``clearDirectHandler()``
-  /// detaches both. Signals buffered before the install reach `handler`
-  /// first, and their flush stops once the handler is finished, cleared or
-  /// replaced, so no buffered signal follows the end notification.
-  package func installDirectHandler(
-    _ handler: @escaping @Sendable (String) -> Void,
-    onFinish: @escaping @Sendable () -> Void
-  ) {
-    installRuntimeSignalHandler({ handler($0.name) }, onFinish: onFinish)
-  }
-
-  package func installRuntimeSignalHandler(
-    _ handler: @escaping @Sendable (RuntimeSignal) -> Void,
-    onFinish: @escaping @Sendable () -> Void
-  ) {
-    let generation = state.withLock { state -> UInt64? in
-      guard !state.isFinished else {
-        return nil
-      }
-      state.directHandlerGeneration &+= 1
-      state.directHandler = handler
-      state.directFinishHandler = onFinish
-      return state.directHandlerGeneration
-    }
-    guard let generation else {
-      onFinish()
-      return
-    }
-    // Flush outside the lock for the same re-entrancy reason as send(): a
-    // buffered signal's synchronous handling can send follow-up signals, or
-    // finish, clear or replace this handler. The buffer stays in reader state
-    // and each signal is taken under the lock, so the flush stops as soon as
-    // this install is no longer current: finish() discards the remainder
-    // before reporting end, so no buffered signal follows the end
-    // notification; a clear keeps the remainder for the next consumer; a
-    // replacement's own install flushes it (the STUI-1054 ordering shape).
-    while let signalName = state.withLock({ state -> RuntimeSignal? in
-      guard !state.isFinished,
-        state.directHandlerGeneration == generation,
-        !state.pendingSignals.isEmpty
-      else {
-        return nil
-      }
-      return state.pendingSignals.removeFirst()
-    }) {
-      handler(signalName)
-    }
-  }
-
-  package func clearDirectHandler() {
-    state.withLock { state in
-      state.directHandlerGeneration &+= 1
-      state.directHandler = nil
-      state.directFinishHandler = nil
-    }
   }
 }
 

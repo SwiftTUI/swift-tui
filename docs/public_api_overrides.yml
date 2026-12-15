@@ -30,7 +30,6 @@
 classifications:
 
   canonical:
-    - SwiftTUIAndroidHost.AndroidMainExecutorPump
     - SwiftTUIPrimitives.AccessibilityPreferences
     - SwiftTUIPrimitives.AccessibilityPalette
     - SwiftTUIViews.AccessibilityFocusState
@@ -251,28 +250,6 @@ classifications:
     - SwiftTUIWebHost.WebHostRunnerError
     # The extension that adds the web host to the launcher.
     - SwiftTUIWebHostCLI.SwiftTUILauncher
-    - SwiftTUIAndroidHost.AndroidHostHandleRegistry
-    - SwiftTUIAndroidHost.AndroidHostSceneHost
-    - SwiftTUIAndroidHost.AndroidHostStyle
-    # The extension that adds the logcat sink.
-    - SwiftTUIAndroidHost.RuntimeIssueSink
-    - "SwiftTUIAndroidHost.swift_tui_android_copy_clipboard_text(_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_copy_latest_frame(_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_copy_open_link(_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_declare_capabilities(_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_destroy(_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_diag()"
-    - "SwiftTUIAndroidHost.swift_tui_android_get_abi_info(_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_install_executor()"
-    - "SwiftTUIAndroidHost.swift_tui_android_accessibility_action(_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_request_resync(_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_resize(_:_:_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_send_input(_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_start(_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_text_input(_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_stop(_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_take_clipboard_text(_:_:_:)"
-    - "SwiftTUIAndroidHost.swift_tui_android_tick(_:)"
 
     # ─── View animation primitives ─────────────────────────────────────────
     - SwiftTUIViews.Animation
@@ -1067,9 +1044,7 @@ default: pending-review
 # Symbols which are known to be compiled out on some dump platforms. Entries
 # remain subject to ordinary key validation on every platform where they are
 # present. Keep this list exact; never use it for renamed or retired symbols.
-platform_exceptions:
-  # Android-only public bootstrap; the C host entry point calls it before actor work.
-  - SwiftTUIAndroidHost.AndroidMainExecutorPump
+platform_exceptions: []
 
 # Optional human-readable notes appended in the generated baseline next to a
 # live qualified name. Keep these short — PUBLIC-API.md owns longer rationale.

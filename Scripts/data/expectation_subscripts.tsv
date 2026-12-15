@@ -3,9 +3,7 @@
 # list. It is exact and can only shrink: replace the `#expect` with
 # `try #require`, then delete the row. Do not add a row.
 # Columns, separated by tabs: path, function, expression.
-Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidDamageCheckerboardConformanceTests.swift	init	rowValue
-Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidDamageCheckerboardConformanceTests.swift	init	range
-Platforms/Android/Tests/SwiftTUIAndroidHostTests/HostWireConformanceTests.swift	styleBudgetExhaustionRecordsSameEpochFullFrame	emitted
+Platforms/WebHost/Tests/SwiftTUIWebHostTests/HostWireConformanceTests.swift	styleBudgetExhaustionRecordsSameEpochFullFrame	emitted
 Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireInputBudgetTests.swift	cancellationPreservesItsPositionAndGeometryStamp	result.events
 Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWireInputBudgetTests.swift	geometryRecordsPreserveOrderRevisionAndValidatedMetrics	records
 Platforms/WASI/Tests/WASIHostWireBridgeTests/HostWirePackageTests.swift	init	tree

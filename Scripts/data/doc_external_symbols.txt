@@ -19,8 +19,6 @@ nonisolated(unsafe)|*|the Swift language
 .upToNextMajor|README.md|SwiftPM
 
 # Other projects
-ByteArray|docs/HOST-WIRE-CONTRACT.md|Kotlin standard library
-LruCache|docs/HOST-WIRE-CONTRACT.md|Android SDK
 compnerd/gha-setup-swift|docs/HOSTS-AND-PLATFORMS.md|a GitHub action
 libghostty|README.md|Ghostty
 UnixSignals|docs/ARCHITECTURE.md|the upstream module that Vendor/UnixSignals comes from
@@ -29,9 +27,6 @@ UnixSignals|docs/ARCHITECTURE.md|the upstream module that Vendor/UnixSignals com
 SwiftTUI/swift-tui*|*|the name of a repository on GitHub
 AccessibilityTree.ts|docs/ARCHITECTURE.md|swift-tui-web
 swift-tui-web/packages/web/src/HostWireTransport.ts|docs/HOST-WIRE-CONTRACT.md|swift-tui-web
-swift-tui-android/swift-tui-host/src/main/kotlin/sh/swifttui/android/host/|docs/HOST-WIRE-CONTRACT.md|swift-tui-android
-SwiftTUIInput.verticalScroll|docs/HOST-WIRE-CONTRACT.md|swift-tui-android
-maxNotches|docs/HOST-WIRE-CONTRACT.md|swift-tui-android
 SwiftUIHost|*|swift-tui-swiftui
 NativeScrollWheelAccumulator|docs/HOST-WIRE-CONTRACT.md|swift-tui-swiftui
 .unifiedLog|docs/DIAGNOSTICS.md|swift-tui-swiftui
@@ -41,7 +36,6 @@ LineChart|docs/ARCHITECTURE.md|swift-tui-charts
 Sparkline|docs/ARCHITECTURE.md|swift-tui-charts
 SwiftTUITerminalView|*|swift-tui-terminal-view
 TerminalView|*|swift-tui-terminal-view
-AndroidGallery|docs/HOSTS-AND-PLATFORMS.md|swift-tui-examples
 docs/plans/*|*|the coordination repo
 docs/reports/*|*|the coordination repo
 docs/swift-tui/|*|the coordination repo

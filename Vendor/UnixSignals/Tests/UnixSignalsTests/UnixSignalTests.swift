@@ -28,8 +28,6 @@
       import Glibc
     #elseif canImport(Musl)
       import Musl
-    #elseif canImport(Android)
-      import Android
     #endif
 
     // These tests trap and raise process-global UNIX signals, so they must run

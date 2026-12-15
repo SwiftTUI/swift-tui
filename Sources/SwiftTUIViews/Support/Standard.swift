@@ -4,8 +4,6 @@ import Synchronization
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(Musl)
   import Musl
 #elseif canImport(WASILibc)
@@ -45,8 +43,6 @@ private func systemWrite(
     unsafe Darwin.write(fd, buffer, count)
   #elseif canImport(Glibc)
     unsafe Glibc.write(fd, buffer, count)
-  #elseif canImport(Android)
-    unsafe Android.write(fd, buffer, count)
   #elseif canImport(Musl)
     unsafe Musl.write(fd, buffer, count)
   #elseif canImport(WASILibc)
@@ -74,8 +70,6 @@ private func systemWrite(
       unsafe Darwin.open(path, flags, mode)
     #elseif canImport(Glibc)
       unsafe Glibc.open(path, flags, mode)
-    #elseif canImport(Android)
-      unsafe Android.open(path, flags, mode)
     #elseif canImport(Musl)
       unsafe Musl.open(path, flags, mode)
     #elseif canImport(ucrt)
@@ -96,8 +90,6 @@ private func systemWrite(
       Darwin.close(fd)
     #elseif canImport(Glibc)
       Glibc.close(fd)
-    #elseif canImport(Android)
-      Android.close(fd)
     #elseif canImport(Musl)
       Musl.close(fd)
     #elseif canImport(ucrt)

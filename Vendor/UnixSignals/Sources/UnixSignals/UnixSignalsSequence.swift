@@ -27,8 +27,6 @@ import Synchronization
   import Glibc
 #elseif canImport(Musl)
   import Musl
-#elseif canImport(Android)
-  import Android
 #endif
 
 /// An unterminated `AsyncSequence` of ``UnixSignal``s.

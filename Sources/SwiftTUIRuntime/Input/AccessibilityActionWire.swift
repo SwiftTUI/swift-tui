@@ -1,4 +1,4 @@
-/// Shared typed-action command parser for browser and Android ingress.
+/// Parses typed actions for the WASI and WebSocket transports.
 /// Framing belongs to the host; malformed commands never become terminal keys.
 package enum AccessibilityActionWire {
   package static func parseCommand(
@@ -62,7 +62,7 @@ package enum AccessibilityActionWire {
     return .init(target: target, action: action, requestID: requestID)
   }
 
-  package static func percentDecodedString(
+  private static func percentDecodedString(
     _ text: String
   ) -> String? {
     var bytes: [UInt8] = []

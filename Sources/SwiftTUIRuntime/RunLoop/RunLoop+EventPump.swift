@@ -22,14 +22,8 @@ extension RunLoop {
     var wakeNow: @Sendable () -> Void = {}
   }
 
-  package func makeEventPump(
-    directWake: (@Sendable () -> Void)? = nil
-  ) -> EventPump {
+  package func makeEventPump() -> EventPump {
     let wakeNotifyingScheduler = scheduler as? any WakeNotifyingFrameScheduling
-    #if os(Android)
-      let directInputReader = terminalInputReader as? InjectedTerminalInputReader
-      let directSignalReader = signalReader as? InProcessSignalReader
-    #endif
 
     let completion = EventPumpCompletion(remainingStreams: 2)
     let buffer = EventPumpBuffer()
@@ -86,97 +80,35 @@ extension RunLoop {
           )
         )
       } else {
-        #if os(Android)
-          if let directInputReader {
-            directInputReader.installDirectHandler { event in
-              renderSuspensionDiagnostics.recordInputEventQueuedIfSuspended()
-              if buffer.enqueue(.input(event)) {
-                directWake?()
-                continuation.yield()
-              }
-              ingressDiagnostics.recordPumpEnqueue(depth: buffer.pendingBatchCount())
-            } onFinish: {
-              // The host's stop finishes the reader. That ends input exactly
-              // as the stream path's EOF does; without it the loop never wakes.
-              if buffer.enqueue(.inputEnded) {
-                continuation.yield()
-              }
-              completion.streamFinished(continuation)
-            }
-          } else {
-            let inputEvents = terminalInputReader.inputEvents()
-            inputTask = Task.detached {
-              for await event in inputEvents {
-                renderSuspensionDiagnostics.recordInputEventQueuedIfSuspended()
-                if buffer.enqueue(.input(event)) {
-                  continuation.yield()
-                }
-                ingressDiagnostics.recordPumpEnqueue(depth: buffer.pendingBatchCount())
-              }
-              if buffer.enqueue(.inputEnded) {
-                continuation.yield()
-              }
-              completion.streamFinished(continuation)
-            }
-          }
-        #else
-          let inputEvents = terminalInputReader.inputEvents()
-          inputTask = Task.detached {
-            for await event in inputEvents {
-              renderSuspensionDiagnostics.recordInputEventQueuedIfSuspended()
-              if buffer.enqueue(.input(event)) {
-                continuation.yield()
-              }
-              ingressDiagnostics.recordPumpEnqueue(depth: buffer.pendingBatchCount())
-            }
-            if buffer.enqueue(.inputEnded) {
+        let inputEvents = terminalInputReader.inputEvents()
+        inputTask = Task.detached {
+          for await event in inputEvents {
+            renderSuspensionDiagnostics.recordInputEventQueuedIfSuspended()
+            if buffer.enqueue(.input(event)) {
               continuation.yield()
             }
-            completion.streamFinished(continuation)
+            ingressDiagnostics.recordPumpEnqueue(depth: buffer.pendingBatchCount())
           }
-        #endif
-      }
-
-      #if os(Android)
-        if let directSignalReader {
-          directSignalReader.installRuntimeSignalHandler { signalName in
-            if buffer.enqueue(.signal(signalName)) {
-              directWake?()
-              continuation.yield()
-            }
-          } onFinish: {
-            completion.streamFinished(continuation)
-          }
-        } else {
-          let signalEvents =
-            signalReader?.runtimeSignals()
-            ?? AsyncStream { continuation in
-              continuation.finish()
-            }
-          signalTask = Task.detached {
-            for await signalName in signalEvents {
-              if buffer.enqueue(.signal(signalName)) {
-                continuation.yield()
-              }
-            }
-            completion.streamFinished(continuation)
-          }
-        }
-      #else
-        let signalEvents =
-          signalReader?.runtimeSignals()
-          ?? AsyncStream { continuation in
-            continuation.finish()
-          }
-        signalTask = Task.detached {
-          for await signalName in signalEvents {
-            if buffer.enqueue(.signal(signalName)) {
-              continuation.yield()
-            }
+          if buffer.enqueue(.inputEnded) {
+            continuation.yield()
           }
           completion.streamFinished(continuation)
         }
-      #endif
+      }
+
+      let signalEvents =
+        signalReader?.runtimeSignals()
+        ?? AsyncStream { continuation in
+          continuation.finish()
+        }
+      signalTask = Task.detached {
+        for await signalName in signalEvents {
+          if buffer.enqueue(.signal(signalName)) {
+            continuation.yield()
+          }
+        }
+        completion.streamFinished(continuation)
+      }
 
       wakeNotifyingScheduler?.setWakeHandler {
         continuation.yield()
@@ -199,10 +131,6 @@ extension RunLoop {
         inputTask?.cancel()
         signalTask?.cancel()
         pullingReader?.uninstallPullDelivery()
-        #if os(Android)
-          directInputReader?.clearDirectHandler()
-          directSignalReader?.clearDirectHandler()
-        #endif
         deadlineState.cancel()
         wakeNotifyingScheduler?.setWakeHandler(nil)
       },
@@ -274,91 +202,4 @@ extension RunLoop {
       coalescedEventBatches: coalescedEventBatches
     )
   }
-
-  /// Drains and renders whatever the pump holds, synchronously.
-  ///
-  /// This is the run loop's only re-entry point from outside its own task (the
-  /// Android host's `directWake`), so it re-establishes the ambient
-  /// registration scope itself rather than inheriting one — see
-  /// ``RunLoop/withRuntimeRegistrationScope(_:)`` for what silently breaks
-  /// without it.
-  package func processPendingEventsSynchronously(
-    from eventPump: EventPump,
-    acquiredFrames: inout Int
-  ) throws -> RunLoopExitReason? {
-    var frames = acquiredFrames
-    defer { acquiredFrames = frames }
-    return try withRuntimeRegistrationScope {
-      try processPendingEventsSynchronouslyInScope(
-        from: eventPump,
-        acquiredFrames: &frames
-      )
-    }
-  }
-
-  private func processPendingEventsSynchronouslyInScope(
-    from eventPump: EventPump,
-    acquiredFrames: inout Int
-  ) throws -> RunLoopExitReason? {
-    if let exitReason = consumeProgrammaticTerminationRequest() {
-      lifecycleCoordinator.cancelTasksForShutdown()
-      try renderPendingFramesSync(
-        acquiredFrames: &acquiredFrames, eventPump: eventPump,
-        drainPolicy: FrameDrainPolicy(exitReason: exitReason))
-      return consumeProgrammaticTerminationRequest() ?? exitReason
-    }
-
-    _ = eventPump.pullInput()
-    let pendingEvents = eventPump.drainEvents()
-    guard !pendingEvents.isEmpty else {
-      try renderPendingFramesSync(acquiredFrames: &acquiredFrames, eventPump: eventPump)
-      return consumeProgrammaticTerminationRequest()
-    }
-
-    let renderEventDrain = drainPendingRenderEvents(
-      from: eventPump,
-      initialEvents: pendingEvents
-    )
-    progressProbe?.record(
-      .eventDrain,
-      frameNumber: acquiredFrames + 1,
-      eventCount: renderEventDrain.events.count,
-      coalescedEventBatches: renderEventDrain.coalescedEventBatches
-    )
-    pendingCoalescedEventBatches += renderEventDrain.coalescedEventBatches
-
-    var handledNonExitEvent = false
-    for event in renderEventDrain.events {
-      let owedPresent = handledNonExitEvent || hasUnpresentedInput
-      let hadReadyFrameBeforeEvent = scheduler.hasPendingFrame(at: .now())
-      if let exitReason = handle(event) {
-        let effectiveExit: RunLoopExitReason
-        switch resolveExit(for: exitReason) {
-        case .cancelled:
-          handledNonExitEvent = true
-          continue
-        case .proceed(let reason):
-          effectiveExit = reason
-        }
-        if shouldFlushOnExit(
-          effectiveExit, owedPresent: owedPresent,
-          hadReadyFrame: hadReadyFrameBeforeEvent)
-        {
-          try renderPendingFramesSync(
-            acquiredFrames: &acquiredFrames,
-            eventPump: eventPump,
-            drainPolicy: FrameDrainPolicy(exitReason: effectiveExit))
-        }
-        // Flush callbacks can request termination after the original exit
-        // disposition. Dispatch that request too; its veto leaves the already
-        // accepted event exit in force.
-        return consumeProgrammaticTerminationRequest() ?? effectiveExit
-      }
-      handledNonExitEvent = true
-    }
-
-    try renderPendingFramesSync(acquiredFrames: &acquiredFrames, eventPump: eventPump)
-    return consumeProgrammaticTerminationRequest()
-  }
-
 }

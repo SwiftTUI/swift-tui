@@ -2,45 +2,13 @@
   "format": 1,
   "scope": "SwiftPM test source files containing @Test; source policy, integration and shared-fixture ownership are explicit. The policy lane refuses a file without an entry.",
   "files": {
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AdversarialSetAAndroidABIBoundaryTests.swift": {
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/HostWireConformanceStreamRecorder.swift": {
       "category": "target-contract",
-      "reason": "C ABI of the Android host: handle lifetimes, surface sizes and rejected resizes."
+      "reason": "Shared wire corpus, Swift reference decoder and WebSocket channel adapter."
     },
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AdversarialSetBAndroidHostTests.swift": {
+    "Platforms/WebHost/Tests/SwiftTUIWebHostTests/HostWireConformanceTests.swift": {
       "category": "target-contract",
-      "reason": "Android host clipboard, accessibility ingress and stop, through its C ABI."
-    },
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidAccessibilityActionTests.swift": {
-      "category": "target-contract",
-      "reason": "Android accessibility ABI: routed actions and returned rejections."
-    },
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidDamageCheckerboardConformanceTests.swift": {
-      "category": "target-contract",
-      "reason": "Tests the named SwiftPM target and its declared dependencies."
-    },
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidHostABIInfoTests.swift": {
-      "category": "target-contract",
-      "reason": "Android ABI information query and its short copies."
-    },
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidHostLinkOpeningTests.swift": {
-      "category": "target-contract",
-      "reason": "Links that a tap or a key opens on the Android host."
-    },
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidHostSceneHostTests.swift": {
-      "category": "target-contract",
-      "reason": "Tests the named SwiftPM target and its declared dependencies."
-    },
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/AndroidTextInputTests.swift": {
-      "category": "target-contract",
-      "reason": "Android text-input ABI: composition, selection, commit and malformed records."
-    },
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/HostWireConformanceStreamRecorder.swift": {
-      "category": "target-contract",
-      "reason": "Tests the named SwiftPM target and its declared dependencies."
-    },
-    "Platforms/Android/Tests/SwiftTUIAndroidHostTests/HostWireConformanceTests.swift": {
-      "category": "target-contract",
-      "reason": "Tests the named SwiftPM target and its declared dependencies."
+      "reason": "Shared wire corpus, Swift reference decoder and WebSocket channel adapter."
     },
     "Platforms/Arguments/Tests/SwiftTUIArgumentsTests/ApproachableConcurrencyConformanceTests.swift": {
       "category": "target-contract",
@@ -2974,7 +2942,7 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
-    "Tests/SwiftTUIRuntimeTests/SynchronousReentryRegistrationScopeTests.swift": {
+    "Tests/SwiftTUIRuntimeTests/ManualFrameRegistrationScopeTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -3734,10 +3702,6 @@
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },
-    "Tests/SwiftTUIViewsTests/TextInputCompositionTests.swift": {
-      "category": "view-authoring",
-      "reason": "UTF-16 offsets and composition rules of the text editing reducer."
-    },
     "Tests/SwiftTUIViewsTests/TextInputLayoutMapTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
@@ -3795,10 +3759,6 @@
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
     "Tests/SwiftTUIRuntimeTests/AdversarialSetFJobCancellationTests.swift": {
-      "category": "runtime-integration",
-      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
-    },
-    "Tests/SwiftTUIRuntimeTests/AdversarialSetFSignalCompletionTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
@@ -4418,10 +4378,6 @@
       "category": "runtime-integration",
       "reason": "Campaign two F3 pass 2: raw-mode entry failure through RunLoop and POSIXTerminalHost, and real-PTY termios round trips in exit-test children (STUI-1182 neighbors)."
     },
-    "Tests/SwiftTUIRuntimeTests/AdversarialSetEReaderLifetimeTests.swift": {
-      "category": "target-contract",
-      "reason": "Injected input and signal readers of the runtime target, driven directly."
-    },
     "Tests/SwiftTUIRuntimeTests/AdversarialSetERetiredStateTests.swift": {
       "category": "runtime-integration",
       "reason": "Campaign two F3 pass 2: writes from retired State owners across tasks, disappear handlers, sheets, modifiers and nested dynamic properties (STUI-1173/1241 neighbors)."
@@ -4713,10 +4669,6 @@
     "Tests/SwiftTUIRuntimeTests/TextFieldViewportTests.swift": {
       "category": "runtime-integration",
       "reason": "Horizontal viewport of a text field through the run loop."
-    },
-    "Tests/SwiftTUIRuntimeTests/TextInputCompositionRuntimeTests.swift": {
-      "category": "runtime-integration",
-      "reason": "Composition edits of a host input method through the run loop."
     },
     "Tests/SwiftTUIRuntimeTests/TextInputContrastTests.swift": {
       "category": "runtime-integration",

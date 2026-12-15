@@ -7,8 +7,6 @@ import SwiftTUIRuntime
   import Glibc
 #elseif canImport(Musl)
   import Musl
-#elseif canImport(Android)
-  import Android
 #elseif canImport(ucrt)
   import CRT
 #endif
@@ -19,7 +17,10 @@ struct DevCommand {
   static func main() async {
     do {
       let options = try DevOptions(Array(CommandLine.arguments.dropFirst()))
-      if options.help { print(DevOptions.usage); return }
+      if options.help {
+        print(DevOptions.usage)
+        return
+      }
       #if os(macOS) || os(Linux)
         let driver = try ReloadDriver(options: options)
         let status = try await driver.run()

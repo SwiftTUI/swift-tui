@@ -1,6 +1,3 @@
-// Excluded from Windows builds (Windows plan, Stage 6 item 3): the cross-host
-// wire-conformance suite drives the Android and WebHost adapters, whose
-// modules build empty on Windows (whole-file-guarded).
 #if !os(Windows)
 
   import Foundation
@@ -30,8 +27,8 @@
     case null
 
     /// Keys whose wire values are genuinely fractional. Every other number on the
-    /// host wire must stay host-`Int`-representable so Kotlin and TypeScript hosts
-    /// can decode it without widening. `opacity` is a `Double` on both hosts.
+    /// host wire must stay host-`Int`-representable. Image opacity can carry a
+    /// fractional value in both the Swift and TypeScript decoders.
     static let fractionalKeys: Set<String> = ["opacity"]
 
     static func parse(

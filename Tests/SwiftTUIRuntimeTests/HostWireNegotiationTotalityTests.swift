@@ -7,14 +7,7 @@ import Testing
 // `HandlerDescriptorIntakeTotalityTests`, `ViewGraphCheckpointTotalityTests`).
 //
 // `HostWireCapabilities.negotiatedEncodingState()` exists so that a transport
-// cannot decide for itself what record shapes a host accepts. Before it, the
-// gating predicate was written out at each transport — and the third one
-// skipped it, taking its delta switch from a separately resolved source. That
-// transport then emitted delta records to a host whose declaration had not
-// asked for them, with every test in every repo green: no behavioural test in
-// transports A and B can observe transport C bypassing the door.
-//
-// The failure mode is structural, so the guard is too:
+// cannot decide for itself what record shapes a host accepts.
 //
 // 1. No production file outside `HostWireCapabilities.swift` may construct a
 //    `HostWireEncodingState` directly. Constructing one is what re-anchors the
@@ -70,13 +63,12 @@ struct HostWireNegotiationTotalityTests {
   @Test("the scrape actually reaches the transports it is meant to guard")
   func scrapeReachesEveryTransport() throws {
     // The guard's own teeth: a scrape that silently matched nothing would
-    // pass both tests above forever. Pin that the three transport files are
+    // pass both tests above forever. Pin that both transport files are
     // in the scraped set.
     let scraped = Set(try productionSourceFiles().map(\.relativePath))
     let transports = [
       "Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift",
       "Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketHostWireTransport.swift",
-      "Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidHostSceneHost.swift",
     ]
     for transport in transports {
       #expect(

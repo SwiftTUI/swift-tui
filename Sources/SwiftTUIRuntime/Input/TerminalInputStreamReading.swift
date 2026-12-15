@@ -2,8 +2,6 @@
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(WASILibc)
   import WASILibc
 #elseif canImport(ucrt)
@@ -25,14 +23,6 @@
     _ count: Int
   ) -> Int {
     unsafe Glibc.read(fileDescriptor, buffer, count)
-  }
-#elseif canImport(Android)
-  private func platformRead(
-    _ fileDescriptor: Int32,
-    _ buffer: UnsafeMutableRawPointer?,
-    _ count: Int
-  ) -> Int {
-    unsafe Android.read(fileDescriptor, buffer, count)
   }
 #elseif canImport(ucrt)
   private func platformRead(

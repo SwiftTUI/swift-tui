@@ -15,7 +15,7 @@
 // runner on native platforms and the portable CLI on other compilation targets.
 // Keep this platform allowlist in step with the manifest rather than testing
 // canImport.
-#if os(macOS) || os(iOS) || os(Linux) || os(Android) || os(Windows)
+#if os(macOS) || os(iOS) || os(Linux) || os(Windows)
   @_exported import SwiftTUIWebHostCLI
 #else
   @_exported import SwiftTUITerminalCLI

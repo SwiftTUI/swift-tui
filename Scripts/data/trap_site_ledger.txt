@@ -2,8 +2,6 @@
 # reads this file and says what each class means. There is no class for an argument
 # of an application: repair it and report a RuntimeIssue. `--print` writes these rows
 # for the current sources, with `?` as the class of a new one.
-host-setup	Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidMainExecutorPump.swift	fatalError	"HostMainExecutor.run() must not be called; the Android host drives the " + "main executor via drainReadyJobs()."
-host-setup	Platforms/Android/Sources/SwiftTUIAndroidHost/AndroidMainExecutorPump.swift	fatalError	"SwiftTUI Android main-actor work ran off the host main thread"
 invariant	Platforms/Embedding/Sources/SwiftTUIPTYPrimitives/OpenPTY.swift	preconditionFailure	"the final allocation attempt always returns or throws"
 host-setup	Platforms/Embedding/Sources/SwiftTUIPTYPrimitives/PTYPair.swift	fatalError	"PTYPair.read() supports one consumer"
 invariant	Platforms/WebHost/Sources/SwiftTUIWebHost/WebHostIngressQueue.swift	precondition	state.waiter == nil, "WebHost ingress has one consumer"

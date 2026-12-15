@@ -426,7 +426,6 @@ struct TextInputReducerTests {
     let value = TextInputValue(
       text: "abcdef",
       selection: TextSelection(anchor: TextOffset(5), head: TextOffset(6)),
-      composingRange: TextRange(TextOffset(1)..<TextOffset(3)),
       preferredVisualColumn: 5
     )
 
@@ -434,7 +433,6 @@ struct TextInputReducerTests {
 
     #expect(synchronized.text == "ab")
     #expect(synchronized.selection == .caret(at: TextOffset(2)))
-    #expect(synchronized.composingRange == nil)
     #expect(synchronized.preferredVisualColumn == nil)
   }
 

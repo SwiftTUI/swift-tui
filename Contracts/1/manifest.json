@@ -4,39 +4,31 @@
   "profile": "swifttui.host-wire/2",
   "minimumReader": "v4",
   "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "contentSHA256": "573d47d910adb51477071e58549e8b5ec3520d5a081452ed7427a7d92fbb8ac1",
+  "contentSHA256": "22b5b3498663e8935c0de44a61faeaa1d6b4ea7ddf7a3537197a73e729c22a8d",
   "files": {
     "README.md": {
-      "sha256": "527e937544249b70924b52d9f28a35e7de09ef7dd7639b9d94ed2efa09af687b",
-      "bytes": 5171
-    },
-    "bindings/HostContract.kt": {
-      "sha256": "4da724c8aebf46bf2ebafd861ab9650bf48a996c047fbed104abbdeacfbd440a",
-      "bytes": 1642
+      "sha256": "a16552dc692caec6058ad04aaf53bb92f8b006ed451584682bd0ed0659b85d47",
+      "bytes": 4968
     },
     "bindings/HostContract.swift": {
-      "sha256": "0f3a4b9e5d0150d2941b509866ee5b9542f932f56c627193a0e57daa1afcfbdf",
-      "bytes": 5794
+      "sha256": "7e1b929bc86678a0b4eab9bb96c060088144d24503654d3c9bf0abab1e3a5c37",
+      "bytes": 5596
     },
     "bindings/HostContract.ts": {
-      "sha256": "715f7f8a1b55379e00e4af35e4c6398458825cf106f3d1bbf8b41d8bd09d7e86",
-      "bytes": 5754
+      "sha256": "71b7c8f0fae644c0a0a6f2297254b83c710ab005f6bf5e55739c5ab191753fe3",
+      "bytes": 5575
     },
     "conformance/requirements-schema.txt": {
       "sha256": "756cc9e506ae4ee1a6f6c0507088b5cfc0dc8ba350fb2d2d46f1ffa72033adb6",
       "bytes": 19
     },
     "conformance/run.py": {
-      "sha256": "40f2ce2d000ee886b20a51855702d254451a3dd8a4e40939fa81160c21da5e4a",
-      "bytes": 3637
+      "sha256": "084f684cef36a186e3ab4ad4078144eb2be8555560ad7ec661baa8b9a12eb27a",
+      "bytes": 3619
     },
     "conformance/validate_schemas.py": {
       "sha256": "0219745f37eb99fbc647c6ff9c14ec2a104297f8a4e30996cd27776d11206580",
       "bytes": 1154
-    },
-    "examples/android_abi_probe.c": {
-      "sha256": "779eb19777366f77f104207a5a8f10bd2b2de1e191f049a6ab339120c8d03707",
-      "bytes": 1058
     },
     "examples/python_host.py": {
       "sha256": "deb0460d2d60001ebb496180561b6f8a1a851ff5943607b309c76ea69cf89c14",
@@ -55,8 +47,8 @@
       "bytes": 18415
     },
     "generate.py": {
-      "sha256": "ebc5f9fc203bd20c0fe695110f11807fade68a5f7187f4232bae44dd001fffcc",
-      "bytes": 5869
+      "sha256": "ac84fdc5636ff7b74e08ae826d9a0984c2eb918000510c5f5d3c8d262ffaaf31",
+      "bytes": 5293
     },
     "grammar/attach.abnf": {
       "sha256": "445c6305ffda3d37c123d4a9e82091d6fc7988cf7fbddd0d1526a6ba18c55c27",
@@ -66,33 +58,25 @@
       "sha256": "76eb2621c4e84ccdeb237be0d0e0a028941a74d4c7aee09c6c4be1dbe9540a59",
       "bytes": 2661
     },
-    "include/swift_tui_android.h": {
-      "sha256": "f405c20e6cd3a0a57f5b95af02310dee762721ee1839b032798ab6ae05c9c87b",
-      "bytes": 4961
-    },
-    "profiles/android-abi.md": {
-      "sha256": "20246b39dbb0ef1f48e672c3b82761ad26ca1c282a7dc0930ae6779c961cda02",
-      "bytes": 9839
-    },
     "profiles/companion.md": {
       "sha256": "14759e734992ab2267d33ff4fc4ed4ef7f8aa4bbbe96cee57d4b751f1e649151",
       "bytes": 3422
     },
     "profiles/swift-source.md": {
-      "sha256": "802201a2a828b8e6881b75d1490ee997772509698110bb93aa9c3110db732fd2",
-      "bytes": 7818
+      "sha256": "005a87cc91513fb5bd97ac1b57c51b2b5c075415edd5b99138ecf74c093570ba",
+      "bytes": 7654
     },
     "profiles/terminal-cli.md": {
       "sha256": "0545089f914cb80026b8b1f4c407bc96f40820f2eb1e7bd93d61bc97ddd6f2bf",
       "bytes": 3829
     },
     "profiles/wasi-command.md": {
-      "sha256": "0688107d1d58f06f2ecf9ecb5c24a93a47f600af1fc6ddc0195726970add4e60",
-      "bytes": 3327
+      "sha256": "367807a2403bc765bf265842b7331b340da3cde9facd3b7623f6a9f1ce67a6b6",
+      "bytes": 3278
     },
     "profiles/wire.md": {
-      "sha256": "07598dd2180461d5d42b139a340a4decdbcaa78ff14a8e9c4ac4dc161509c4ee",
-      "bytes": 7890
+      "sha256": "5afd8bc896668ce3fd8bc4c770d81b64c6b52ed6077f5a9e9a766def48a9c128",
+      "bytes": 7329
     },
     "schemas/capabilities.schema.json": {
       "sha256": "f64d70f60be266e0d7e20a4be204c2f9668c4af88d2864a9436ef3086a523b8c",
@@ -107,8 +91,8 @@
       "bytes": 4044
     },
     "schemas/host.schema.json": {
-      "sha256": "f8a7ce3d9bd202a5bcb4f1805eea0724412fe336044f6a3cc4875193d32222d1",
-      "bytes": 31153
+      "sha256": "392d266fa9d36dff5f9410eaf99d985f08986b1221bf3ed2f47b6c1d620230f2",
+      "bytes": 30346
     },
     "schemas/records.schema.json": {
       "sha256": "0dfaa528499a02a820c3769533d8aced3f1cd888cc10cc1ee14d42a494dd2cf9",
@@ -119,8 +103,8 @@
       "bytes": 180
     },
     "swift/inventory.jsonl": {
-      "sha256": "c618621ff6edb932edee7d821792bceab2a84535bc6d6c3aabac989f9cdb9696",
-      "bytes": 3451850
+      "sha256": "3a92e000cf7579c691a19e6fe0f220caff8b2a5c7fee1618f5bd073a338eb12c",
+      "bytes": 3425162
     }
   },
   "runner": "conformance/run.py",

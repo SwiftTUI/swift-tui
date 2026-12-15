@@ -5,8 +5,6 @@ import Synchronization
   import SwiftTUIPlatformIO
 #elseif canImport(Glibc)
   import Glibc
-#elseif canImport(Android)
-  import Android
 #elseif canImport(Musl)
   import Musl
 #elseif canImport(WASILibc)
@@ -271,7 +269,7 @@ package enum DebugLogRouter {
     // Direct callers such as the closing line can have no standard error.
     guard descriptor >= 0 else { return false }
     return diagnosticWriteLock.withLock { _ in
-      #if canImport(Darwin) || canImport(Glibc) || canImport(Android) || canImport(Musl)
+      #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
         var info = stat()
         guard unsafe fstat(descriptor, &info) == 0 else { return false }
         if isWholeOrNothing, (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFIFO) {

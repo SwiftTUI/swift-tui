@@ -1,6 +1,5 @@
 import Foundation
 @_spi(Testing) import SwiftTUITestSupport
-import Synchronization
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
@@ -599,45 +598,6 @@ struct Wave2HuntFAStateEventTests {
     }
     defer { h.shutdown() }
     #expect(log.pairs == [[1, 1]])
-  }
-
-  // w2fa023: a handler that reinstalls itself mid-flush sees each buffered signal once.
-  @Test func w2fa023ReinstallDuringFlushDeliversEachSignalOnce() {
-    let reader = InProcessSignalReader()
-    let trace = Mutex<[String]>([])
-    defer { reader.finish() }
-    for value in ["A", "B", "C"] { reader.send(value) }
-    @Sendable func install(_ tag: Int) {
-      reader.installDirectHandler { value in
-        trace.withLock { $0.append("\(tag):\(value)") }
-        if value == "A" { install(tag + 1) }
-      } onFinish: {
-        trace.withLock { $0.append("\(tag):end") }
-      }
-    }
-    install(1)
-    reader.finish()
-    #expect(trace.withLock { $0 } == ["1:A", "2:B", "2:C", "2:end"])
-  }
-
-  // w2fa024: a clear mid-flush leaves the remainder for the stream consumer.
-  @Test func w2fa024ClearDuringFlushKeepsRemainderForStream() async {
-    let reader = InProcessSignalReader()
-    let trace = Mutex<[String]>([])
-    for value in ["A", "B", "C"] { reader.send(value) }
-    reader.installDirectHandler { [weak reader] value in
-      trace.withLock { $0.append(value) }
-      if value == "A" { reader?.clearDirectHandler() }
-    } onFinish: {
-      trace.withLock { $0.append("end") }
-    }
-    reader.send("D")
-    let stream = reader.events()
-    reader.finish()
-    var streamed: [String] = []
-    for await value in stream { streamed.append(value) }
-    #expect(trace.withLock { $0 } == ["A"])
-    #expect(streamed == ["B", "C", "D"])
   }
 }
 

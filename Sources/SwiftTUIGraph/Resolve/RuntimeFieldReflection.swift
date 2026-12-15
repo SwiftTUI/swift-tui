@@ -5,7 +5,7 @@
 /// Swift module is built from its public swiftinterface (the Xcode SDK case),
 /// so this file binds the runtime entry points that back both `_forEachField`
 /// and `Mirror` directly. They are exported by the Swift runtime on every
-/// platform this framework targets (macOS/Linux/WASI/Android); the fixture
+/// platform this framework targets (macOS/iOS/Linux/WASI/Windows); the fixture
 /// tests in `MemoComparisonPlanTests` pin their behavior per toolchain bump.
 /// Reflection metadata must stay enabled (it is the default everywhere).
 ///

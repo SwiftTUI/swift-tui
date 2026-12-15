@@ -47,10 +47,6 @@ package final class DeadlineWakeState: Sendable {
 
 /// Finishes the event pump's wake stream once every input source feeding it
 /// has ended.
-///
-/// Not nested in the generic ``RunLoop``: the Android direct path reports
-/// its readers' end from `@Sendable` finish handlers, which must not capture
-/// the run loop's non-`Sendable` generic metatypes.
 package final class EventPumpCompletion: Sendable {
   private let remainingStreams: Mutex<Int>
 

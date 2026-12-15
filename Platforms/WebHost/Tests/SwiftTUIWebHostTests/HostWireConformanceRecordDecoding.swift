@@ -1,6 +1,3 @@
-// Excluded from Windows builds (Windows plan, Stage 6 item 3): the cross-host
-// wire-conformance suite drives the Android and WebHost adapters, whose
-// modules build empty on Windows (whole-file-guarded).
 #if !os(Windows)
 
   import Foundation
@@ -55,41 +52,6 @@
           "cells": try structuredCells(cells, context: "\(context).rows[\(row)]"),
         ]
       }
-    }
-
-    static func androidDelivery(
-      label: String,
-      reported: Int,
-      capacity: Int,
-      returned: Int,
-      raw: String?
-    ) throws -> [String: Any] {
-      guard let raw, returned > 0, capacity >= returned else {
-        return [
-          "label": label,
-          "reported": reported,
-          "capacity": capacity,
-          "returned": returned,
-          "copied": false,
-          "record": NSNull(),
-        ]
-      }
-      let object = try surfaceObject(in: raw, context: "android delivery \(label)")
-      let kind = object["encoding"] as? String == "delta" ? "delta" : "full"
-      return [
-        "label": label,
-        "reported": reported,
-        "capacity": capacity,
-        "returned": returned,
-        "copied": true,
-        "record": [
-          "kind": kind,
-          "epoch": object["epoch"] ?? NSNull(),
-          "gen": object["gen"] ?? NSNull(),
-          "baselineGen": object["baselineGen"] ?? NSNull(),
-          "rows": try structuredRows(in: raw, context: "android delivery \(label)"),
-        ],
-      ]
     }
 
     static func channelRecord(

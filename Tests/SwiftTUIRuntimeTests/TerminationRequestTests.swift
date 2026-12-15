@@ -47,9 +47,9 @@ struct TerminationRequestTests {
   }
 
   @Test(
-    "termination raised by exit-flush callbacks is dispatched in both pumps",
+    "termination raised by exit-flush callbacks is dispatched in manual and live sessions",
     arguments: [false, true], [false, true])
-  func terminationDuringExitFlush(synchronous: Bool, cancelProgrammatic: Bool) async throws {
+  func terminationDuringExitFlush(manual: Bool, cancelProgrammatic: Bool) async throws {
     let recorder = TerminationRecorder()
     let root = testIdentity("LateExitFlush")
     let exitKey = KeyPress(.character("c"), modifiers: .ctrl)
@@ -76,7 +76,7 @@ struct TerminationRequestTests {
           }
       })
     let exit: RunLoopExitReason?
-    if synchronous {
+    if manual {
       loop.isSessionActive = true
       state.invalidator = scheduler
       defer {
@@ -89,7 +89,7 @@ struct TerminationRequestTests {
       let buffer = EventPumpBuffer()
       _ = buffer.enqueue(.input(.key(.return)))
       _ = buffer.enqueue(.input(.key(exitKey)))
-      exit = try loop.processPendingEventsSynchronously(
+      exit = try await loop.serviceTestWake(
         from: .init(
           stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
           hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {},
@@ -137,7 +137,7 @@ struct TerminationRequestTests {
   }
 
   @Test("signal exit acquires at most one pending frame", arguments: [false, true])
-  func synchronousSignalFlushIsBounded(synchronous: Bool) async throws {
+  func signalFlushIsBounded(manual: Bool) async throws {
     let root = testIdentity("SyncSignalFlush")
     let scheduler = FrameScheduler()
     let surface = TerminationTestTerminalHost()
@@ -145,7 +145,7 @@ struct TerminationRequestTests {
     let runLoop = RunLoop(
       rootIdentity: root, host: surface,
       terminalInputReader: TerminationTestInputReader(events: [], finishAfterEvents: false),
-      signalReader: TerminationTestSignalReader(signals: synchronous ? [] : ["SIGTERM"]),
+      signalReader: TerminationTestSignalReader(signals: manual ? [] : ["SIGTERM"]),
       scheduler: scheduler,
       sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
       focusTracker: FocusTracker(invalidationIdentities: [root]),
@@ -162,7 +162,7 @@ struct TerminationRequestTests {
     }
     runLoop.frameSink = SignalExitFrameSink(scheduler: scheduler, root: root)
     scheduler.requestInvalidation(of: [root])
-    if !synchronous {
+    if !manual {
       let result = try await runLoop.run()
       #expect(result.exitReason == .signal("SIGTERM"))
       #expect(surface.frames.count - framesAtDisposition == 1)
@@ -171,7 +171,7 @@ struct TerminationRequestTests {
     let buffer = EventPumpBuffer()
     _ = buffer.enqueue(.signal(.terminate))
     var frames = 0
-    let exit = try runLoop.processPendingEventsSynchronously(
+    let exit = try await runLoop.serviceTestWake(
       from: .init(
         stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
         hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {}, scheduleDeadlineWake: { _ in }),
@@ -192,7 +192,7 @@ struct TerminationRequestTests {
   @Test(
     "programmatic termination from a drained action precedes a later exit key",
     arguments: [false, true], [false, true])
-  func programmaticRequestPrecedesBatchedExit(cancelProgrammatic: Bool, synchronous: Bool)
+  func programmaticRequestPrecedesBatchedExit(cancelProgrammatic: Bool, manual: Bool)
     async throws
   {
     let recorder = TerminationRecorder()
@@ -225,7 +225,7 @@ struct TerminationRequestTests {
       }
     )
     let exitReason: RunLoopExitReason?
-    if synchronous {
+    if manual {
       runLoop.isSessionActive = true
       state.invalidator = runLoop.scheduler
       defer {
@@ -238,7 +238,7 @@ struct TerminationRequestTests {
       let buffer = EventPumpBuffer()
       _ = buffer.enqueue(.input(.key(KeyPress(.space))))
       _ = buffer.enqueue(.input(.key(exitKey)))
-      exitReason = try runLoop.processPendingEventsSynchronously(
+      exitReason = try await runLoop.serviceTestWake(
         from: .init(
           stream: AsyncStream { $0.finish() },
           drainEvents: { buffer.drain() }, hasPendingEvents: { buffer.hasPendingEvents() },
@@ -257,7 +257,7 @@ struct TerminationRequestTests {
   @Test(
     "onTerminationRequest can cancel without flushing or stopping owned tasks",
     arguments: [false, true])
-  func terminationRequestCanCancelExitKey(synchronous: Bool) async throws {
+  func terminationRequestCanCancelExitKey(manual: Bool) async throws {
     let recorder = TerminationRecorder()
     let exitKey = KeyPress(.character("c"), modifiers: .ctrl)
     let input = CooperativeExitInputReader()
@@ -297,7 +297,7 @@ struct TerminationRequestTests {
           }
       })
     recorder.activeTasks = { [weak runLoop] in runLoop?.lifecycleCoordinator.activeTaskCount ?? 0 }
-    if synchronous {
+    if manual {
       runLoop.isSessionActive = true
       state.invalidator = scheduler
       defer {
@@ -312,7 +312,7 @@ struct TerminationRequestTests {
       _ = buffer.enqueue(.input(.key(exitKey)))
       _ = buffer.enqueue(.input(.key(.init(.character("v")))))
       #expect(
-        try runLoop.processPendingEventsSynchronously(
+        try await runLoop.serviceTestWake(
           from: .init(
             stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
             hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {},
@@ -322,7 +322,7 @@ struct TerminationRequestTests {
       _ = buffer.enqueue(.input(.key(.init(.return))))
       _ = buffer.enqueue(.input(.key(exitKey)))
       #expect(
-        try runLoop.processPendingEventsSynchronously(
+        try await runLoop.serviceTestWake(
           from: .init(
             stream: AsyncStream { $0.finish() }, drainEvents: { buffer.drain() },
             hasPendingEvents: { buffer.hasPendingEvents() }, cancel: {},
@@ -426,9 +426,9 @@ struct TerminationRequestTests {
     #expect(surface.frames.last?.contains("value 42") == true)
   }
 
-  @Test("synchronous event pump flushes programmatic termination before returning")
-  func synchronousEventPumpConsumesProgrammaticTermination() throws {
-    let rootIdentity = testIdentity("SynchronousProgrammaticTerminationRoot")
+  @Test("one wake flushes programmatic termination before returning")
+  func oneWakeConsumesProgrammaticTermination() async throws {
+    let rootIdentity = testIdentity("ProgrammaticTerminationWakeRoot")
     let surface = TerminationTestTerminalHost()
     let state = SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity])
     let runLoop = RunLoop(
@@ -456,7 +456,7 @@ struct TerminationRequestTests {
 
     #expect(runLoop.runtimeRequestTerminationAction()())
     #expect(
-      try runLoop.processPendingEventsSynchronously(
+      try await runLoop.serviceTestWake(
         from: eventPump,
         acquiredFrames: &acquiredFrames
       ) == .programmatic

@@ -433,9 +433,7 @@ base transaction when there is none.
   frames that are ready, up to the limit of its drain policy, and applies and
   presents each. There are two. `renderPendingFramesAsync` is the one a
   session runs, and it can suspend in a frame's tail. `renderPendingFramesSync`
-  runs the pass on the caller's turn, for Android's synchronous render mode,
-  direct event-pump re-entry and test helpers. `presentFrames` is the entry
-  that picks one of the two by render mode.
+  runs the pass on the caller's turn for manually driven test sessions.
 - **Routing and presented semantic snapshots** — The run loop keeps two
   `SemanticSnapshot` values. `routingSemanticSnapshot` is what input routes
   against: the snapshot of the frame being applied, or a focus-convergence
@@ -634,9 +632,8 @@ base transaction when there is none.
 
 - **Capability declaration** — A connected host declares the features that it
   can accept beyond the deployed defaults. WASI environment keys can carry the
-  declaration. The WebSocket `caps:` control record and the Android
-  `declareCapabilities` call can also carry it. A missing declaration is
-  meaningful. The host receives the default bytes without changes.
+  declaration, as can the WebSocket `caps:` control record. Without a declaration,
+  the host receives the default bytes.
 - **Wire key vs capability** — A client sends JSON keys, but the encoder reads
   capabilities. The keys are the vocabulary of the client. A capability is the
   negotiated feature bit. `HostWireSchema.capabilityMappings` maps keys to
@@ -660,13 +657,11 @@ base transaction when there is none.
 - **Ingress lifecycle** — Each transport has a separate declaration window. A
   WebSocket accepts one declaration for each connection, and only before the
   first surface record of that connection. The accepted declaration starts an
-  epoch, so a client that connects again starts a new one. Android accepts
-  declarations only before the scene starts. Its poll
-  model cannot change the record shape during a session. WASI accepts a
+  epoch, so a client that connects again starts a new one. WASI accepts a
   declaration only during construction. A reload creates a new in-process
   transport. The derivation is shared, but the declaration window is not.
 - **Format adapter** — `HostWireFrameEncoder` is the only adapter for the
-  shared wire model. It replaced the Android keyed-JSON wire. The adapter owns
+  shared wire model. The adapter owns
   the RS-framed byte format. It reads each emitted value from the model.
 
 ## Authoring seam
@@ -760,7 +755,7 @@ base transaction when there is none.
   frame that shows it.
 - **PlatformLock** — This package class is a lock around one state value. It
   wraps the standard library `Mutex`, so the same code builds on Apple
-  platforms, Linux, Android, Windows, and WASI. It is not a type from Apple's
+  platforms, Linux, Windows, and WASI. It is not a type from Apple's
   `os` module.
 
 ## Layout
@@ -799,7 +794,7 @@ one of these terms.
 | Term | What it is | Where it is |
 | --- | --- | --- |
 | Rendered-text golden | The text that a view renders, in one file for each view and terminal profile. A test fails when the output differs. `Scripts/record_rendered_text_fixtures.sh` writes the files. | `Tests/SwiftTUIRuntimeTests/Fixtures/` |
-| Wire fixture | Records of the host wire and the results that a decoder must give. The web and the Android repository hold the same bytes. | `Fixtures/Transport/` |
+| Wire fixture | Records of the host wire and the results that a decoder must give. The web repository mirrors these bytes. | `Fixtures/Transport/` |
 | Contract fixture | Cases for a host that follows the published host contract kit. The kit's own runner uses them, and it needs no Swift. | `Contracts/1/fixtures/` |
 | Launch fixture | A small executable that `EntryPointLaunchTests` starts as a process of its own, to test what `@main` does. | `Tests/EntryPointLaunchFixtures/` |
 

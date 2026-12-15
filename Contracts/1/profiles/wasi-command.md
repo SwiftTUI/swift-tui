@@ -34,8 +34,8 @@ The runner receives UTF-8 environment values, including `SWIFTTUI_SCENE`,
 `SWIFTTUI_GEOMETRY_REVISIONS` and grid dimensions.
 Capabilities are selected at startup, independently of the package version.
 Surface output follows `wire.md`; WASI commits the encoding baseline when it
-encodes output. There is no foreign size-query/copy transaction. A new module
-instance starts a fresh host session and retires pending actions and images.
+encodes output. A new module instance starts a fresh host session and retires
+pending actions and images.
 The browser input encoder emits RS-framed commands from `../grammar/host.abnf`.
 A valid repair request schedules presentation even when the application is idle;
 it does not wait for another action or animation.

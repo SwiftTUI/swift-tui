@@ -8,7 +8,7 @@ public import SwiftTUIArguments
 // platform test rather than `canImport`: the whole-file-guarded attach
 // module still builds (empty) on excluded platforms, so a stale module in
 // the shared build directory makes `canImport` answer by build history.
-#if os(macOS) || os(iOS) || os(Linux) || os(Android)
+#if os(macOS) || os(iOS) || os(Linux)
   import SwiftTUICLIAttach
 #endif
 
@@ -197,7 +197,7 @@ public enum TerminalRunner {
       defer { discovery?.remove() }
     #endif
 
-    #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+    #if os(macOS) || os(iOS) || os(Linux)
       let registry = SceneInfoRegistry(
         entries: sceneSupervisors.map { supervisor in
           .init(
@@ -228,7 +228,7 @@ public enum TerminalRunner {
     for supervisor in sceneSupervisors {
       let sceneID = supervisor.selection.identifier
       let task = Task { @MainActor in
-        #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+        #if os(macOS) || os(iOS) || os(Linux)
           try await supervisor.run(
             sessionName: sessionName,
             onAttachmentChanged: { isAttached in
@@ -258,7 +258,7 @@ public enum TerminalRunner {
 
     do {
       try await withThrowingTaskGroup(of: Void.self) { group in
-        #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+        #if os(macOS) || os(iOS) || os(Linux)
           group.addTask {
             try await server.run()
           }
@@ -316,7 +316,7 @@ public enum TerminalRunner {
     #endif
   }
 
-  #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+  #if os(macOS) || os(iOS) || os(Linux)
     private static func printCompanionURLs(appName: String) throws {
       let instances = SocketClient.discoverInstances(appName: appName)
       guard !instances.isEmpty else { throw SocketClientError.noRunningInstances }
@@ -465,7 +465,7 @@ public enum TerminalRunner {
     return fullName
   }
 
-  #if os(macOS) || os(iOS) || os(Linux) || os(Android)
+  #if os(macOS) || os(iOS) || os(Linux)
     private static func discoveryRequest(_ request: SocketRequest, socketPath: String) throws
       -> SocketResponse
     {

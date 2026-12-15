@@ -1,6 +1,6 @@
 @unsafe @preconcurrency public import Dispatch
 public import SwiftTUICore
-// periphery:ignore - `POSIXReadinessSource` is used only in the Linux and Android branches
+// periphery:ignore - `POSIXReadinessSource` is used only in the Linux branch
 import SwiftTUIPlatformIO
 import Synchronization
 
@@ -634,7 +634,7 @@ import Synchronization
 @_spi(Testing) public final class RealTerminalPTYReadableSource {
   @_spi(Testing) public let events: AsyncStream<Void>
 
-  #if os(Linux) || os(Android)
+  #if os(Linux)
     private let source: POSIXReadinessSource
   #else
     private let source: any DispatchSourceRead
@@ -647,7 +647,7 @@ import Synchronization
     queueLabel: String = "SwiftTUITestSupport.realTerminalPTYReadable"
   ) {
     let queue = DispatchQueue(label: queueLabel)
-    #if os(Linux) || os(Android)
+    #if os(Linux)
       let source = POSIXReadinessSource(fileDescriptor: fileDescriptor, queue: queue)
     #else
       let source = DispatchSource.makeReadSource(fileDescriptor: fileDescriptor, queue: queue)
