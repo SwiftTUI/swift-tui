@@ -1,3 +1,4 @@
+@_spi(Testing) import SwiftTUITestSupport
 import Testing
 
 @testable import SwiftTUICore
@@ -7,6 +8,79 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct EntityRoutingTests {
+  @Test("a conditional sibling cannot alias GeometryReader content", arguments: [42, 43])
+  func duplicateAcrossLayoutRealization(siblingID: Int) throws {
+    var show = false
+    let harness = try StressRuntimeHarness(
+      rootIdentity: testIdentity("LayoutDuplicate"), size: .init(width: 32, height: 8)
+    ) {
+      VStack {
+        GeometryReader { _ in
+          ZStack { VStack { Text("A") }.id(42) }
+        }
+        if show { VStack { Text("B") }.id(siblingID) }
+      }
+    }
+    defer { harness.shutdown() }
+    let duplicate = siblingID == 42
+    let expected: [RuntimeIssue.Code] = duplicate ? [.Identity.duplicateEntity] : []
+    let collector = RuntimeIssueCollector(expecting: Set(expected))
+    harness.runLoop.runtimeIssueSink = collector.sink
+    let graph = harness.runLoop.renderer.viewGraph
+    let other = duplicate ? EntityIdentity(42, occurrence: 1) : EntityIdentity(siblingID)
+    #expect(graph.nodeForEntityIdentity(other) == nil)
+    show = true
+    for _ in 0..<3 {
+      let frame = try harness.renderAfterExternalMutation()
+      #expect(frame.contains("A") && frame.contains("B"))
+      let first = try #require(graph.nodeForEntityIdentity(EntityIdentity(42)))
+      let second = try #require(graph.nodeForEntityIdentity(other))
+      #expect(first !== second)
+      #expect(first.liveChildren.first?.parent === first)
+      #expect(second.liveChildren.first?.parent === second)
+      let root = try #require(graph.root)
+      let tree = graph.resolvedTree()
+      #expect(root.resolvedStampsCoherenceViolation(tree, children: root.liveChildren) == nil)
+      #expect(tree.duplicateEntityIdentityRuntimeIssues().map(\.typedCode) == expected)
+      #expect(graph.debugTeardownCoherenceViolation() == nil)
+    }
+    #expect(collector.issues.map(\.typedCode) == expected)
+    show = false
+    let frame = try harness.renderAfterExternalMutation()
+    #expect(frame.contains("A") && !frame.contains("B"))
+    #expect(graph.nodeForEntityIdentity(other) == nil)
+    #expect(graph.resolvedTree().duplicateEntityIdentityRuntimeIssues().isEmpty)
+    #expect(graph.debugTeardownCoherenceViolation() == nil)
+  }
+
+  @Test("a single value ID keeps its state when it moves in and out of GeometryReader")
+  func moveAcrossLayoutRealization() throws {
+    var outside = false
+    let buttonID = testIdentity("LayoutMove", "Button")
+    let harness = try RunLoopTestHarness(size: .init(width: 32, height: 8)) {
+      VStack {
+        GeometryReader { _ in
+          ZStack {
+            if !outside {
+              EntityRoutingCounter(label: "Inside", buttonIdentity: buttonID).id(42)
+            }
+          }
+        }
+        if outside {
+          EntityRoutingCounter(label: "Outside", buttonIdentity: buttonID).id(42)
+        }
+      }
+    }
+    defer { harness.shutdown() }
+    for count in 1...4 {
+      try harness.press(KeyPress(.return))
+      outside.toggle()
+      try harness.render()
+      let label = outside ? "Outside" : "Inside"
+      #expect(harness.lines.contains { $0.contains("\(label) \(count)") })
+    }
+  }
+
   @Test("state survives moving a keyed entity between containers")
   func stateSurvivesCrossContainerMove() throws {
     let renderer = DefaultRenderer()

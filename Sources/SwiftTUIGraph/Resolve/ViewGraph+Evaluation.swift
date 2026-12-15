@@ -210,16 +210,24 @@ extension ViewGraph {
     _ entity: EntityIdentity, at path: StructuralPath, slot: Identity
   ) -> EntityIdentity {
     // A selective pass can visit a mounted duplicate ahead of its siblings.
-    let occupant = nodeIfExists(for: slot).flatMap { entityOccupant(of: $0) }
-    if let occupant, occupant.value == entity.value, occupant.occurrence > 0 {
-      return occupant
-    }
-    // A finished claim at another slot is a duplicate. Reentrant modifier
-    // resolution and reparenting from an earlier frame share the routed node.
+    // Keep its occurrence unless the primary is gone or the structural
+    // diff removed it before layout and no one has claimed it again.
     var candidate = entity
+    let occupant = nodeIfExists(for: slot).flatMap { entityOccupant(of: $0) }
+    if let occupant, occupant.value == entity.value, occupant.occurrence > 0,
+      let primary = nodeForEntityIdentity(entity),
+      primary.visitedThisFrame(currentFrameID)
+        || !teardownBarrierWork.reasons(for: primary.viewNodeID).contains(.entityRoutedRemoval)
+    {
+      candidate = occupant
+    }
+    // A finished claim at another slot is a duplicate. After a move, the
+    // node's immutable identity still names its original slot. Use the paths
+    // it committed this frame so that slot cannot reclaim the moved node
+    // when layout realizes it later.
     while let routed = nodeForEntityIdentity(candidate),
       !routed.isEvaluating, routed.visitedThisFrame(currentFrameID),
-      routed.identity != slot, routed.committed.entityStructuralPath != path
+      routed.committed.structuralPath != path, routed.committed.entityStructuralPath != path
     {
       candidate = candidate.withOccurrence(candidate.occurrence + 1)
     }
@@ -481,16 +489,39 @@ extension ViewGraph {
     _ resolved: ResolvedNode,
     for node: ViewNode
   ) -> ResolvedNode {
-    guard resolved.layoutRealizedContent != nil,
-      resolved.children.isEmpty,
-      !node.liveChildren.isEmpty
-    else {
+    guard resolved.customLayoutFallbackSummary.layoutRealizedContentCount > 0 else {
       return resolved
     }
 
-    var preserved = resolved
-    preserved.children = node.liveChildren.map { $0.snapshot() }
-    return preserved
+    if resolved.layoutRealizedContent != nil, resolved.children.isEmpty, !node.liveChildren.isEmpty
+    {
+      var preserved = resolved
+      preserved.children = node.liveChildren.map { $0.snapshot() }
+      return preserved
+    }
+
+    // A later sibling can move a keyed node out of the previous realization
+    // that an earlier child carried forward. The move invalidates the live
+    // ancestors, but the child value already handed to this parent still has
+    // the old stamps. Refresh it before the structural diff takes a snapshot
+    // of the parent. An unstamped wrapper has no graph snapshot to substitute.
+    var children = resolved.children
+    var changed = false
+    for index in children.indices
+    where children[index].customLayoutFallbackSummary.layoutRealizedContentCount > 0 {
+      guard let id = children[index].viewNodeID, id != node.viewNodeID,
+        let child = nodeIfExists(for: id), !child.hasCachedSnapshot,
+        child.committed.viewNodeID == id
+      else { continue }
+      children[index] = child.snapshot()
+      changed = true
+    }
+    guard changed else { return resolved }
+    var refreshed = resolved
+    refreshed.replaceSnapshotChildren(with: children)
+    // The body can transform or consume the preferences its children emit.
+    refreshed.preferenceValues = resolved.preferenceValues
+    return refreshed
   }
 
   private func pruneDetachedResolvedRootIfNeeded(
