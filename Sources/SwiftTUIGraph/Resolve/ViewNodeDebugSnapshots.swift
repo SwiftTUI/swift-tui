@@ -67,8 +67,6 @@ extension ViewNode {
     package var authoredBodyType: AuthoredBodyType?
     package var focusIndicatorInertSlotIdentities: Set<Identity>
     package var focusIndicatorValueVerifiedSlotIdentities: Set<Identity>
-    package var nextNavigationDestinationModifierOrdinal: Int
-    package var nextTaskModifierOrdinal: Int
     package var nextValueAnimationModifierOrdinal: Int
     package var preparedFrameID: UInt64
     package var visitedFrameID: UInt64

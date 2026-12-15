@@ -93,11 +93,12 @@ extension View {
 
 @MainActor
 private func recordLifecycleEvaluationOwner(
-  for lifecycleIdentity: Identity,
+  for node: ResolvedNode,
   in context: ResolveContext
 ) {
   context.viewGraph?.recordLifecycleEvaluationOwner(
-    target: lifecycleIdentity,
+    target: node.identity,
+    resolvedNodeID: node.viewNodeID,
     owner: context.identity
   )
 }
@@ -112,10 +113,7 @@ public struct AppearLifecycleModifier: IterativePrimitiveViewModifier {
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
       var node = completed
-      recordLifecycleEvaluationOwner(
-        for: node.identity,
-        in: context
-      )
+      recordLifecycleEvaluationOwner(for: node, in: context)
       let intake = HandlerDescriptorIntake(
         context: context,
         preferringSnapshot: stateOwnerScope
@@ -148,10 +146,7 @@ public struct DisappearLifecycleModifier: IterativePrimitiveViewModifier {
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
       var node = completed
-      recordLifecycleEvaluationOwner(
-        for: node.identity,
-        in: context
-      )
+      recordLifecycleEvaluationOwner(for: node, in: context)
       let intake = HandlerDescriptorIntake(
         context: context,
         preferringSnapshot: stateOwnerScope
@@ -339,12 +334,16 @@ public struct TaskLifecycleModifier: IterativePrimitiveViewModifier {
       )
       let taskAction = action
       let lifecycleIdentity = node.identity
-      recordLifecycleEvaluationOwner(
-        for: lifecycleIdentity,
-        in: context
-      )
-      let ownerNode = context.viewGraph?.node(at: lifecycleIdentity)
-      let taskOrdinal = ownerNode?.claimTaskModifierOrdinal() ?? 0
+      recordLifecycleEvaluationOwner(for: node, in: context)
+      // Transparent wrappers can change which graph node owns this identity
+      // as modifiers unwind. Count earlier modifiers on the element itself.
+      // A primitive's own task (e.g. progress animation) can come and go.
+      let taskOrdinal = node.lifecycleMetadata.tasks.count { task in
+        switch task.id.site {
+        case .modifier, .detached: true
+        case .authored: false
+        }
+      }
       let token = context.viewGraph.flatMap { graph in
         (descriptorIdentity ?? TaskLifecycleDescriptorIdentity(ImplicitTaskIdentity.task))
           .token(graph, lifecycleIdentity, taskOrdinal)

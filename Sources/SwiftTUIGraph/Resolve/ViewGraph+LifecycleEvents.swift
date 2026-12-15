@@ -4,10 +4,16 @@
 extension ViewGraph {
   package func recordLifecycleEvaluationOwner(
     target targetIdentity: Identity,
+    resolvedNodeID: ViewNodeID? = nil,
     owner ownerIdentity: Identity
   ) {
+    // While a transparent modifier chain unwinds, the identity index can still
+    // point at last frame's enclosing node. Delegating that node to an inner
+    // evaluation suppresses the diff for tasks added by the outer modifiers.
+    // Use the node that produced this element when it is already stamped.
     guard
-      let targetNodeID = viewNodeID(for: targetIdentity),
+      let targetNodeID = resolvedNodeID.flatMap({ nodesByNodeID[$0]?.viewNodeID })
+        ?? viewNodeID(for: targetIdentity),
       let authoredOwnerNodeID = viewNodeID(for: ownerIdentity)
     else {
       return

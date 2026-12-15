@@ -226,14 +226,14 @@ struct ViewGraphCheckpointTotalityTests {
         relativePath: "Sources/SwiftTUIGraph/Resolve/ViewNode+FieldGroups.swift"
       )
     }
-    // 13 FrameState + 8 EvaluationState + 2 ReuseState + 9 PersistentState.
+    // 11 FrameState + 8 EvaluationState + 2 ReuseState + 9 PersistentState.
     // ReuseState nests the three freshness stamps inside its single
     // `freshness: CommittedFreshness` member; the whole-struct copy keeps
     // them checkpoint-complete, and the flat debug snapshot still mirrors
     // each stamp by reading through `reuseState.freshness`. (The checkpoint
     // mutation generation is tracker metadata stored outside the groups; see
     // ViewNode.checkpointMutationGeneration.)
-    #expect(groupMembers.count == 32)
+    #expect(groupMembers.count == 30)
 
     let snapshotBody = SourceParsingTestSupport.functionBodyText(
       named: "debugTotalStateSnapshot",

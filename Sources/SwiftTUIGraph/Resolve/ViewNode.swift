@@ -275,14 +275,6 @@ package final class ViewNode {
   package var focusIndicatorValueVerifiedSlotIdentities: Set<Identity> {
     evaluationState.focusIndicatorValueVerifiedSlotIdentities
   }
-  private var nextNavigationDestinationModifierOrdinal: Int {
-    get { frameState.nextNavigationDestinationModifierOrdinal }
-    set { frameState.nextNavigationDestinationModifierOrdinal = newValue }
-  }
-  private var nextTaskModifierOrdinal: Int {
-    get { frameState.nextTaskModifierOrdinal }
-    set { frameState.nextTaskModifierOrdinal = newValue }
-  }
   private var nextValueAnimationModifierOrdinal: Int {
     get { frameState.nextValueAnimationModifierOrdinal }
     set { frameState.nextValueAnimationModifierOrdinal = newValue }
@@ -397,8 +389,6 @@ package final class ViewNode {
     previousLifecycleMetadata = lifecycleMetadata
     currentBodyStateSlotCount = 0
     pendingChangeHandlerIDs.removeAll(keepingCapacity: true)
-    nextNavigationDestinationModifierOrdinal = 0
-    nextTaskModifierOrdinal = 0
     nextValueAnimationModifierOrdinal = 0
     preparedFrameID = frameID
   }
@@ -424,8 +414,6 @@ package final class ViewNode {
       visitedFrameID = frameID
       isDirty = false
       currentBodyStateSlotCount = 0
-      nextNavigationDestinationModifierOrdinal = 0
-      nextTaskModifierOrdinal = 0
       nextValueAnimationModifierOrdinal = 0
       stateSlotClaimantsThisEvaluation.removeAll(keepingCapacity: true)
       stateSlotClaimWindow &+= 1
@@ -604,20 +592,6 @@ package final class ViewNode {
     _ lifecycleState: NodeLifecycleState
   ) {
     self.lifecycleState = lifecycleState
-  }
-
-  package func claimNavigationDestinationModifierOrdinal() -> Int {
-    defer {
-      nextNavigationDestinationModifierOrdinal += 1
-    }
-    return nextNavigationDestinationModifierOrdinal
-  }
-
-  package func claimTaskModifierOrdinal() -> Int {
-    defer {
-      nextTaskModifierOrdinal += 1
-    }
-    return nextTaskModifierOrdinal
   }
 
   package func queueChangeHandler(
@@ -910,11 +884,6 @@ extension ViewNode {
       authoredBodyType: authoredBodyType,
       focusIndicatorInertSlotIdentities: focusIndicatorInertSlotIdentities,
       focusIndicatorValueVerifiedSlotIdentities: focusIndicatorValueVerifiedSlotIdentities,
-      nextNavigationDestinationModifierOrdinal: nextNavigationDestinationModifierOrdinal,
-      // nextTaskModifierOrdinal was checkpointed but historically omitted from
-      // this debug mirror; grouping it into FrameState surfaced the gap and the
-      // totality guard now requires it here.
-      nextTaskModifierOrdinal: nextTaskModifierOrdinal,
       nextValueAnimationModifierOrdinal: nextValueAnimationModifierOrdinal,
       preparedFrameID: preparedFrameID,
       visitedFrameID: visitedFrameID,

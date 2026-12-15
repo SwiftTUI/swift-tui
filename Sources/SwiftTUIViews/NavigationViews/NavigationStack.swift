@@ -254,7 +254,7 @@ public struct BooleanNavigationDestinationModifier<Destination: View>:
     return content.resolveWork(in: context).map { completed in
       var node = completed
       let sourceIdentity = node.identity
-      let modifierOrdinal = navigationDestinationModifierOrdinal(for: sourceIdentity, in: context)
+      let modifierOrdinal = navigationDestinationModifierOrdinal(on: node)
       let declarationIdentity = navigationDestinationDeclarationIdentity(
         sourceIdentity: sourceIdentity,
         sourceEntity: node.entityIdentity,
@@ -322,7 +322,7 @@ where Item.ID: Sendable {
     return content.resolveWork(in: context).map { completed in
       var node = completed
       let sourceIdentity = node.identity
-      let modifierOrdinal = navigationDestinationModifierOrdinal(for: sourceIdentity, in: context)
+      let modifierOrdinal = navigationDestinationModifierOrdinal(on: node)
       let declarationIdentity = navigationDestinationDeclarationIdentity(
         sourceIdentity: sourceIdentity,
         sourceEntity: node.entityIdentity,
@@ -400,7 +400,7 @@ public struct ValueNavigationDestinationModifier<Data: Hashable & Sendable, Dest
     return content.resolveWork(in: context).map { completed in
       var node = completed
       let sourceIdentity = node.identity
-      let modifierOrdinal = navigationDestinationModifierOrdinal(for: sourceIdentity, in: context)
+      let modifierOrdinal = navigationDestinationModifierOrdinal(on: node)
       let declarationIdentity = navigationDestinationDeclarationIdentity(
         sourceIdentity: sourceIdentity,
         sourceEntity: node.entityIdentity,
@@ -804,13 +804,14 @@ private struct NavigationDestinationActivationState: Equatable, Sendable {
 }
 
 @MainActor
-private func navigationDestinationModifierOrdinal(
-  for sourceIdentity: Identity,
-  in context: ResolveContext
-) -> Int {
-  context.viewGraph?
-    .node(at: sourceIdentity)?
-    .claimNavigationDestinationModifierOrdinal() ?? 0
+private func navigationDestinationModifierOrdinal(on node: ResolvedNode) -> Int {
+  // Bound and typed destinations share one sequence on the source element.
+  // Its preferences also carry declarations from descendants, whose modifiers
+  // must not change this source's position when they appear or disappear.
+  let bound = node.preferenceValues[NavigationDestinationDeclarationPreferenceKey.self]
+  let typed = node.preferenceValues[NavigationValueDestinationPreferenceKey.self]
+  return bound.declarations.count { $0.sourceIdentity == node.identity }
+    + typed.declarations.count { $0.sourceIdentity == node.identity }
 }
 
 private func navigationDestinationDeclarationIdentity(

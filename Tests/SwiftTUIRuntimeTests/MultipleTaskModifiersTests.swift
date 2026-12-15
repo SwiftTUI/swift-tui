@@ -10,6 +10,117 @@ import Testing
 @Suite("Multiple task modifiers per view node")
 struct MultipleTaskModifiersTests {
 
+  @Test("two plain tasks on the same resolved element both register and start")
+  func stackedPlainTasks() {
+    struct Transparent: View { var body: some View { Text("content") } }
+
+    func check(_ content: some View, sourceLocation: SourceLocation = #_sourceLocation) {
+      let (artifacts, lifecycleRegistry, taskRegistry) = render(content.task {}.task {})
+      let started = startedDescriptors(artifacts)
+      let registrations = taskRegistry.snapshot().values.flatMap { $0 }
+      #expect(started.count == 2, sourceLocation: sourceLocation)
+      #expect(Set(started.map(\.id)).count == 2, sourceLocation: sourceLocation)
+      #expect(registrations.count == 2, sourceLocation: sourceLocation)
+      #expect(
+        Set(registrations.map(\.descriptor.id)) == Set(started.map(\.id)),
+        sourceLocation: sourceLocation)
+
+      let coordinator = LifecycleCoordinator()
+      defer { coordinator.shutdown() }
+      coordinator.applyCommittedFrame(
+        plan: artifacts.commitEffects,
+        currentLifecycleRegistry: lifecycleRegistry,
+        currentTaskRegistry: taskRegistry)
+      #expect(coordinator.activeTaskCount == 2, sourceLocation: sourceLocation)
+    }
+
+    check(ScrollViewReader { _ in Text("content") })
+    check(GeometryReader { _ in Text("content") })
+    check(Group { Text("content") })
+    check(Transparent())
+    check(Text("content"))
+  }
+
+  @Test("both plain tasks on a scroll reader survive refresh and cancel on removal")
+  func liveScrollReaderTasks() async throws {
+    let model = MultiTaskModel()
+    let harness = try RunLoopTestHarness(size: .init(width: 32, height: 8)) {
+      if model.visible {
+        ScrollViewReader { _ in Text("content") }
+          .task { await model.recordTask("first") }
+          .task { await model.recordTask("second") }
+      } else {
+        Text("hidden")
+      }
+    }
+    defer { harness.shutdown() }
+    try await waitForEvents(model, count: 2)
+    #expect(Set(model.events) == ["start:first", "start:second"])
+
+    // Re-evaluate while the content identity still points at the enclosing
+    // node from the first frame, then remove the whole chain.
+    try harness.render()
+    model.visible = false
+    try harness.render()
+    try await waitForEvents(model, count: 4)
+    #expect(Set(model.events.suffix(2)) == ["cancel:first", "cancel:second"])
+  }
+
+  @Test("changing both task IDs on a flattened element replaces both runs")
+  func replaceStackedTasks() async throws {
+    func check(_ content: some View) async throws {
+      let model = MultiTaskModel()
+      let harness = try RunLoopTestHarness(size: .init(width: 32, height: 8)) {
+        if model.visible {
+          let generation = model.generation
+          content
+            .task(id: generation) { await model.recordTask("first:\(generation)") }
+            .task(id: generation) { await model.recordTask("second:\(generation)") }
+        } else {
+          Text("hidden")
+        }
+      }
+      defer { harness.shutdown() }
+      try await waitForEvents(model, count: 2)
+      #expect(Set(model.events) == ["start:first:0", "start:second:0"])
+      model.generation = 1
+      try harness.render()
+      try await waitForEvents(model, count: 6)
+      #expect(
+        Set(model.events.suffix(4)) == [
+          "cancel:first:0", "cancel:second:0", "start:first:1", "start:second:1",
+        ])
+      model.visible = false
+      try harness.render()
+      try await waitForEvents(model, count: 8)
+      #expect(Set(model.events.suffix(2)) == ["cancel:first:1", "cancel:second:1"])
+    }
+    try await check(ScrollViewReader { _ in Text("content") })
+    try await check(Group { Text("content") })
+  }
+
+  @Test("stopping a progress bar's animation leaves its task modifiers running")
+  func progressAnimationDoesNotRenumberTasks() {
+    let renderer = DefaultRenderer()
+    let registry = TaskRegistry()
+    let context = ResolveContext(
+      identity: testIdentity("ProgressTasks"), draftTaskRegistry: registry,
+      applyEnvironmentValues: true)
+    func frame(reduced: Bool) -> RenderResult {
+      renderer.render(
+        ProgressView().task {}.task {}.environment(\.accessibilityReduceMotion, reduced),
+        context: context)
+    }
+
+    let initial = startedDescriptors(frame(reduced: false))
+    #expect(initial.count == 3)
+    let modifiers = initial.filter { $0.owner != nil }
+    #expect(modifiers.count == 2)
+    #expect(startedDescriptors(frame(reduced: true)).isEmpty)
+    let remaining = registry.snapshot().values.flatMap { $0 }.map(\.descriptor.id)
+    #expect(Set(remaining) == Set(modifiers.map(\.id)))
+  }
+
   @Test("id-less tasks on collapsed composite owners remain distinct across frames")
   func collapsedIdlessTasks() {
     struct Inner: View { var body: some View { Text("tasks").task {} } }
@@ -169,6 +280,12 @@ private final class MultiTaskModel {
   var generation = 0
   var visible = true
   var events: [String] = []
+
+  func recordTask(_ name: String) async {
+    events.append("start:\(name)")
+    await suspendUntilCancelled()
+    events.append("cancel:\(name)")
+  }
 }
 
 private struct MultiTaskRoot: View {

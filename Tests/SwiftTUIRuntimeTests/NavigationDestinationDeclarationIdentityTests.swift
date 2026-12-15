@@ -1,11 +1,51 @@
 import SwiftTUITestSupport
 import Testing
 
+@testable import SwiftTUICore
 @testable import SwiftTUIViews
 
 @MainActor
 @Suite
 struct NavigationDestinationDeclarationIdentityTests {
+  @Test("stacked typed destinations on a scroll reader have distinct declaration identities")
+  func scrollReaderTypedDestinations() {
+    let graph = ViewGraph()
+    var context = ResolveContext(identity: testIdentity("ScrollReaderDestinations"))
+    context.viewGraph = graph
+    graph.beginFrame()
+    let resolved = Resolver().resolve(
+      ScrollViewReader { _ in Text("content") }
+        .navigationDestination(for: Int.self) { Text("integer \($0)") }
+        .navigationDestination(for: String.self) { Text("string \($0)") },
+      in: context)
+    let declarations = resolved.preferenceValues[NavigationValueDestinationPreferenceKey.self]
+      .declarations
+    #expect(declarations.count == 2)
+    #expect(Set(declarations.map(\.declarationIdentity)).count == 2)
+  }
+
+  @Test("a child destination cannot renumber destinations on its parent")
+  func descendantDeclarations() throws {
+    func parentDeclaration(showChild: Bool) throws -> Identity {
+      let resolved = Resolver().resolve(
+        VStack {
+          if showChild {
+            Text("child").navigationDestination(for: String.self) { Text($0) }
+          }
+          Text("parent")
+        }
+        .navigationDestination(isPresented: .constant(false)) { Text("bound") }
+        .navigationDestination(for: Int.self) { Text("\($0)") })
+      let declarations = resolved.preferenceValues[NavigationValueDestinationPreferenceKey.self]
+        .declarations
+      let parent = try #require(declarations.first { $0.sourceIdentity == resolved.identity })
+      return parent.declarationIdentity
+    }
+
+    let original = try parentDeclaration(showChild: false)
+    #expect(try parentDeclaration(showChild: true) == original)
+  }
+
   @Test(
     "declarations inside pushed surfaces keep state across source reorder",
     arguments: [false, true])
