@@ -13,13 +13,13 @@ BUNDLE = ROOT / 'Platforms/WebHost/Sources/SwiftTUIWebHost/Resources/browser'
 STAMP = 'bundle-provenance.json'
 INPUTS = ('bun.lock', 'package.json', 'packages/web/package.json', 'packages/build/package.json',
           'packages/web/contract-profile.json', 'packages/web/cli.ts', 'packages/build/index.ts',
-          'packages/build/src/build/buildBrowserBundle.ts', 'packages/build/src/build/copyDomFontAssets.ts',
-          'packages/build/src/build/runCommand.ts')
+          'packages/build/src/build/buildBrowserBundle.ts',
+          'packages/build/src/build/cliOptions.ts', 'packages/build/src/build/runCommand.ts')
 BUILDERS = ('Scripts/update_webhost_bundle.sh', 'Scripts/webhost_bundle_provenance.py')
 COMMANDS = [['bun', 'install', '--frozen-lockfile'], ['bun', 'run', 'build:packages'],
-            ['bun', 'run', 'cli.ts', 'build:web', '--renderer', 'canvas', '--dist', '<fresh-output>']]
+            ['bun', 'run', 'cli.ts', 'build:web', '--dist', '<fresh-output>']]
 BUNDLE_PATHS = ['packages/web', 'packages/build/index.ts', 'packages/build/src/build/buildBrowserBundle.ts',
-                'packages/build/src/build/copyDomFontAssets.ts', 'packages/build/src/build/runCommand.ts', 'bun.lock',
+                'packages/build/src/build/cliOptions.ts', 'packages/build/src/build/runCommand.ts', 'bun.lock',
                 ':(exclude)packages/web/**/*.test.ts', ':(exclude)packages/web/**/*.test.tsx',
                 ':(exclude)packages/web/e2e', ':(exclude)packages/web/test-support']
 

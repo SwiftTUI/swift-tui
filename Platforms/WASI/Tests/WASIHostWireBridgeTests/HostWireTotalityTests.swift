@@ -184,6 +184,7 @@ struct HostWireTotalityTests {
     let properties = try #require(nodes.first?["properties"] as? [String: Any])
     #expect(Set(properties.keys) == HostWireSchema.WebWire.accessibilityPropertyKeys)
     #expect(properties["selected"] as? Bool == true)
+    #expect(properties["textKind"] as? String == "paragraph")
     #expect(properties["controls"] as? [String] == ["root/related"])
     #expect(properties["language"] as? String == "Detail é\nquoted \"text\"")
     let control = try #require(nodes.first)
@@ -209,8 +210,6 @@ struct HostWireTotalityTests {
         == HostWireSchema.WebWire.accessibilityAnnouncementKeys
     )
 
-    let paragraphs = try #require(record["paragraphs"] as? [[String: Any]])
-    #expect(Set(try #require(paragraphs.first).keys) == HostWireSchema.WebWire.paragraphKeys)
     let scrollRegions = try #require(record["scrollRegions"] as? [[String: Any]])
     #expect(
       Set(try #require(scrollRegions.first).keys) == HostWireSchema.WebWire.scrollRegionKeys
@@ -536,11 +535,6 @@ struct HostWireTotalityTests {
       rasterDamage: damage,
       preferredLayoutSize: CellSize(width: 9, height: 8)
     )
-    frame.semantics.paragraphs = [
-      ParagraphRegion(
-        identity: Identity(components: ["root", "paragraph"]),
-        rect: CellRect(origin: .zero, size: CellSize(width: 4, height: 2)))
-    ]
     frame.semantics.accessibilityFocusRequest = .init(
       generation: UInt64.max, target: "fixture-token")
     frame.semantics.accessibilityActionResponse = .init(

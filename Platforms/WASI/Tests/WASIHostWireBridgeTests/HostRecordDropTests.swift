@@ -14,6 +14,10 @@ struct HostRecordDropTests {
   static let unreadable: [(String, HostRecordDropReason)] = [
     ("nonsense", .unknownRecord),
     ("geometry:1:0:24:9:18", .malformedGeometry),
+    ("geometry:1:80:24:9", .malformedGeometry),
+    ("geometry:1:80:24:9:18:", .malformedGeometry),
+    ("geometry:1:80:24:9:18:0", .malformedGeometry),
+    ("geometry:1:80:24:9:18:2", .malformedGeometry),
     ("resize:80", .malformedResize),
     ("resize:80:twentyfour", .malformedResize),
     ("resize:1000000:1000000", .rejectedSize),

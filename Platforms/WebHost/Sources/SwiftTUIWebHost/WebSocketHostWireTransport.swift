@@ -48,7 +48,6 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
   private struct State: Sendable {
     var isConnected = false
     var geometryRevision: HostGeometryRevision = 0
-    var paragraphSpacing: Int = 0
     var geometrySessionToken: UInt64 = 0
     var surfaceSize: CellSize
     var renderStyle: TerminalRenderStyle
@@ -136,7 +135,6 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
         announcesDebugBuild: announcesDebugBuild)
       state.connectionToken = connectionToken
       state.geometryRevision = 0
-      state.paragraphSpacing = 0
       state.geometrySessionToken = connectionToken ?? 0
       pump.beginConnection(connectionToken: connectionToken)
       state.encodingGeneration = pump.generation
@@ -149,7 +147,6 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
       state.isConnected = false
       state.geometrySessionToken = token
       state.geometryRevision = 0
-      state.paragraphSpacing = 0
       state.supportsScrollPanning = false
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
         for: state.cellPixelSize, supportsScrollPanning: false)
@@ -242,8 +239,7 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
         geometry: HostGeometryStamp(
           session: state.geometrySessionToken, revision: state.geometryRevision),
         reduceMotion: state.renderStyle.reduceMotion,
-        accessibilityPreferences: state.renderStyle.accessibilityPreferences,
-        paragraphSpacing: state.paragraphSpacing
+        accessibilityPreferences: state.renderStyle.accessibilityPreferences
       )
     }
   }
@@ -256,7 +252,6 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
         state.connectionToken == connectionToken
       else { return false }
       state.geometryRevision = request.revision
-      state.paragraphSpacing = request.paragraphSpacing
       state.surfaceSize = request.size
       state.cellPixelSize = request.cellPixelSize
       state.pointerInputCapabilities = Self.pointerInputCapabilities(

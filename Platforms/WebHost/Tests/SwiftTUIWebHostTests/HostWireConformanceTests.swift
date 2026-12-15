@@ -121,7 +121,7 @@
           mutationClass: mutationClass,
           bodySHA256: String(repeating: "0", count: 64),
           requiresStage: .s1,
-          runners: [.swiftReference, .webCanvas, .webDOM]
+          runners: [.swiftReference, .webCanvas]
         )
       }
       #expect(throws: HostWireConformanceError.self) {

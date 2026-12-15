@@ -10,7 +10,7 @@
     )
     func discoveryLifecycle() throws {
       let app = "DiscoveryTest-" + UUID().uuidString
-      let url = "http://127.0.0.1:12345/?token=disposable-fixture&renderer=canvas"
+      let url = "http://127.0.0.1:12345/?token=disposable-fixture"
       #expect(try WindowsCompanionRegistration.urls(app: app).isEmpty)
       let first = try WindowsCompanionRegistration(app: app, url: url)
       defer { first.remove() }

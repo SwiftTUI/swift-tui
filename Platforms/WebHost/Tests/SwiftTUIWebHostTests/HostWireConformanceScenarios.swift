@@ -47,7 +47,7 @@
         kind: .record,
         mutationClass: .control,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM],
+        runners: [.swiftReference, .webCanvas],
         steps: [
           ["emit": initial],
           ["emit": changed],
@@ -103,7 +103,7 @@
         kind: .record,
         mutationClass: .baselineLoss,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM],
+        runners: [.swiftReference, .webCanvas],
         steps: [
           ["emit": initial],
           ["emit": dropped],
@@ -174,7 +174,7 @@
         kind: .record,
         mutationClass: .epochReanchor,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM],
+        runners: [.swiftReference, .webCanvas],
         steps: [
           ["emit": first],
           ["emit": styleBudgetFull],
@@ -311,7 +311,7 @@
         kind: .webPainter,
         mutationClass: .imageForget,
         requiresStage: .s2,
-        runners: [.webCanvas, .webDOM],
+        runners: [.webCanvas],
         steps: imageForgetRecordScenario(records).steps
       )
     }
@@ -375,7 +375,7 @@
         kind: .record,
         mutationClass: .unknownToken,
         requiresStage: .s1,
-        runners: [.webCanvas, .webDOM],
+        runners: [.webCanvas],
         steps: [
           ["emit": mutated],
           [
@@ -420,7 +420,7 @@
         kind: .record,
         mutationClass: .styleAppend,
         requiresStage: .s3d,
-        runners: [.swiftReference, .webCanvas, .webDOM],
+        runners: [.swiftReference, .webCanvas],
         steps: [
           ["emit": first],
           ["emit": appended],
@@ -511,7 +511,7 @@
         kind: .record,
         mutationClass: .control,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM],
+        runners: [.swiftReference, .webCanvas],
         steps: [
           ["emit": populateBaseline],
           ["emit": populated],
@@ -600,7 +600,7 @@
         kind: .record,
         mutationClass: .nonJSONNumber,
         requiresStage: .s1,
-        runners: [.swiftReference, .webCanvas, .webDOM],
+        runners: [.swiftReference, .webCanvas],
         steps: [
           ["emit": initial],
           ["emit": dropped],

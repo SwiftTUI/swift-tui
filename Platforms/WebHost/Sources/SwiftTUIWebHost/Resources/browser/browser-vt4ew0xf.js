@@ -263,24 +263,6 @@ function encodeBase64(value) {
   return Buffer.from(value, "utf8").toString("base64");
 }
 
-// dist/src/SurfaceRenderer.js
-function resolveSurfaceRenderer(renderer) {
-  let selected = renderer ?? "canvas";
-  if (selected === "dom" && !0 || selected === "canvas" && !1)
-    throw Error(`The ${selected} renderer is not included in this browser build. Rebuild with --renderer ${selected}.`);
-  return selected;
-}
-function resolvedSurfaceForeground(style, terminalStyle) {
-  if ((style?.em ?? 0) & 16)
-    return style?.bg ?? terminalStyle.theme.background;
-  return style?.fg ?? terminalStyle.theme.foreground;
-}
-function resolvedSurfaceBackground(style, terminalStyle) {
-  if ((style?.em ?? 0) & 16)
-    return style?.fg ?? terminalStyle.theme.foreground;
-  return style?.bg;
-}
-
 // dist/src/WebHostAccessibilitySettings.js
 var palettes = [
   "standard",
@@ -502,12 +484,6 @@ async function loadWebHostSceneManifestFromResponse(response) {
   return normalizeWebHostSceneManifest(await response.json());
 }
 
-// dist/src/SurfaceTypography.js
-function fontForStyle(terminalStyle, style) {
-  let emphasis = style?.em ?? 0;
-  return `${(emphasis & 2) !== 0 ? "italic " : ""}${(emphasis & 1) !== 0 ? "700 " : ""}${terminalStyle.fontSize}px ${terminalStyle.fontFamily}`;
-}
-
 // dist/src/HostContract.generated.js
 var RECORD_BYTES = 4194304, GRID_DIMENSION = 1024, GRID_CELLS = 65536, IMAGES = 1024, METADATA_ENTRIES = 65536, STYLE_BYTES = 1024, RESULT_TOKENS = [
   "accepted",
@@ -631,30 +607,6 @@ function fitsHostWireBudget(frame) {
         return !1;
     }
   }
-  if ((frame.paragraphs?.length ?? 0) > width * height)
-    return !1;
-  if (frame.paragraphs?.length) {
-    let occupied = new Uint8Array(width * height);
-    for (let paragraph of frame.paragraphs) {
-      if (!fitsUTF8(paragraph.id, 1024))
-        return !1;
-      let [x, y, w, h] = paragraph.rect;
-      if (![
-        x,
-        y,
-        w,
-        h
-      ].every(Number.isInteger) || x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > width || y + h > height)
-        return !1;
-      for (let row = y;row < y + h; row++)
-        for (let col = x;col < x + w; col++) {
-          let index = row * width + col;
-          if (occupied[index])
-            return !1;
-          occupied[index] = 1;
-        }
-    }
-  }
   for (let entries of [
     frame.accessibilityTree,
     frame.accessibilityAnnouncements,
@@ -695,12 +647,12 @@ function isGeometryRevision(value, allowAcknowledgement = !1) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= (allowAcknowledgement ? 0 : 1);
 }
 function isHostGeometryRequest(request) {
-  return isGeometryRevision(request.revision) && (request.paragraphSpacing === void 0 || Number.isInteger(request.paragraphSpacing) && request.paragraphSpacing >= 0 && request.paragraphSpacing <= 8192) && request.columns > 0 && request.rows > 0 && fitsWireGrid(request.columns, request.rows) && [request.cellWidth, request.cellHeight].every((value) => Number.isInteger(value) && value > 0 && value <= 8192);
+  return isGeometryRevision(request.revision) && request.columns > 0 && request.rows > 0 && fitsWireGrid(request.columns, request.rows) && [request.cellWidth, request.cellHeight].every((value) => Number.isInteger(value) && value > 0 && value <= 8192);
 }
 function encodeGeometryControlMessage(request) {
   if (!isHostGeometryRequest(request))
     throw RangeError("Invalid host geometry request");
-  return (/* @__PURE__ */ new TextEncoder()).encode(`\x1Egeometry:${request.revision}:${request.columns}:${request.rows}:${request.cellWidth}:${request.cellHeight}${request.paragraphSpacing === void 0 ? "" : `:${request.paragraphSpacing}`}
+  return (/* @__PURE__ */ new TextEncoder()).encode(`\x1Egeometry:${request.revision}:${request.columns}:${request.rows}:${request.cellWidth}:${request.cellHeight}
 `);
 }
 
@@ -1246,7 +1198,6 @@ var WebHostOutputDecoder = class {
       accessibilityAnnouncements: frame.accessibilityAnnouncements,
       scrollRegions: frame.scrollRegions,
       dragRegions: frame.dragRegions,
-      paragraphs: frame.paragraphs,
       links: frame.links,
       linkTargets: frame.linkTargets,
       focusIndicator: frame.focusIndicator,
@@ -1379,13 +1330,13 @@ function isHostWireFrame(value) {
   if (!value || typeof value !== "object")
     return !1;
   let frame = value;
-  return frame.version === 4 && frame.encoding === void 0 && frame.epoch === void 0 === (frame.gen === void 0) && (frame.sequence === void 0 || Number.isSafeInteger(frame.sequence) && frame.sequence >= 0) && isSurfaceGridDimension(frame.width) && isSurfaceGridDimension(frame.height) && Array.isArray(frame.styles) && Array.isArray(frame.rows) && frame.rows.every(isHostWireRow) && (frame.images === void 0 || isHostWireImages(frame.images)) && (frame.damage === void 0 || isHostWireDamage(frame.damage)) && (frame.accessibilityActionResponse === void 0 || isAccessibilityActionResponse(frame.accessibilityActionResponse)) && (frame.accessibilityTree === void 0 || isHostWireAccessibilityNodes(frame.accessibilityTree)) && (frame.accessibilityAnnouncements === void 0 || isHostWireAccessibilityAnnouncements(frame.accessibilityAnnouncements)) && (frame.scrollRegions === void 0 || isHostWireScrollRegions(frame.scrollRegions)) && (frame.paragraphs === void 0 || isHostWireParagraphs(frame.paragraphs)) && hasValidAdditiveFrameFields(frame);
+  return frame.version === 4 && frame.encoding === void 0 && frame.epoch === void 0 === (frame.gen === void 0) && (frame.sequence === void 0 || Number.isSafeInteger(frame.sequence) && frame.sequence >= 0) && isSurfaceGridDimension(frame.width) && isSurfaceGridDimension(frame.height) && Array.isArray(frame.styles) && Array.isArray(frame.rows) && frame.rows.every(isHostWireRow) && (frame.images === void 0 || isHostWireImages(frame.images)) && (frame.damage === void 0 || isHostWireDamage(frame.damage)) && (frame.accessibilityActionResponse === void 0 || isAccessibilityActionResponse(frame.accessibilityActionResponse)) && (frame.accessibilityTree === void 0 || isHostWireAccessibilityNodes(frame.accessibilityTree)) && (frame.accessibilityAnnouncements === void 0 || isHostWireAccessibilityAnnouncements(frame.accessibilityAnnouncements)) && (frame.scrollRegions === void 0 || isHostWireScrollRegions(frame.scrollRegions)) && hasValidAdditiveFrameFields(frame);
 }
 function isHostWireDeltaFrame(value) {
   if (!value || typeof value !== "object")
     return !1;
   let frame = value;
-  return frame.version === 4 && frame.encoding === "delta" && (frame.sequence === void 0 || Number.isSafeInteger(frame.sequence) && frame.sequence >= 0) && isSurfaceGridDimension(frame.width) && isSurfaceGridDimension(frame.height) && Array.isArray(frame.styles) && Array.isArray(frame.deltaRows) && frame.deltaRows.every(isHostWireDeltaRow) && isOptionalSafeInteger(frame.baselineGen) && isOptionalSafeInteger(frame.stylesBase) && (frame.images === void 0 || isHostWireImages(frame.images)) && (frame.damage === void 0 || isHostWireDamage(frame.damage)) && (frame.accessibilityActionResponse === void 0 || isAccessibilityActionResponse(frame.accessibilityActionResponse)) && (frame.accessibilityTree === void 0 || isHostWireAccessibilityNodes(frame.accessibilityTree)) && (frame.accessibilityAnnouncements === void 0 || isHostWireAccessibilityAnnouncements(frame.accessibilityAnnouncements)) && (frame.scrollRegions === void 0 || isHostWireScrollRegions(frame.scrollRegions)) && (frame.paragraphs === void 0 || isHostWireParagraphs(frame.paragraphs)) && hasValidAdditiveFrameFields(frame);
+  return frame.version === 4 && frame.encoding === "delta" && (frame.sequence === void 0 || Number.isSafeInteger(frame.sequence) && frame.sequence >= 0) && isSurfaceGridDimension(frame.width) && isSurfaceGridDimension(frame.height) && Array.isArray(frame.styles) && Array.isArray(frame.deltaRows) && frame.deltaRows.every(isHostWireDeltaRow) && isOptionalSafeInteger(frame.baselineGen) && isOptionalSafeInteger(frame.stylesBase) && (frame.images === void 0 || isHostWireImages(frame.images)) && (frame.damage === void 0 || isHostWireDamage(frame.damage)) && (frame.accessibilityActionResponse === void 0 || isAccessibilityActionResponse(frame.accessibilityActionResponse)) && (frame.accessibilityTree === void 0 || isHostWireAccessibilityNodes(frame.accessibilityTree)) && (frame.accessibilityAnnouncements === void 0 || isHostWireAccessibilityAnnouncements(frame.accessibilityAnnouncements)) && (frame.scrollRegions === void 0 || isHostWireScrollRegions(frame.scrollRegions)) && hasValidAdditiveFrameFields(frame);
 }
 function isSurfaceGridDimension(value) {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2147483647;
@@ -1541,16 +1492,6 @@ function isHostWireDamageRange(value) {
 function isHostWireImageFormat(value) {
   return typeof value === "string";
 }
-function isHostWireParagraphs(value) {
-  if (!Array.isArray(value))
-    return !1;
-  let ids = /* @__PURE__ */ new Set;
-  return value.every((item) => {
-    if (!item || typeof item !== "object" || typeof item.id !== "string" || ids.has(item.id) || !isHostWireRect(item.rect))
-      return !1;
-    return ids.add(item.id), !0;
-  });
-}
 function isHostWireScrollRegions(value) {
   return Array.isArray(value) && value.every(isHostWireScrollRegion);
 }
@@ -1568,33 +1509,6 @@ function isHostWireSize(value) {
 }
 function isHostWireScalingMode(value) {
   return typeof value === "string";
-}
-
-// dist/src/RasterAllocationBudget.js
-function boundedCanvasSize(cssWidth, cssHeight, scale) {
-  if (![
-    cssWidth,
-    cssHeight,
-    scale
-  ].every((value) => Number.isFinite(value) && value > 0))
-    return {
-      width: 1,
-      height: 1,
-      scale: 1
-    };
-  let requestedWidth = Math.ceil(cssWidth * scale), requestedHeight = Math.ceil(cssHeight * scale);
-  if (requestedWidth <= 8192 && requestedHeight <= 8192 && requestedWidth * requestedHeight <= 16777216)
-    return {
-      width: requestedWidth,
-      height: requestedHeight,
-      scale
-    };
-  let boundedScale = Math.min(scale, 8192 / cssWidth, 8192 / cssHeight, Math.sqrt(16777216 / cssWidth / cssHeight));
-  return {
-    width: Math.max(1, Math.floor(cssWidth * boundedScale)),
-    height: Math.max(1, Math.floor(cssHeight * boundedScale)),
-    scale: boundedScale
-  };
 }
 
 // dist/src/normalizeWireTokens.js
@@ -1631,1185 +1545,6 @@ function normalizeLiveRegion(value) {
 }
 function isSupportedImageFormat(value) {
   return value === "png" || value === "jpeg" || value === "gif";
-}
-
-// dist/src/GlyphGeometry.js
-var lineSpecs = {
-  9472: [
-    0,
-    1,
-    0,
-    1
-  ],
-  9473: [
-    0,
-    2,
-    0,
-    2
-  ],
-  9474: [
-    1,
-    0,
-    1,
-    0
-  ],
-  9475: [
-    2,
-    0,
-    2,
-    0
-  ],
-  9484: [
-    0,
-    1,
-    1,
-    0
-  ],
-  9485: [
-    0,
-    2,
-    1,
-    0
-  ],
-  9486: [
-    0,
-    1,
-    2,
-    0
-  ],
-  9487: [
-    0,
-    2,
-    2,
-    0
-  ],
-  9488: [
-    0,
-    0,
-    1,
-    1
-  ],
-  9489: [
-    0,
-    0,
-    1,
-    2
-  ],
-  9490: [
-    0,
-    0,
-    2,
-    1
-  ],
-  9491: [
-    0,
-    0,
-    2,
-    2
-  ],
-  9492: [
-    1,
-    1,
-    0,
-    0
-  ],
-  9493: [
-    1,
-    2,
-    0,
-    0
-  ],
-  9494: [
-    2,
-    1,
-    0,
-    0
-  ],
-  9495: [
-    2,
-    2,
-    0,
-    0
-  ],
-  9496: [
-    1,
-    0,
-    0,
-    1
-  ],
-  9497: [
-    1,
-    0,
-    0,
-    2
-  ],
-  9498: [
-    2,
-    0,
-    0,
-    1
-  ],
-  9499: [
-    2,
-    0,
-    0,
-    2
-  ],
-  9500: [
-    1,
-    1,
-    1,
-    0
-  ],
-  9501: [
-    1,
-    2,
-    1,
-    0
-  ],
-  9502: [
-    2,
-    1,
-    1,
-    0
-  ],
-  9503: [
-    1,
-    1,
-    2,
-    0
-  ],
-  9504: [
-    2,
-    1,
-    2,
-    0
-  ],
-  9505: [
-    2,
-    2,
-    1,
-    0
-  ],
-  9506: [
-    1,
-    2,
-    2,
-    0
-  ],
-  9507: [
-    2,
-    2,
-    2,
-    0
-  ],
-  9508: [
-    1,
-    0,
-    1,
-    1
-  ],
-  9509: [
-    1,
-    0,
-    1,
-    2
-  ],
-  9510: [
-    2,
-    0,
-    1,
-    1
-  ],
-  9511: [
-    1,
-    0,
-    2,
-    1
-  ],
-  9512: [
-    2,
-    0,
-    2,
-    1
-  ],
-  9513: [
-    2,
-    0,
-    1,
-    2
-  ],
-  9514: [
-    1,
-    0,
-    2,
-    2
-  ],
-  9515: [
-    2,
-    0,
-    2,
-    2
-  ],
-  9516: [
-    0,
-    1,
-    1,
-    1
-  ],
-  9517: [
-    0,
-    1,
-    1,
-    2
-  ],
-  9518: [
-    0,
-    2,
-    1,
-    1
-  ],
-  9519: [
-    0,
-    2,
-    1,
-    2
-  ],
-  9520: [
-    0,
-    1,
-    2,
-    1
-  ],
-  9521: [
-    0,
-    1,
-    2,
-    2
-  ],
-  9522: [
-    0,
-    2,
-    2,
-    1
-  ],
-  9523: [
-    0,
-    2,
-    2,
-    2
-  ],
-  9524: [
-    1,
-    1,
-    0,
-    1
-  ],
-  9525: [
-    1,
-    1,
-    0,
-    2
-  ],
-  9526: [
-    1,
-    2,
-    0,
-    1
-  ],
-  9527: [
-    1,
-    2,
-    0,
-    2
-  ],
-  9528: [
-    2,
-    1,
-    0,
-    1
-  ],
-  9529: [
-    2,
-    1,
-    0,
-    2
-  ],
-  9530: [
-    2,
-    2,
-    0,
-    1
-  ],
-  9531: [
-    2,
-    2,
-    0,
-    2
-  ],
-  9532: [
-    1,
-    1,
-    1,
-    1
-  ],
-  9533: [
-    1,
-    1,
-    1,
-    2
-  ],
-  9534: [
-    1,
-    2,
-    1,
-    1
-  ],
-  9535: [
-    1,
-    2,
-    1,
-    2
-  ],
-  9536: [
-    2,
-    1,
-    1,
-    1
-  ],
-  9537: [
-    1,
-    1,
-    2,
-    1
-  ],
-  9538: [
-    2,
-    1,
-    2,
-    1
-  ],
-  9539: [
-    2,
-    1,
-    1,
-    2
-  ],
-  9540: [
-    2,
-    2,
-    1,
-    1
-  ],
-  9541: [
-    1,
-    1,
-    2,
-    2
-  ],
-  9542: [
-    1,
-    2,
-    2,
-    1
-  ],
-  9543: [
-    2,
-    2,
-    1,
-    2
-  ],
-  9544: [
-    1,
-    2,
-    2,
-    2
-  ],
-  9545: [
-    2,
-    1,
-    2,
-    2
-  ],
-  9546: [
-    2,
-    2,
-    2,
-    1
-  ],
-  9547: [
-    2,
-    2,
-    2,
-    2
-  ],
-  9552: [
-    0,
-    3,
-    0,
-    3
-  ],
-  9553: [
-    3,
-    0,
-    3,
-    0
-  ],
-  9554: [
-    0,
-    3,
-    1,
-    0
-  ],
-  9555: [
-    0,
-    1,
-    3,
-    0
-  ],
-  9556: [
-    0,
-    3,
-    3,
-    0
-  ],
-  9557: [
-    0,
-    0,
-    1,
-    3
-  ],
-  9558: [
-    0,
-    0,
-    3,
-    1
-  ],
-  9559: [
-    0,
-    0,
-    3,
-    3
-  ],
-  9560: [
-    1,
-    3,
-    0,
-    0
-  ],
-  9561: [
-    3,
-    1,
-    0,
-    0
-  ],
-  9562: [
-    3,
-    3,
-    0,
-    0
-  ],
-  9563: [
-    1,
-    0,
-    0,
-    3
-  ],
-  9564: [
-    3,
-    0,
-    0,
-    1
-  ],
-  9565: [
-    3,
-    0,
-    0,
-    3
-  ],
-  9566: [
-    1,
-    3,
-    1,
-    0
-  ],
-  9567: [
-    3,
-    1,
-    3,
-    0
-  ],
-  9568: [
-    3,
-    3,
-    3,
-    0
-  ],
-  9569: [
-    1,
-    0,
-    1,
-    3
-  ],
-  9570: [
-    3,
-    0,
-    3,
-    1
-  ],
-  9571: [
-    3,
-    0,
-    3,
-    3
-  ],
-  9572: [
-    0,
-    3,
-    1,
-    3
-  ],
-  9573: [
-    0,
-    1,
-    3,
-    1
-  ],
-  9574: [
-    0,
-    3,
-    3,
-    3
-  ],
-  9575: [
-    1,
-    3,
-    0,
-    3
-  ],
-  9576: [
-    3,
-    1,
-    0,
-    1
-  ],
-  9577: [
-    3,
-    3,
-    0,
-    3
-  ],
-  9578: [
-    1,
-    3,
-    1,
-    3
-  ],
-  9579: [
-    3,
-    1,
-    3,
-    1
-  ],
-  9580: [
-    3,
-    3,
-    3,
-    3
-  ],
-  9588: [
-    0,
-    0,
-    0,
-    1
-  ],
-  9589: [
-    1,
-    0,
-    0,
-    0
-  ],
-  9590: [
-    0,
-    1,
-    0,
-    0
-  ],
-  9591: [
-    0,
-    0,
-    1,
-    0
-  ],
-  9592: [
-    0,
-    0,
-    0,
-    2
-  ],
-  9593: [
-    2,
-    0,
-    0,
-    0
-  ],
-  9594: [
-    0,
-    2,
-    0,
-    0
-  ],
-  9595: [
-    0,
-    0,
-    2,
-    0
-  ],
-  9596: [
-    0,
-    2,
-    0,
-    1
-  ],
-  9597: [
-    1,
-    0,
-    2,
-    0
-  ],
-  9598: [
-    0,
-    1,
-    0,
-    2
-  ],
-  9599: [
-    2,
-    0,
-    1,
-    0
-  ]
-};
-function canRenderGeometricGlyph(text) {
-  let codePoint = singleCodePoint(text);
-  if (codePoint === void 0)
-    return !1;
-  return codePoint >= 9472 && codePoint <= 9631 || codePoint >= 10240 && codePoint <= 10495;
-}
-function emitGlyphGeometry(context, text, rect) {
-  let codePoint = singleCodePoint(text);
-  if (codePoint === void 0)
-    return !1;
-  if (codePoint >= 9472 && codePoint <= 9599)
-    return drawBoxDrawingCodePoint(context, codePoint, rect);
-  if (codePoint >= 9600 && codePoint <= 9631)
-    return drawBlockElement(context, codePoint, rect);
-  if (codePoint >= 10240 && codePoint <= 10495)
-    return drawBraille(context, codePoint, rect);
-  return !1;
-}
-function singleCodePoint(text) {
-  let characters = Array.from(text);
-  if (characters.length !== 1)
-    return;
-  return characters[0]?.codePointAt(0);
-}
-function drawBoxDrawingCodePoint(context, codePoint, rect) {
-  let spec = lineSpecs[codePoint];
-  if (spec)
-    return drawCellLines(context, spec, rect), !0;
-  switch (codePoint) {
-    case 9476:
-      return drawDashedHorizontal(context, rect, 1, 3), !0;
-    case 9477:
-      return drawDashedHorizontal(context, rect, 2, 3), !0;
-    case 9478:
-      return drawDashedVertical(context, rect, 1, 3), !0;
-    case 9479:
-      return drawDashedVertical(context, rect, 2, 3), !0;
-    case 9480:
-      return drawDashedHorizontal(context, rect, 1, 4), !0;
-    case 9481:
-      return drawDashedHorizontal(context, rect, 2, 4), !0;
-    case 9482:
-      return drawDashedVertical(context, rect, 1, 4), !0;
-    case 9483:
-      return drawDashedVertical(context, rect, 2, 4), !0;
-    case 9548:
-      return drawDashedHorizontal(context, rect, 1, 2), !0;
-    case 9549:
-      return drawDashedHorizontal(context, rect, 2, 2), !0;
-    case 9550:
-      return drawDashedVertical(context, rect, 1, 2), !0;
-    case 9551:
-      return drawDashedVertical(context, rect, 2, 2), !0;
-    case 9585:
-      return drawDiagonal(context, rect, !1), !0;
-    case 9586:
-      return drawDiagonal(context, rect, !0), !0;
-    case 9587:
-      return drawDiagonal(context, rect, !1), drawDiagonal(context, rect, !0), !0;
-    case 9581:
-      return drawArc(context, rect, "topLeft"), !0;
-    case 9582:
-      return drawArc(context, rect, "topRight"), !0;
-    case 9583:
-      return drawArc(context, rect, "bottomRight"), !0;
-    case 9584:
-      return drawArc(context, rect, "bottomLeft"), !0;
-    default:
-      return !1;
-  }
-}
-function strokeMetrics(rect) {
-  let unit = Math.max(1, Math.round(Math.min(rect.width, rect.height) / 16));
-  return {
-    light: unit,
-    heavy: unit * 2,
-    doubleGap: unit
-  };
-}
-function drawCellLines(context, spec, rect) {
-  let metrics = strokeMetrics(rect), edges = [
-    [spec[0], "north"],
-    [spec[1], "east"],
-    [spec[2], "south"],
-    [spec[3], "west"]
-  ];
-  for (let [weight, direction] of edges.sort((lhs, rhs) => lhs[0] - rhs[0]))
-    drawHalfStroke(context, weight, direction, rect, metrics);
-}
-function drawHalfStroke(context, weight, direction, rect, metrics) {
-  if (weight === 0)
-    return;
-  let cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2, maxX = rect.x + rect.width, maxY = rect.y + rect.height, segment = (thickness, offset) => {
-    switch (direction) {
-      case "north":
-        context.fillRect(cx - thickness / 2 + offset, rect.y, thickness, cy - rect.y + thickness / 2);
-        break;
-      case "south":
-        context.fillRect(cx - thickness / 2 + offset, cy - thickness / 2, thickness, maxY - cy + thickness / 2);
-        break;
-      case "west":
-        context.fillRect(rect.x, cy - thickness / 2 + offset, cx - rect.x + thickness / 2, thickness);
-        break;
-      case "east":
-        context.fillRect(cx - thickness / 2, cy - thickness / 2 + offset, maxX - cx + thickness / 2, thickness);
-        break;
-    }
-  };
-  switch (weight) {
-    case 1:
-      segment(metrics.light, 0);
-      break;
-    case 2:
-      segment(metrics.heavy, 0);
-      break;
-    case 3: {
-      let thickness = metrics.light, offset = (thickness + metrics.doubleGap) / 2;
-      segment(thickness, -offset), segment(thickness, offset);
-      break;
-    }
-  }
-}
-function drawDashedHorizontal(context, rect, weight, segments) {
-  let metrics = strokeMetrics(rect), thickness = weight === 2 ? metrics.heavy : metrics.light, segmentWidth = rect.width / segments, dashWidth = segmentWidth * 0.55, gapWidth = segmentWidth - dashWidth, cy = rect.y + rect.height / 2;
-  for (let index = 0;index < segments; index += 1) {
-    let x = rect.x + index * segmentWidth + gapWidth / 2;
-    context.fillRect(x, cy - thickness / 2, dashWidth, thickness);
-  }
-}
-function drawDashedVertical(context, rect, weight, segments) {
-  let metrics = strokeMetrics(rect), thickness = weight === 2 ? metrics.heavy : metrics.light, segmentHeight = rect.height / segments, dashHeight = segmentHeight * 0.55, gapHeight = segmentHeight - dashHeight, cx = rect.x + rect.width / 2;
-  for (let index = 0;index < segments; index += 1) {
-    let y = rect.y + index * segmentHeight + gapHeight / 2;
-    context.fillRect(cx - thickness / 2, y, thickness, dashHeight);
-  }
-}
-function drawDiagonal(context, rect, descending) {
-  if (context.lineWidth = strokeMetrics(rect).light, context.lineCap = "square", context.setLineDash([]), context.beginPath(), descending)
-    context.moveTo(rect.x, rect.y), context.lineTo(rect.x + rect.width, rect.y + rect.height);
-  else
-    context.moveTo(rect.x + rect.width, rect.y), context.lineTo(rect.x, rect.y + rect.height);
-  context.stroke(), context.lineCap = "butt";
-}
-function drawArc(context, rect, corner) {
-  let metrics = strokeMetrics(rect), cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2, maxX = rect.x + rect.width, maxY = rect.y + rect.height, radius = Math.min(rect.width, rect.height) * 0.4, kappa = radius * 0.5523;
-  switch (context.lineWidth = metrics.light, context.lineCap = "butt", context.setLineDash([]), context.beginPath(), corner) {
-    case "topLeft":
-      context.moveTo(cx, cy + radius), context.lineTo(cx, maxY), context.moveTo(cx + radius, cy), context.lineTo(maxX, cy), context.moveTo(cx, cy + radius), context.bezierCurveTo(cx, cy + radius - kappa, cx + radius - kappa, cy, cx + radius, cy);
-      break;
-    case "topRight":
-      context.moveTo(cx, cy + radius), context.lineTo(cx, maxY), context.moveTo(cx - radius, cy), context.lineTo(rect.x, cy), context.moveTo(cx - radius, cy), context.bezierCurveTo(cx - radius + kappa, cy, cx, cy + radius - kappa, cx, cy + radius);
-      break;
-    case "bottomRight":
-      context.moveTo(cx, cy - radius), context.lineTo(cx, rect.y), context.moveTo(cx - radius, cy), context.lineTo(rect.x, cy), context.moveTo(cx, cy - radius), context.bezierCurveTo(cx, cy - radius + kappa, cx - radius + kappa, cy, cx - radius, cy);
-      break;
-    case "bottomLeft":
-      context.moveTo(cx, cy - radius), context.lineTo(cx, rect.y), context.moveTo(cx + radius, cy), context.lineTo(maxX, cy), context.moveTo(cx + radius, cy), context.bezierCurveTo(cx + radius - kappa, cy, cx, cy - radius + kappa, cx, cy - radius);
-      break;
-  }
-  context.stroke();
-}
-function drawBlockElement(context, codePoint, rect) {
-  let maxX = rect.x + rect.width, maxY = rect.y + rect.height, lowerEighths = (count) => {
-    let height = rect.height * count / 8;
-    context.fillRect(rect.x, maxY - height, rect.width, height);
-  }, leftEighths = (count) => {
-    let width = rect.width * count / 8;
-    context.fillRect(rect.x, rect.y, width, rect.height);
-  };
-  switch (codePoint) {
-    case 9600:
-      return context.fillRect(rect.x, rect.y, rect.width, rect.height / 2), !0;
-    case 9601:
-      return lowerEighths(1), !0;
-    case 9602:
-      return lowerEighths(2), !0;
-    case 9603:
-      return lowerEighths(3), !0;
-    case 9604:
-      return lowerEighths(4), !0;
-    case 9605:
-      return lowerEighths(5), !0;
-    case 9606:
-      return lowerEighths(6), !0;
-    case 9607:
-      return lowerEighths(7), !0;
-    case 9608:
-      return context.fillRect(rect.x, rect.y, rect.width, rect.height), !0;
-    case 9609:
-      return leftEighths(7), !0;
-    case 9610:
-      return leftEighths(6), !0;
-    case 9611:
-      return leftEighths(5), !0;
-    case 9612:
-      return leftEighths(4), !0;
-    case 9613:
-      return leftEighths(3), !0;
-    case 9614:
-      return leftEighths(2), !0;
-    case 9615:
-      return leftEighths(1), !0;
-    case 9616:
-      return context.fillRect(rect.x + rect.width / 2, rect.y, rect.width / 2, rect.height), !0;
-    case 9617:
-      return drawShade(context, rect, "light"), !0;
-    case 9618:
-      return drawShade(context, rect, "medium"), !0;
-    case 9619:
-      return drawShade(context, rect, "dark"), !0;
-    case 9620:
-      return context.fillRect(rect.x, rect.y, rect.width, rect.height / 8), !0;
-    case 9621:
-      return context.fillRect(maxX - rect.width / 8, rect.y, rect.width / 8, rect.height), !0;
-    case 9622:
-      return fillQuadrants(context, rect, ["bottomLeft"]), !0;
-    case 9623:
-      return fillQuadrants(context, rect, ["bottomRight"]), !0;
-    case 9624:
-      return fillQuadrants(context, rect, ["topLeft"]), !0;
-    case 9625:
-      return fillQuadrants(context, rect, [
-        "topLeft",
-        "bottomLeft",
-        "bottomRight"
-      ]), !0;
-    case 9626:
-      return fillQuadrants(context, rect, ["topLeft", "bottomRight"]), !0;
-    case 9627:
-      return fillQuadrants(context, rect, [
-        "topLeft",
-        "topRight",
-        "bottomLeft"
-      ]), !0;
-    case 9628:
-      return fillQuadrants(context, rect, [
-        "topLeft",
-        "topRight",
-        "bottomRight"
-      ]), !0;
-    case 9629:
-      return fillQuadrants(context, rect, ["topRight"]), !0;
-    case 9630:
-      return fillQuadrants(context, rect, ["topRight", "bottomLeft"]), !0;
-    case 9631:
-      return fillQuadrants(context, rect, [
-        "topRight",
-        "bottomLeft",
-        "bottomRight"
-      ]), !0;
-    default:
-      return !1;
-  }
-}
-function fillQuadrants(context, rect, quadrants) {
-  let halfWidth = rect.width / 2, halfHeight = rect.height / 2;
-  for (let quadrant of quadrants)
-    switch (quadrant) {
-      case "topLeft":
-        context.fillRect(rect.x, rect.y, halfWidth, halfHeight);
-        break;
-      case "topRight":
-        context.fillRect(rect.x + halfWidth, rect.y, halfWidth, halfHeight);
-        break;
-      case "bottomLeft":
-        context.fillRect(rect.x, rect.y + halfHeight, halfWidth, halfHeight);
-        break;
-      case "bottomRight":
-        context.fillRect(rect.x + halfWidth, rect.y + halfHeight, halfWidth, halfHeight);
-        break;
-    }
-}
-function drawShade(context, rect, density) {
-  let pixels = density === "light" ? [[0, 0]] : density === "medium" ? [[0, 0], [1, 1]] : [
-    [0, 0],
-    [1, 0],
-    [0, 1]
-  ];
-  for (let y = rect.y;y < rect.y + rect.height; y += 2)
-    for (let x = rect.x;x < rect.x + rect.width; x += 2)
-      for (let [px, py] of pixels) {
-        let dotX = x + (px ?? 0), dotY = y + (py ?? 0);
-        if (dotX < rect.x + rect.width && dotY < rect.y + rect.height)
-          context.fillRect(dotX, dotY, 1, 1);
-      }
-}
-var brailleSubpixels = [
-  [
-    1,
-    0,
-    0
-  ],
-  [
-    8,
-    1,
-    0
-  ],
-  [
-    2,
-    0,
-    1
-  ],
-  [
-    16,
-    1,
-    1
-  ],
-  [
-    4,
-    0,
-    2
-  ],
-  [
-    32,
-    1,
-    2
-  ],
-  [
-    64,
-    0,
-    3
-  ],
-  [
-    128,
-    1,
-    3
-  ]
-];
-function drawBraille(context, codePoint, rect) {
-  let mask = codePoint - 10240;
-  if (mask === 0)
-    return !0;
-  let cellWidth = rect.width / 2, rowHeight = rect.height / 4;
-  for (let [bit, col, row] of brailleSubpixels) {
-    if ((mask & bit) === 0)
-      continue;
-    let x = rect.x + col * cellWidth, y = rect.y + row * rowHeight;
-    context.fillRect(x, y, cellWidth, rowHeight);
-  }
-  return !0;
-}
-
-// dist/src/TextDecorationGeometry.js
-function emitTextDecoration(sink, pattern, x, y, width, phaseX = x) {
-  if (pattern === "double") {
-    sink.fillRect(x, y - 1.5, width, 1), sink.fillRect(x, y + 0.5, width, 1);
-    return;
-  }
-  if (pattern === "curly") {
-    let start = x - positiveRemainder(phaseX, 6);
-    sink.lineWidth = 1, sink.lineCap = "butt", sink.setLineDash([]), sink.beginPath(), sink.moveTo(start, y);
-    for (let p2 = start;p2 < x + width; p2 += 6)
-      sink.bezierCurveTo(p2 + 1, y - 2, p2 + 2, y - 2, p2 + 3, y), sink.bezierCurveTo(p2 + 4, y + 2, p2 + 5, y + 2, p2 + 6, y);
-    sink.stroke();
-    return;
-  }
-  let patternLengths = {
-    solid: [width],
-    dot: [1, 3],
-    dash: [4, 3],
-    dashDot: [
-      4,
-      3,
-      1,
-      3
-    ],
-    dashDotDot: [
-      4,
-      3,
-      1,
-      3,
-      1,
-      3
-    ]
-  }[pattern] ?? [width];
-  if (pattern === "solid") {
-    sink.fillRect(x, y - 0.5, width, 1);
-    return;
-  }
-  let p = x - positiveRemainder(phaseX, patternLengths.reduce((sum, value) => sum + value, 0));
-  while (p < x + width)
-    for (let [index, length] of patternLengths.entries()) {
-      let left = Math.max(x, p), right = Math.min(x + width, p + length);
-      if (index % 2 === 0 && right > left)
-        sink.fillRect(left, y - 0.5, right - left, 1);
-      p += length;
-    }
-}
-function positiveRemainder(value, divisor) {
-  return (value % divisor + divisor) % divisor;
-}
-
-// dist/src/DomTextSpacing.js
-function readDomTextSpacing(mount) {
-  let view = mount.ownerDocument?.defaultView;
-  if (!view)
-    return {};
-  let text = mount.querySelector(".webhost-scene__surface-row [data-column]"), root = mount.querySelector(".webhost-scene__surface--dom") ?? (mount.matches?.(".webhost-scene__surface--dom") ? mount : null);
-  if (!text || !root) {
-    let canvas = mount.querySelector("canvas.webhost-scene__surface");
-    if (!canvas)
-      return {};
-    let computed2 = view.getComputedStyle(canvas), spacing = {};
-    for (let key of [
-      "letterSpacing",
-      "wordSpacing",
-      "lineHeight"
-    ]) {
-      let value = Number.parseFloat(computed2[key]);
-      if (Number.isFinite(value) && value > 0)
-        spacing[key] = value;
-    }
-    return spacing;
-  }
-  let computed = view.getComputedStyle(text), result = {};
-  for (let key of [
-    "letterSpacing",
-    "wordSpacing",
-    "lineHeight"
-  ]) {
-    let authored = key === "lineHeight" ? Number.parseFloat(computed.fontSize) * 1.5 : Number.parseFloat(text.style[key]) || 0, actual = Number.parseFloat(computed[key]) || 0;
-    if (Number.isFinite(actual) && Math.abs(actual - authored) > 0.015625)
-      result[key] = actual;
-  }
-  return result;
-}
-
-// dist/src/ImageAllocationBudget.js
-function admitsImageBytes(bytes) {
-  let size = imageSize(bytes);
-  return size !== void 0 && admitsImageSize(...size);
-}
-function admitsImageSize(width, height) {
-  return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 && width <= 8192 && height <= 8192 && width * height <= 16777216;
-}
-function imageSize(bytes) {
-  let view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (bytes.length >= 24 && view.getUint32(0) === 2303741511 && view.getUint32(4) === 218765834 && view.getUint32(12) === 1229472850)
-    return [view.getUint32(16), view.getUint32(20)];
-  if (bytes.length >= 10 && view.getUint32(0) === 1195984440 && (bytes[4] === 55 || bytes[4] === 57) && bytes[5] === 97)
-    return [view.getUint16(6, !0), view.getUint16(8, !0)];
-  if (bytes.length < 4 || view.getUint16(0) !== 65496)
-    return;
-  let offset = 2;
-  while (offset < bytes.length) {
-    if (bytes[offset++] !== 255)
-      return;
-    while (bytes[offset] === 255)
-      offset++;
-    let marker = bytes[offset++];
-    if (marker === void 0 || marker === 218 || marker === 217)
-      return;
-    if (marker === 1 || marker >= 208 && marker <= 215)
-      continue;
-    if (offset + 2 > bytes.length)
-      return;
-    let length = view.getUint16(offset);
-    if (length < 2 || offset + length > bytes.length)
-      return;
-    if (marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204) {
-      if (length < 8)
-        return;
-      return [view.getUint16(offset + 5), view.getUint16(offset + 3)];
-    }
-    offset += length;
-  }
-}
-
-// dist/src/StaticGif.js
-function firstGifFrame(bytes) {
-  let fail = () => {
-    throw Error("Invalid GIF container");
-  };
-  if (bytes.length < 13 || String.fromCharCode(...bytes.subarray(0, 6)) !== "GIF89a" && String.fromCharCode(...bytes.subarray(0, 6)) !== "GIF87a")
-    return fail();
-  let offset = 13 + (bytes[10] & 128 ? 3 * 2 ** ((bytes[10] & 7) + 1) : 0);
-  if (offset > bytes.length)
-    return fail();
-  let header = bytes.slice(0, offset), control = /* @__PURE__ */ new Uint8Array(0), subBlocks = () => {
-    while (offset < bytes.length) {
-      let size = bytes[offset++];
-      if (!size)
-        return;
-      if (offset += size, offset > bytes.length)
-        return fail();
-    }
-    return fail();
-  };
-  while (offset < bytes.length) {
-    let start = offset, marker = bytes[offset++];
-    if (marker === 33) {
-      let label = bytes[offset++];
-      if (label === 249 && bytes[offset] !== 4)
-        return fail();
-      if (subBlocks(), label === 249)
-        control = bytes.slice(start, offset);
-    } else if (marker === 44) {
-      if (offset + 9 > bytes.length)
-        return fail();
-      let word = (at) => bytes[at] | bytes[at + 1] << 8, width = word(offset + 4), height = word(offset + 6);
-      if (!width || !height || word(offset) + width > word(6) || word(offset + 2) + height > word(8))
-        return fail();
-      let packed = bytes[offset + 8];
-      if (offset += 9 + (packed & 128 ? 3 * 2 ** ((packed & 7) + 1) : 0), offset >= bytes.length)
-        return fail();
-      if (bytes[offset] < 2 || bytes[offset] > 8)
-        return fail();
-      offset++, subBlocks();
-      let frame = bytes.subarray(start, offset), result = new Uint8Array(header.length + control.length + frame.length + 1);
-      return result.set(header), result.set(control, header.length), result.set(frame, header.length + control.length), result[result.length - 1] = 59, result;
-    } else
-      return fail();
-  }
-  return fail();
-}
-
-// dist/src/SurfacePainterConformanceControl.js
-var canvasControls = /* @__PURE__ */ new WeakMap;
-function registerCanvasSurfacePainterConformanceControl(painter, control) {
-  canvasControls.set(painter, control);
 }
 
 // dist/src/AccessibilityRequests.js
@@ -3819,6 +2554,1546 @@ function nativeTextSelection(input) {
   };
 }
 
+// dist/src/CanvasFocusIndicator.js
+var CanvasFocusIndicator = class {
+  terminal;
+  element = document.createElement("div");
+  ring = document.createElement("div");
+  caret = document.createElement("div");
+  hasFocus = !1;
+  presentation;
+  constructor(terminal) {
+    this.terminal = terminal, this.element.className = "webhost-scene__focus-layer", this.element.setAttribute("aria-hidden", "true"), Object.assign(this.element.style, {
+      position: "absolute",
+      pointerEvents: "none",
+      userSelect: "none",
+      zIndex: "3",
+      boxSizing: "border-box",
+      margin: "0",
+      padding: "0",
+      border: "0"
+    }), this.ring.className = "webhost-scene__focus-ring", this.caret.className = "webhost-scene__caret";
+    for (let item of [this.ring, this.caret])
+      Object.assign(item.style, {
+        position: "absolute",
+        boxSizing: "border-box",
+        margin: "0",
+        padding: "0",
+        border: "0",
+        minWidth: "0",
+        maxWidth: "none",
+        minHeight: "0",
+        maxHeight: "none",
+        pointerEvents: "none"
+      });
+    this.element.append(this.ring, this.caret), this.element.hidden = !0, terminal.appendChild(this.element), terminal.addEventListener("focusin", this.refresh), terminal.addEventListener("focusout", this.refresh);
+  }
+  refresh = () => {
+    if (this.presentation)
+      this.paintFocus();
+    this.element.hidden = !this.hasFocus || !this.terminal.contains?.(document.activeElement), this.element.style.display = this.element.hidden ? "none" : "block";
+  };
+  present(frame, metrics, offsetX = 0, offsetY = 0) {
+    this.presentation = {
+      frame,
+      metrics,
+      offsetX,
+      offsetY
+    }, this.refresh();
+  }
+  paintFocus() {
+    let { frame, metrics, offsetX, offsetY } = this.presentation, active = document.activeElement?.closest("[data-accessibility-id]"), activeID = active && this.terminal.contains(active) ? active.dataset.accessibilityId : void 0, focused = frame?.accessibilityTree?.find((node) => !node.hidden && (activeID ? node.id === activeID : node.isFocused));
+    if (this.hasFocus = focused !== void 0, this.element.style.left = `${offsetX}px`, this.element.style.top = `${offsetY}px`, this.element.style.width = `${metrics.columns * metrics.cellWidth}px`, this.element.style.height = `${metrics.rows * metrics.cellHeight}px`, this.element.style.overflow = "hidden", focused) {
+      let [x, y, width, height] = focused.rect, forced = globalThis.matchMedia?.("(forced-colors: active)").matches, color = forced ? "CanvasText" : focusColor(metrics.style.theme.background), companionColor = forced ? "Canvas" : color === "#000000" ? "#ffffff" : "#000000";
+      Object.assign(this.ring.style, {
+        left: `${x * metrics.cellWidth}px`,
+        top: `${y * metrics.cellHeight}px`,
+        width: `${Math.max(1, width) * metrics.cellWidth}px`,
+        height: `${Math.max(1, height) * metrics.cellHeight}px`,
+        outline: `2px solid ${color}`,
+        outlineOffset: "-2px",
+        boxShadow: `inset 0 0 0 4px ${companionColor}`,
+        forcedColorAdjust: "none"
+      });
+      let anchor = focused.cursorAnchor;
+      if (this.caret.hidden = !anchor || !focused.isFocused || focused.isEnabled === !1 || ![
+        "textField",
+        "textEditor",
+        "secureField"
+      ].includes(focused.role), this.caret.style.display = this.caret.hidden ? "none" : "block", anchor)
+        Object.assign(this.caret.style, {
+          left: `${anchor[0] * metrics.cellWidth}px`,
+          top: `${anchor[1] * metrics.cellHeight}px`,
+          width: "2px",
+          height: `${metrics.cellHeight}px`,
+          background: color,
+          boxShadow: `1px 0 0 ${companionColor}`,
+          forcedColorAdjust: "none"
+        });
+    }
+  }
+  dispose() {
+    this.terminal.removeEventListener("focusin", this.refresh), this.terminal.removeEventListener("focusout", this.refresh), this.hasFocus = !1, this.presentation = void 0, this.element.remove();
+  }
+};
+function focusColor(background) {
+  let hex = background.match(/^#([\da-f]{6})/i)?.[1];
+  if (!hex)
+    return "#ffffff";
+  let channels = [
+    0,
+    2,
+    4
+  ].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4), luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? "#000000" : "#ffffff";
+}
+
+// dist/src/SurfaceTypography.js
+function fontForStyle(terminalStyle, style) {
+  let emphasis = style?.em ?? 0;
+  return `${(emphasis & 2) !== 0 ? "italic " : ""}${(emphasis & 1) !== 0 ? "700 " : ""}${terminalStyle.fontSize}px ${terminalStyle.fontFamily}`;
+}
+
+// dist/src/CanvasCellMetrics.js
+var CanvasCellProbe = class {
+  mount;
+  element;
+  faces;
+  styleKey;
+  canvas;
+  constructor(mount) {
+    this.mount = mount;
+    let doc = mount.ownerDocument ?? document;
+    this.canvas = mount.querySelector?.("canvas.webhost-scene__surface") ?? void 0, this.element = doc.createElement("div"), this.element.setAttribute("aria-hidden", "true"), Object.assign(this.element.style, {
+      position: "absolute",
+      visibility: "hidden",
+      pointerEvents: "none",
+      userSelect: "none",
+      width: "max-content",
+      height: "auto",
+      left: "0",
+      top: "0",
+      overflow: "hidden",
+      contain: "layout style",
+      margin: "0",
+      padding: "0",
+      border: "0"
+    }), this.faces = [
+      0,
+      1,
+      2,
+      3
+    ].map(() => {
+      let line = doc.createElement("div"), text = doc.createElement("span"), baseline = doc.createElement("span");
+      return Object.assign(baseline.style, {
+        display: "inline-block",
+        width: "0",
+        height: "0",
+        padding: "0",
+        margin: "0",
+        border: "0",
+        verticalAlign: "baseline"
+      }), line.append(text, baseline), this.element.appendChild(line), {
+        line,
+        text,
+        baseline
+      };
+    }), mount.appendChild(this.element);
+  }
+  configure(style) {
+    let key = fontForStyle(style);
+    if (key === this.styleKey)
+      return;
+    this.styleKey = key, this.faces.forEach(({ line, text }, em) => {
+      Object.assign(line.style, {
+        display: "block",
+        width: "max-content",
+        height: "auto",
+        padding: "0",
+        margin: "0",
+        border: "0",
+        font: fontForStyle(style, { em }),
+        lineHeight: "1.35",
+        whiteSpace: "pre"
+      }), Object.assign(text.style, {
+        display: "inline",
+        font: "inherit",
+        lineHeight: "1.35",
+        padding: "0",
+        margin: "0",
+        border: "0",
+        fontVariantLigatures: "none",
+        fontKerning: "none",
+        fontSynthesis: "none",
+        letterSpacing: "0px",
+        wordSpacing: "0px",
+        whiteSpace: "pre",
+        direction: "ltr",
+        unicodeBidi: "isolate"
+      }), text.textContent = "W".repeat(64);
+    });
+  }
+  measure(style, scaleX, scaleY) {
+    let canvasCSS = this.canvas && this.mount.ownerDocument?.defaultView?.getComputedStyle(this.canvas);
+    if (canvasCSS)
+      style = {
+        ...style,
+        fontSize: Number.parseFloat(canvasCSS.fontSize) || style.fontSize,
+        fontFamily: canvasCSS.fontFamily || style.fontFamily
+      };
+    this.configure(style);
+    let spacing = {};
+    if (canvasCSS)
+      for (let key of [
+        "letterSpacing",
+        "wordSpacing",
+        "lineHeight"
+      ]) {
+        let value = Number.parseFloat(canvasCSS[key]);
+        if (Number.isFinite(value) && value > 0)
+          spacing[key] = value;
+      }
+    for (let { line, text } of this.faces)
+      line.style.lineHeight = text.style.lineHeight = spacing.lineHeight === void 0 ? "1.35" : `${spacing.lineHeight}px`, text.style.letterSpacing = `${spacing.letterSpacing ?? 0}px`, text.style.wordSpacing = `${spacing.wordSpacing ?? 0}px`;
+    let width = 0, height = 0, baseline = 0;
+    for (let face2 of this.faces) {
+      let rect = face2.text.getBoundingClientRect(), line = face2.line.getBoundingClientRect();
+      if (!(rect.width > 0 && line.height > 0))
+        return;
+      width = Math.max(width, rect.width / scaleX / 64), height = Math.max(height, line.height / scaleY), baseline = Math.max(baseline, (face2.baseline.getBoundingClientRect().top - line.top) / scaleY);
+    }
+    let baseAdvance = width, face = this.faces[0];
+    for (let [sample, span] of [
+      [" ", 1],
+      ["é", 1],
+      ["漢", 2],
+      ["\uD83D\uDE42", 2],
+      ["\uD83D\uDC69‍\uD83D\uDCBB", 2]
+    ]) {
+      face.text.textContent = sample;
+      let rect = face.text.getBoundingClientRect();
+      width = Math.max(width, rect.width / scaleX / span), height = Math.max(height, face.line.getBoundingClientRect().height / scaleY);
+    }
+    if (face.text.textContent = "W".repeat(64), ![
+      width,
+      height,
+      baseline
+    ].every(Number.isFinite) || width <= 0 || height <= 0)
+      return;
+    let computed = this.mount.ownerDocument?.defaultView?.getComputedStyle(face.text);
+    return {
+      width: Math.ceil(width - 0.03125),
+      height: Math.ceil(height - 0.03125),
+      advance: baseAdvance,
+      baseline,
+      fontSize: Number.parseFloat(computed?.fontSize ?? "") || style.fontSize,
+      fontFamily: computed?.fontFamily || style.fontFamily,
+      spacingKey: JSON.stringify(spacing)
+    };
+  }
+  dispose() {
+    this.element.remove();
+  }
+};
+
+// dist/src/CanvasGeometry.js
+function makeCanvasGeometry(revision, fontIdentity, cells, content) {
+  let numbers = [
+    revision,
+    cells.width,
+    cells.height,
+    cells.baseline,
+    cells.fontSize,
+    ...Object.values(content)
+  ];
+  if (!Number.isSafeInteger(revision) || revision < 1 || !numbers.every(Number.isFinite) || content.width <= 0 || content.height <= 0 || cells.width <= 0 || cells.height <= 0 || content.scaleX <= 0 || content.scaleY <= 0)
+    return;
+  let cellWidth = Math.ceil(cells.width), cellHeight = Math.ceil(cells.height), requestedColumns = Math.floor(content.width / cellWidth), requestedRows = Math.floor(content.height / cellHeight);
+  if (requestedColumns < 1 || requestedRows < 1)
+    return;
+  let columns = Math.min(HOST_WIRE_MAX_GRID_DIMENSION, requestedColumns), rows = Math.min(HOST_WIRE_MAX_GRID_DIMENSION, requestedRows, Math.floor(HOST_WIRE_MAX_GRID_CELLS / columns));
+  return Object.freeze({
+    revision,
+    fontIdentity,
+    fontSize: cells.fontSize,
+    cellWidth,
+    cellHeight,
+    baseline: cells.baseline,
+    columns,
+    rows,
+    content: Object.freeze({ ...content }),
+    bounded: columns !== requestedColumns || rows !== requestedRows
+  });
+}
+function validateTransforms(mount) {
+  let view = mount.ownerDocument?.defaultView;
+  if (!view)
+    return;
+  for (let node = mount;node; node = node.parentElement) {
+    let css = view.getComputedStyle(node);
+    if (css.perspective !== "none" || css.rotate && css.rotate !== "none" && css.rotate !== "0deg")
+      throw Error("Canvas host supports positive axis-aligned scale and translation; rotation, skew and perspective require a different embedding.");
+    if (css.scale && css.scale !== "none" && css.scale.split(/\s+/).some((v) => Number(v) <= 0))
+      throw Error("Canvas host requires a positive embedding scale.");
+    if (css.transform !== "none") {
+      let matrix = new DOMMatrixReadOnly(css.transform);
+      if (!matrix.is2D || Math.abs(matrix.b) > 0.00000001 || Math.abs(matrix.c) > 0.00000001 || matrix.a <= 0 || matrix.d <= 0)
+        throw Error("Canvas host supports positive axis-aligned scale and translation; rotation, skew and perspective require a different embedding.");
+    }
+  }
+}
+function measureCanvasContentBox(mount) {
+  let rect = mount.getBoundingClientRect();
+  if (!(rect.width > 0 && rect.height > 0))
+    return;
+  validateTransforms(mount);
+  let css = mount.ownerDocument?.defaultView?.getComputedStyle(mount), number = (value) => Number.parseFloat(value ?? "") || 0, pl = number(css?.paddingLeft), pr = number(css?.paddingRight), pt = number(css?.paddingTop), pb = number(css?.paddingBottom), bl = number(css?.borderLeftWidth), br = number(css?.borderRightWidth), bt = number(css?.borderTopWidth), bb = number(css?.borderBottomWidth), borderBox = css?.boxSizing === "border-box", width = css ? number(css.width) - (borderBox ? pl + pr + bl + br : 0) : rect.width, height = css ? number(css.height) - (borderBox ? pt + pb + bt + bb : 0) : rect.height, scaleX = rect.width / (width + pl + pr + bl + br), scaleY = rect.height / (height + pt + pb + bt + bb);
+  if (!(width > 0 && height > 0 && scaleX > 0 && scaleY > 0))
+    return;
+  return {
+    width,
+    height,
+    scaleX,
+    scaleY,
+    left: rect.left + (bl + pl) * scaleX,
+    top: rect.top + (bt + pt) * scaleY,
+    offsetX: pl,
+    offsetY: pt
+  };
+}
+var CanvasGeometryController = class {
+  mount;
+  probe;
+  pending;
+  presented;
+  typography;
+  constructor(mount) {
+    this.mount = mount, this.probe = new CanvasCellProbe(mount);
+  }
+  measure(style) {
+    let content = measureCanvasContentBox(this.mount);
+    if (!content)
+      return;
+    let cells = this.probe.measure(style, content.scaleX, content.scaleY);
+    if (!cells)
+      return;
+    let prior = this.typography;
+    if (prior?.identity === (cells.fontFamily ?? style.fontFamily) && prior.cells.fontSize === cells.fontSize && prior.cells.spacingKey === cells.spacingKey && Math.abs(prior.cells.advance - cells.advance) <= 0.03125 && prior.cells.height === cells.height)
+      cells = prior.cells;
+    else
+      this.typography = {
+        identity: cells.fontFamily ?? style.fontFamily,
+        cells
+      };
+    let previous = this.pending, next = makeCanvasGeometry(previous?.revision ?? 1, cells.fontFamily ?? style.fontFamily, cells, content);
+    if (!next)
+      return;
+    let layoutChanged = previous && [
+      "fontIdentity",
+      "fontSize",
+      "cellWidth",
+      "cellHeight",
+      "columns",
+      "rows"
+    ].some((key) => previous[key] !== next[key]);
+    if (layoutChanged && previous.revision >= Number.MAX_SAFE_INTEGER)
+      throw Error("Canvas geometry revision exhausted; remount the scene.");
+    return this.pending = Object.freeze({
+      ...next,
+      revision: next.revision + (layoutChanged ? 1 : 0)
+    }), this.pending;
+  }
+  present(snapshot) {
+    this.presented = snapshot;
+  }
+  dispose() {
+    this.probe.dispose(), this.pending = void 0, this.presented = void 0;
+  }
+};
+
+// dist/src/RasterAllocationBudget.js
+function boundedCanvasSize(cssWidth, cssHeight, scale) {
+  if (![
+    cssWidth,
+    cssHeight,
+    scale
+  ].every((value) => Number.isFinite(value) && value > 0))
+    return {
+      width: 1,
+      height: 1,
+      scale: 1
+    };
+  let requestedWidth = Math.ceil(cssWidth * scale), requestedHeight = Math.ceil(cssHeight * scale);
+  if (requestedWidth <= 8192 && requestedHeight <= 8192 && requestedWidth * requestedHeight <= 16777216)
+    return {
+      width: requestedWidth,
+      height: requestedHeight,
+      scale
+    };
+  let boundedScale = Math.min(scale, 8192 / cssWidth, 8192 / cssHeight, Math.sqrt(16777216 / cssWidth / cssHeight));
+  return {
+    width: Math.max(1, Math.floor(cssWidth * boundedScale)),
+    height: Math.max(1, Math.floor(cssHeight * boundedScale)),
+    scale: boundedScale
+  };
+}
+
+// dist/src/SurfaceRenderer.js
+function resolvedSurfaceForeground(style, terminalStyle) {
+  if ((style?.em ?? 0) & 16)
+    return style?.bg ?? terminalStyle.theme.background;
+  return style?.fg ?? terminalStyle.theme.foreground;
+}
+function resolvedSurfaceBackground(style, terminalStyle) {
+  if ((style?.em ?? 0) & 16)
+    return style?.fg ?? terminalStyle.theme.foreground;
+  return style?.bg;
+}
+
+// dist/src/StaticGif.js
+function firstGifFrame(bytes) {
+  let fail = () => {
+    throw Error("Invalid GIF container");
+  };
+  if (bytes.length < 13 || String.fromCharCode(...bytes.subarray(0, 6)) !== "GIF89a" && String.fromCharCode(...bytes.subarray(0, 6)) !== "GIF87a")
+    return fail();
+  let offset = 13 + (bytes[10] & 128 ? 3 * 2 ** ((bytes[10] & 7) + 1) : 0);
+  if (offset > bytes.length)
+    return fail();
+  let header = bytes.slice(0, offset), control = /* @__PURE__ */ new Uint8Array(0), subBlocks = () => {
+    while (offset < bytes.length) {
+      let size = bytes[offset++];
+      if (!size)
+        return;
+      if (offset += size, offset > bytes.length)
+        return fail();
+    }
+    return fail();
+  };
+  while (offset < bytes.length) {
+    let start = offset, marker = bytes[offset++];
+    if (marker === 33) {
+      let label = bytes[offset++];
+      if (label === 249 && bytes[offset] !== 4)
+        return fail();
+      if (subBlocks(), label === 249)
+        control = bytes.slice(start, offset);
+    } else if (marker === 44) {
+      if (offset + 9 > bytes.length)
+        return fail();
+      let word = (at) => bytes[at] | bytes[at + 1] << 8, width = word(offset + 4), height = word(offset + 6);
+      if (!width || !height || word(offset) + width > word(6) || word(offset + 2) + height > word(8))
+        return fail();
+      let packed = bytes[offset + 8];
+      if (offset += 9 + (packed & 128 ? 3 * 2 ** ((packed & 7) + 1) : 0), offset >= bytes.length)
+        return fail();
+      if (bytes[offset] < 2 || bytes[offset] > 8)
+        return fail();
+      offset++, subBlocks();
+      let frame = bytes.subarray(start, offset), result = new Uint8Array(header.length + control.length + frame.length + 1);
+      return result.set(header), result.set(control, header.length), result.set(frame, header.length + control.length), result[result.length - 1] = 59, result;
+    } else
+      return fail();
+  }
+  return fail();
+}
+
+// dist/src/TextDecorationGeometry.js
+function emitTextDecoration(sink, pattern, x, y, width) {
+  if (pattern === "double") {
+    sink.fillRect(x, y - 1.5, width, 1), sink.fillRect(x, y + 0.5, width, 1);
+    return;
+  }
+  if (pattern === "curly") {
+    let start = x - positiveRemainder(x, 6);
+    sink.lineWidth = 1, sink.lineCap = "butt", sink.setLineDash([]), sink.beginPath(), sink.moveTo(start, y);
+    for (let p2 = start;p2 < x + width; p2 += 6)
+      sink.bezierCurveTo(p2 + 1, y - 2, p2 + 2, y - 2, p2 + 3, y), sink.bezierCurveTo(p2 + 4, y + 2, p2 + 5, y + 2, p2 + 6, y);
+    sink.stroke();
+    return;
+  }
+  let patternLengths = {
+    solid: [width],
+    dot: [1, 3],
+    dash: [4, 3],
+    dashDot: [
+      4,
+      3,
+      1,
+      3
+    ],
+    dashDotDot: [
+      4,
+      3,
+      1,
+      3,
+      1,
+      3
+    ]
+  }[pattern] ?? [width];
+  if (pattern === "solid") {
+    sink.fillRect(x, y - 0.5, width, 1);
+    return;
+  }
+  let p = x - positiveRemainder(x, patternLengths.reduce((sum, value) => sum + value, 0));
+  while (p < x + width)
+    for (let [index, length] of patternLengths.entries()) {
+      let left = Math.max(x, p), right = Math.min(x + width, p + length);
+      if (index % 2 === 0 && right > left)
+        sink.fillRect(left, y - 0.5, right - left, 1);
+      p += length;
+    }
+}
+function positiveRemainder(value, divisor) {
+  return (value % divisor + divisor) % divisor;
+}
+
+// dist/src/GlyphGeometry.js
+var lineSpecs = {
+  9472: [
+    0,
+    1,
+    0,
+    1
+  ],
+  9473: [
+    0,
+    2,
+    0,
+    2
+  ],
+  9474: [
+    1,
+    0,
+    1,
+    0
+  ],
+  9475: [
+    2,
+    0,
+    2,
+    0
+  ],
+  9484: [
+    0,
+    1,
+    1,
+    0
+  ],
+  9485: [
+    0,
+    2,
+    1,
+    0
+  ],
+  9486: [
+    0,
+    1,
+    2,
+    0
+  ],
+  9487: [
+    0,
+    2,
+    2,
+    0
+  ],
+  9488: [
+    0,
+    0,
+    1,
+    1
+  ],
+  9489: [
+    0,
+    0,
+    1,
+    2
+  ],
+  9490: [
+    0,
+    0,
+    2,
+    1
+  ],
+  9491: [
+    0,
+    0,
+    2,
+    2
+  ],
+  9492: [
+    1,
+    1,
+    0,
+    0
+  ],
+  9493: [
+    1,
+    2,
+    0,
+    0
+  ],
+  9494: [
+    2,
+    1,
+    0,
+    0
+  ],
+  9495: [
+    2,
+    2,
+    0,
+    0
+  ],
+  9496: [
+    1,
+    0,
+    0,
+    1
+  ],
+  9497: [
+    1,
+    0,
+    0,
+    2
+  ],
+  9498: [
+    2,
+    0,
+    0,
+    1
+  ],
+  9499: [
+    2,
+    0,
+    0,
+    2
+  ],
+  9500: [
+    1,
+    1,
+    1,
+    0
+  ],
+  9501: [
+    1,
+    2,
+    1,
+    0
+  ],
+  9502: [
+    2,
+    1,
+    1,
+    0
+  ],
+  9503: [
+    1,
+    1,
+    2,
+    0
+  ],
+  9504: [
+    2,
+    1,
+    2,
+    0
+  ],
+  9505: [
+    2,
+    2,
+    1,
+    0
+  ],
+  9506: [
+    1,
+    2,
+    2,
+    0
+  ],
+  9507: [
+    2,
+    2,
+    2,
+    0
+  ],
+  9508: [
+    1,
+    0,
+    1,
+    1
+  ],
+  9509: [
+    1,
+    0,
+    1,
+    2
+  ],
+  9510: [
+    2,
+    0,
+    1,
+    1
+  ],
+  9511: [
+    1,
+    0,
+    2,
+    1
+  ],
+  9512: [
+    2,
+    0,
+    2,
+    1
+  ],
+  9513: [
+    2,
+    0,
+    1,
+    2
+  ],
+  9514: [
+    1,
+    0,
+    2,
+    2
+  ],
+  9515: [
+    2,
+    0,
+    2,
+    2
+  ],
+  9516: [
+    0,
+    1,
+    1,
+    1
+  ],
+  9517: [
+    0,
+    1,
+    1,
+    2
+  ],
+  9518: [
+    0,
+    2,
+    1,
+    1
+  ],
+  9519: [
+    0,
+    2,
+    1,
+    2
+  ],
+  9520: [
+    0,
+    1,
+    2,
+    1
+  ],
+  9521: [
+    0,
+    1,
+    2,
+    2
+  ],
+  9522: [
+    0,
+    2,
+    2,
+    1
+  ],
+  9523: [
+    0,
+    2,
+    2,
+    2
+  ],
+  9524: [
+    1,
+    1,
+    0,
+    1
+  ],
+  9525: [
+    1,
+    1,
+    0,
+    2
+  ],
+  9526: [
+    1,
+    2,
+    0,
+    1
+  ],
+  9527: [
+    1,
+    2,
+    0,
+    2
+  ],
+  9528: [
+    2,
+    1,
+    0,
+    1
+  ],
+  9529: [
+    2,
+    1,
+    0,
+    2
+  ],
+  9530: [
+    2,
+    2,
+    0,
+    1
+  ],
+  9531: [
+    2,
+    2,
+    0,
+    2
+  ],
+  9532: [
+    1,
+    1,
+    1,
+    1
+  ],
+  9533: [
+    1,
+    1,
+    1,
+    2
+  ],
+  9534: [
+    1,
+    2,
+    1,
+    1
+  ],
+  9535: [
+    1,
+    2,
+    1,
+    2
+  ],
+  9536: [
+    2,
+    1,
+    1,
+    1
+  ],
+  9537: [
+    1,
+    1,
+    2,
+    1
+  ],
+  9538: [
+    2,
+    1,
+    2,
+    1
+  ],
+  9539: [
+    2,
+    1,
+    1,
+    2
+  ],
+  9540: [
+    2,
+    2,
+    1,
+    1
+  ],
+  9541: [
+    1,
+    1,
+    2,
+    2
+  ],
+  9542: [
+    1,
+    2,
+    2,
+    1
+  ],
+  9543: [
+    2,
+    2,
+    1,
+    2
+  ],
+  9544: [
+    1,
+    2,
+    2,
+    2
+  ],
+  9545: [
+    2,
+    1,
+    2,
+    2
+  ],
+  9546: [
+    2,
+    2,
+    2,
+    1
+  ],
+  9547: [
+    2,
+    2,
+    2,
+    2
+  ],
+  9552: [
+    0,
+    3,
+    0,
+    3
+  ],
+  9553: [
+    3,
+    0,
+    3,
+    0
+  ],
+  9554: [
+    0,
+    3,
+    1,
+    0
+  ],
+  9555: [
+    0,
+    1,
+    3,
+    0
+  ],
+  9556: [
+    0,
+    3,
+    3,
+    0
+  ],
+  9557: [
+    0,
+    0,
+    1,
+    3
+  ],
+  9558: [
+    0,
+    0,
+    3,
+    1
+  ],
+  9559: [
+    0,
+    0,
+    3,
+    3
+  ],
+  9560: [
+    1,
+    3,
+    0,
+    0
+  ],
+  9561: [
+    3,
+    1,
+    0,
+    0
+  ],
+  9562: [
+    3,
+    3,
+    0,
+    0
+  ],
+  9563: [
+    1,
+    0,
+    0,
+    3
+  ],
+  9564: [
+    3,
+    0,
+    0,
+    1
+  ],
+  9565: [
+    3,
+    0,
+    0,
+    3
+  ],
+  9566: [
+    1,
+    3,
+    1,
+    0
+  ],
+  9567: [
+    3,
+    1,
+    3,
+    0
+  ],
+  9568: [
+    3,
+    3,
+    3,
+    0
+  ],
+  9569: [
+    1,
+    0,
+    1,
+    3
+  ],
+  9570: [
+    3,
+    0,
+    3,
+    1
+  ],
+  9571: [
+    3,
+    0,
+    3,
+    3
+  ],
+  9572: [
+    0,
+    3,
+    1,
+    3
+  ],
+  9573: [
+    0,
+    1,
+    3,
+    1
+  ],
+  9574: [
+    0,
+    3,
+    3,
+    3
+  ],
+  9575: [
+    1,
+    3,
+    0,
+    3
+  ],
+  9576: [
+    3,
+    1,
+    0,
+    1
+  ],
+  9577: [
+    3,
+    3,
+    0,
+    3
+  ],
+  9578: [
+    1,
+    3,
+    1,
+    3
+  ],
+  9579: [
+    3,
+    1,
+    3,
+    1
+  ],
+  9580: [
+    3,
+    3,
+    3,
+    3
+  ],
+  9588: [
+    0,
+    0,
+    0,
+    1
+  ],
+  9589: [
+    1,
+    0,
+    0,
+    0
+  ],
+  9590: [
+    0,
+    1,
+    0,
+    0
+  ],
+  9591: [
+    0,
+    0,
+    1,
+    0
+  ],
+  9592: [
+    0,
+    0,
+    0,
+    2
+  ],
+  9593: [
+    2,
+    0,
+    0,
+    0
+  ],
+  9594: [
+    0,
+    2,
+    0,
+    0
+  ],
+  9595: [
+    0,
+    0,
+    2,
+    0
+  ],
+  9596: [
+    0,
+    2,
+    0,
+    1
+  ],
+  9597: [
+    1,
+    0,
+    2,
+    0
+  ],
+  9598: [
+    0,
+    1,
+    0,
+    2
+  ],
+  9599: [
+    2,
+    0,
+    1,
+    0
+  ]
+};
+function canRenderGeometricGlyph(text) {
+  let codePoint = singleCodePoint(text);
+  if (codePoint === void 0)
+    return !1;
+  return codePoint >= 9472 && codePoint <= 9631 || codePoint >= 10240 && codePoint <= 10495;
+}
+function emitGlyphGeometry(context, text, rect) {
+  let codePoint = singleCodePoint(text);
+  if (codePoint === void 0)
+    return !1;
+  if (codePoint >= 9472 && codePoint <= 9599)
+    return drawBoxDrawingCodePoint(context, codePoint, rect);
+  if (codePoint >= 9600 && codePoint <= 9631)
+    return drawBlockElement(context, codePoint, rect);
+  if (codePoint >= 10240 && codePoint <= 10495)
+    return drawBraille(context, codePoint, rect);
+  return !1;
+}
+function singleCodePoint(text) {
+  let characters = Array.from(text);
+  if (characters.length !== 1)
+    return;
+  return characters[0]?.codePointAt(0);
+}
+function drawBoxDrawingCodePoint(context, codePoint, rect) {
+  let spec = lineSpecs[codePoint];
+  if (spec)
+    return drawCellLines(context, spec, rect), !0;
+  switch (codePoint) {
+    case 9476:
+      return drawDashedHorizontal(context, rect, 1, 3), !0;
+    case 9477:
+      return drawDashedHorizontal(context, rect, 2, 3), !0;
+    case 9478:
+      return drawDashedVertical(context, rect, 1, 3), !0;
+    case 9479:
+      return drawDashedVertical(context, rect, 2, 3), !0;
+    case 9480:
+      return drawDashedHorizontal(context, rect, 1, 4), !0;
+    case 9481:
+      return drawDashedHorizontal(context, rect, 2, 4), !0;
+    case 9482:
+      return drawDashedVertical(context, rect, 1, 4), !0;
+    case 9483:
+      return drawDashedVertical(context, rect, 2, 4), !0;
+    case 9548:
+      return drawDashedHorizontal(context, rect, 1, 2), !0;
+    case 9549:
+      return drawDashedHorizontal(context, rect, 2, 2), !0;
+    case 9550:
+      return drawDashedVertical(context, rect, 1, 2), !0;
+    case 9551:
+      return drawDashedVertical(context, rect, 2, 2), !0;
+    case 9585:
+      return drawDiagonal(context, rect, !1), !0;
+    case 9586:
+      return drawDiagonal(context, rect, !0), !0;
+    case 9587:
+      return drawDiagonal(context, rect, !1), drawDiagonal(context, rect, !0), !0;
+    case 9581:
+      return drawArc(context, rect, "topLeft"), !0;
+    case 9582:
+      return drawArc(context, rect, "topRight"), !0;
+    case 9583:
+      return drawArc(context, rect, "bottomRight"), !0;
+    case 9584:
+      return drawArc(context, rect, "bottomLeft"), !0;
+    default:
+      return !1;
+  }
+}
+function strokeMetrics(rect) {
+  let unit = Math.max(1, Math.round(Math.min(rect.width, rect.height) / 16));
+  return {
+    light: unit,
+    heavy: unit * 2,
+    doubleGap: unit
+  };
+}
+function drawCellLines(context, spec, rect) {
+  let metrics = strokeMetrics(rect), edges = [
+    [spec[0], "north"],
+    [spec[1], "east"],
+    [spec[2], "south"],
+    [spec[3], "west"]
+  ];
+  for (let [weight, direction] of edges.sort((lhs, rhs) => lhs[0] - rhs[0]))
+    drawHalfStroke(context, weight, direction, rect, metrics);
+}
+function drawHalfStroke(context, weight, direction, rect, metrics) {
+  if (weight === 0)
+    return;
+  let cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2, maxX = rect.x + rect.width, maxY = rect.y + rect.height, segment = (thickness, offset) => {
+    switch (direction) {
+      case "north":
+        context.fillRect(cx - thickness / 2 + offset, rect.y, thickness, cy - rect.y + thickness / 2);
+        break;
+      case "south":
+        context.fillRect(cx - thickness / 2 + offset, cy - thickness / 2, thickness, maxY - cy + thickness / 2);
+        break;
+      case "west":
+        context.fillRect(rect.x, cy - thickness / 2 + offset, cx - rect.x + thickness / 2, thickness);
+        break;
+      case "east":
+        context.fillRect(cx - thickness / 2, cy - thickness / 2 + offset, maxX - cx + thickness / 2, thickness);
+        break;
+    }
+  };
+  switch (weight) {
+    case 1:
+      segment(metrics.light, 0);
+      break;
+    case 2:
+      segment(metrics.heavy, 0);
+      break;
+    case 3: {
+      let thickness = metrics.light, offset = (thickness + metrics.doubleGap) / 2;
+      segment(thickness, -offset), segment(thickness, offset);
+      break;
+    }
+  }
+}
+function drawDashedHorizontal(context, rect, weight, segments) {
+  let metrics = strokeMetrics(rect), thickness = weight === 2 ? metrics.heavy : metrics.light, segmentWidth = rect.width / segments, dashWidth = segmentWidth * 0.55, gapWidth = segmentWidth - dashWidth, cy = rect.y + rect.height / 2;
+  for (let index = 0;index < segments; index += 1) {
+    let x = rect.x + index * segmentWidth + gapWidth / 2;
+    context.fillRect(x, cy - thickness / 2, dashWidth, thickness);
+  }
+}
+function drawDashedVertical(context, rect, weight, segments) {
+  let metrics = strokeMetrics(rect), thickness = weight === 2 ? metrics.heavy : metrics.light, segmentHeight = rect.height / segments, dashHeight = segmentHeight * 0.55, gapHeight = segmentHeight - dashHeight, cx = rect.x + rect.width / 2;
+  for (let index = 0;index < segments; index += 1) {
+    let y = rect.y + index * segmentHeight + gapHeight / 2;
+    context.fillRect(cx - thickness / 2, y, thickness, dashHeight);
+  }
+}
+function drawDiagonal(context, rect, descending) {
+  if (context.lineWidth = strokeMetrics(rect).light, context.lineCap = "square", context.setLineDash([]), context.beginPath(), descending)
+    context.moveTo(rect.x, rect.y), context.lineTo(rect.x + rect.width, rect.y + rect.height);
+  else
+    context.moveTo(rect.x + rect.width, rect.y), context.lineTo(rect.x, rect.y + rect.height);
+  context.stroke(), context.lineCap = "butt";
+}
+function drawArc(context, rect, corner) {
+  let metrics = strokeMetrics(rect), cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2, maxX = rect.x + rect.width, maxY = rect.y + rect.height, radius = Math.min(rect.width, rect.height) * 0.4, kappa = radius * 0.5523;
+  switch (context.lineWidth = metrics.light, context.lineCap = "butt", context.setLineDash([]), context.beginPath(), corner) {
+    case "topLeft":
+      context.moveTo(cx, cy + radius), context.lineTo(cx, maxY), context.moveTo(cx + radius, cy), context.lineTo(maxX, cy), context.moveTo(cx, cy + radius), context.bezierCurveTo(cx, cy + radius - kappa, cx + radius - kappa, cy, cx + radius, cy);
+      break;
+    case "topRight":
+      context.moveTo(cx, cy + radius), context.lineTo(cx, maxY), context.moveTo(cx - radius, cy), context.lineTo(rect.x, cy), context.moveTo(cx - radius, cy), context.bezierCurveTo(cx - radius + kappa, cy, cx, cy + radius - kappa, cx, cy + radius);
+      break;
+    case "bottomRight":
+      context.moveTo(cx, cy - radius), context.lineTo(cx, rect.y), context.moveTo(cx - radius, cy), context.lineTo(rect.x, cy), context.moveTo(cx, cy - radius), context.bezierCurveTo(cx, cy - radius + kappa, cx - radius + kappa, cy, cx - radius, cy);
+      break;
+    case "bottomLeft":
+      context.moveTo(cx, cy - radius), context.lineTo(cx, rect.y), context.moveTo(cx + radius, cy), context.lineTo(maxX, cy), context.moveTo(cx + radius, cy), context.bezierCurveTo(cx + radius - kappa, cy, cx, cy - radius + kappa, cx, cy - radius);
+      break;
+  }
+  context.stroke();
+}
+function drawBlockElement(context, codePoint, rect) {
+  let maxX = rect.x + rect.width, maxY = rect.y + rect.height, lowerEighths = (count) => {
+    let height = rect.height * count / 8;
+    context.fillRect(rect.x, maxY - height, rect.width, height);
+  }, leftEighths = (count) => {
+    let width = rect.width * count / 8;
+    context.fillRect(rect.x, rect.y, width, rect.height);
+  };
+  switch (codePoint) {
+    case 9600:
+      return context.fillRect(rect.x, rect.y, rect.width, rect.height / 2), !0;
+    case 9601:
+      return lowerEighths(1), !0;
+    case 9602:
+      return lowerEighths(2), !0;
+    case 9603:
+      return lowerEighths(3), !0;
+    case 9604:
+      return lowerEighths(4), !0;
+    case 9605:
+      return lowerEighths(5), !0;
+    case 9606:
+      return lowerEighths(6), !0;
+    case 9607:
+      return lowerEighths(7), !0;
+    case 9608:
+      return context.fillRect(rect.x, rect.y, rect.width, rect.height), !0;
+    case 9609:
+      return leftEighths(7), !0;
+    case 9610:
+      return leftEighths(6), !0;
+    case 9611:
+      return leftEighths(5), !0;
+    case 9612:
+      return leftEighths(4), !0;
+    case 9613:
+      return leftEighths(3), !0;
+    case 9614:
+      return leftEighths(2), !0;
+    case 9615:
+      return leftEighths(1), !0;
+    case 9616:
+      return context.fillRect(rect.x + rect.width / 2, rect.y, rect.width / 2, rect.height), !0;
+    case 9617:
+      return drawShade(context, rect, "light"), !0;
+    case 9618:
+      return drawShade(context, rect, "medium"), !0;
+    case 9619:
+      return drawShade(context, rect, "dark"), !0;
+    case 9620:
+      return context.fillRect(rect.x, rect.y, rect.width, rect.height / 8), !0;
+    case 9621:
+      return context.fillRect(maxX - rect.width / 8, rect.y, rect.width / 8, rect.height), !0;
+    case 9622:
+      return fillQuadrants(context, rect, ["bottomLeft"]), !0;
+    case 9623:
+      return fillQuadrants(context, rect, ["bottomRight"]), !0;
+    case 9624:
+      return fillQuadrants(context, rect, ["topLeft"]), !0;
+    case 9625:
+      return fillQuadrants(context, rect, [
+        "topLeft",
+        "bottomLeft",
+        "bottomRight"
+      ]), !0;
+    case 9626:
+      return fillQuadrants(context, rect, ["topLeft", "bottomRight"]), !0;
+    case 9627:
+      return fillQuadrants(context, rect, [
+        "topLeft",
+        "topRight",
+        "bottomLeft"
+      ]), !0;
+    case 9628:
+      return fillQuadrants(context, rect, [
+        "topLeft",
+        "topRight",
+        "bottomRight"
+      ]), !0;
+    case 9629:
+      return fillQuadrants(context, rect, ["topRight"]), !0;
+    case 9630:
+      return fillQuadrants(context, rect, ["topRight", "bottomLeft"]), !0;
+    case 9631:
+      return fillQuadrants(context, rect, [
+        "topRight",
+        "bottomLeft",
+        "bottomRight"
+      ]), !0;
+    default:
+      return !1;
+  }
+}
+function fillQuadrants(context, rect, quadrants) {
+  let halfWidth = rect.width / 2, halfHeight = rect.height / 2;
+  for (let quadrant of quadrants)
+    switch (quadrant) {
+      case "topLeft":
+        context.fillRect(rect.x, rect.y, halfWidth, halfHeight);
+        break;
+      case "topRight":
+        context.fillRect(rect.x + halfWidth, rect.y, halfWidth, halfHeight);
+        break;
+      case "bottomLeft":
+        context.fillRect(rect.x, rect.y + halfHeight, halfWidth, halfHeight);
+        break;
+      case "bottomRight":
+        context.fillRect(rect.x + halfWidth, rect.y + halfHeight, halfWidth, halfHeight);
+        break;
+    }
+}
+function drawShade(context, rect, density) {
+  let pixels = density === "light" ? [[0, 0]] : density === "medium" ? [[0, 0], [1, 1]] : [
+    [0, 0],
+    [1, 0],
+    [0, 1]
+  ];
+  for (let y = rect.y;y < rect.y + rect.height; y += 2)
+    for (let x = rect.x;x < rect.x + rect.width; x += 2)
+      for (let [px, py] of pixels) {
+        let dotX = x + (px ?? 0), dotY = y + (py ?? 0);
+        if (dotX < rect.x + rect.width && dotY < rect.y + rect.height)
+          context.fillRect(dotX, dotY, 1, 1);
+      }
+}
+var brailleSubpixels = [
+  [
+    1,
+    0,
+    0
+  ],
+  [
+    8,
+    1,
+    0
+  ],
+  [
+    2,
+    0,
+    1
+  ],
+  [
+    16,
+    1,
+    1
+  ],
+  [
+    4,
+    0,
+    2
+  ],
+  [
+    32,
+    1,
+    2
+  ],
+  [
+    64,
+    0,
+    3
+  ],
+  [
+    128,
+    1,
+    3
+  ]
+];
+function drawBraille(context, codePoint, rect) {
+  let mask = codePoint - 10240;
+  if (mask === 0)
+    return !0;
+  let cellWidth = rect.width / 2, rowHeight = rect.height / 4;
+  for (let [bit, col, row] of brailleSubpixels) {
+    if ((mask & bit) === 0)
+      continue;
+    let x = rect.x + col * cellWidth, y = rect.y + row * rowHeight;
+    context.fillRect(x, y, cellWidth, rowHeight);
+  }
+  return !0;
+}
+
+// dist/src/ImageAllocationBudget.js
+function admitsImageBytes(bytes) {
+  let size = imageSize(bytes);
+  return size !== void 0 && admitsImageSize(...size);
+}
+function admitsImageSize(width, height) {
+  return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 && width <= 8192 && height <= 8192 && width * height <= 16777216;
+}
+function imageSize(bytes) {
+  let view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length >= 24 && view.getUint32(0) === 2303741511 && view.getUint32(4) === 218765834 && view.getUint32(12) === 1229472850)
+    return [view.getUint32(16), view.getUint32(20)];
+  if (bytes.length >= 10 && view.getUint32(0) === 1195984440 && (bytes[4] === 55 || bytes[4] === 57) && bytes[5] === 97)
+    return [view.getUint16(6, !0), view.getUint16(8, !0)];
+  if (bytes.length < 4 || view.getUint16(0) !== 65496)
+    return;
+  let offset = 2;
+  while (offset < bytes.length) {
+    if (bytes[offset++] !== 255)
+      return;
+    while (bytes[offset] === 255)
+      offset++;
+    let marker = bytes[offset++];
+    if (marker === void 0 || marker === 218 || marker === 217)
+      return;
+    if (marker === 1 || marker >= 208 && marker <= 215)
+      continue;
+    if (offset + 2 > bytes.length)
+      return;
+    let length = view.getUint16(offset);
+    if (length < 2 || offset + length > bytes.length)
+      return;
+    if (marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204) {
+      if (length < 8)
+        return;
+      return [view.getUint16(offset + 5), view.getUint16(offset + 3)];
+    }
+    offset += length;
+  }
+}
+
+// dist/src/SurfacePainterConformanceControl.js
+var canvasControls = /* @__PURE__ */ new WeakMap;
+function registerCanvasSurfacePainterConformanceControl(painter, control) {
+  canvasControls.set(painter, control);
+}
+
 // dist/src/CanvasSurfacePainter.js
 var MAX_DECODED_IMAGE_CACHE_BYTES = 67108864, CanvasSurfacePainter = class {
   imageCache = /* @__PURE__ */ new Map;
@@ -4231,394 +4506,6 @@ function dirtyRegionIntersectsCellRect(region, x, y, width, height) {
   return !1;
 }
 
-// dist/src/DomFocusIndicator.js
-var DomFocusIndicator = class {
-  terminal;
-  selecting;
-  element = document.createElement("div");
-  ring = document.createElement("div");
-  caret = document.createElement("div");
-  hasFocus = !1;
-  presentation;
-  constructor(terminal, selecting) {
-    this.terminal = terminal, this.selecting = selecting, this.element.className = "webhost-scene__focus-layer", this.element.setAttribute("aria-hidden", "true"), Object.assign(this.element.style, {
-      position: "absolute",
-      pointerEvents: "none",
-      userSelect: "none",
-      zIndex: "3",
-      boxSizing: "border-box",
-      margin: "0",
-      padding: "0",
-      border: "0"
-    }), this.ring.className = "webhost-scene__focus-ring", this.caret.className = "webhost-scene__caret";
-    for (let item of [this.ring, this.caret])
-      Object.assign(item.style, {
-        position: "absolute",
-        boxSizing: "border-box",
-        margin: "0",
-        padding: "0",
-        border: "0",
-        minWidth: "0",
-        maxWidth: "none",
-        minHeight: "0",
-        maxHeight: "none",
-        pointerEvents: "none"
-      });
-    this.element.append(this.ring, this.caret), this.element.hidden = !0, terminal.appendChild(this.element), terminal.addEventListener("focusin", this.refresh), terminal.addEventListener("focusout", this.refresh);
-  }
-  refresh = () => {
-    if (this.presentation)
-      this.paintFocus();
-    this.element.hidden = !this.hasFocus || this.selecting() || !this.terminal.contains?.(document.activeElement), this.element.style.display = this.element.hidden ? "none" : "block";
-  };
-  present(frame, metrics, offsetX = 0, offsetY = 0) {
-    this.presentation = {
-      frame,
-      metrics,
-      offsetX,
-      offsetY
-    }, this.refresh();
-  }
-  paintFocus() {
-    let { frame, metrics, offsetX, offsetY } = this.presentation, active = document.activeElement?.closest("[data-accessibility-id]"), activeID = active && this.terminal.contains(active) ? active.dataset.accessibilityId : void 0, focused = frame?.accessibilityTree?.find((node) => !node.hidden && (activeID ? node.id === activeID : node.isFocused));
-    if (this.hasFocus = focused !== void 0, this.element.style.left = `${offsetX}px`, this.element.style.top = `${offsetY}px`, this.element.style.width = `${metrics.columns * metrics.cellWidth}px`, this.element.style.height = `${metrics.rows * metrics.cellHeight}px`, this.element.style.overflow = "hidden", focused) {
-      let [x, y, width, height] = focused.rect, forced = globalThis.matchMedia?.("(forced-colors: active)").matches, color = forced ? "CanvasText" : focusColor(metrics.style.theme.background), companionColor = forced ? "Canvas" : color === "#000000" ? "#ffffff" : "#000000";
-      Object.assign(this.ring.style, {
-        left: `${x * metrics.cellWidth}px`,
-        top: `${y * metrics.cellHeight}px`,
-        width: `${Math.max(1, width) * metrics.cellWidth}px`,
-        height: `${Math.max(1, height) * metrics.cellHeight}px`,
-        outline: `2px solid ${color}`,
-        outlineOffset: "-2px",
-        boxShadow: `inset 0 0 0 4px ${companionColor}`,
-        forcedColorAdjust: "none"
-      });
-      let anchor = focused.cursorAnchor;
-      if (this.caret.hidden = !anchor || !focused.isFocused || focused.isEnabled === !1 || ![
-        "textField",
-        "textEditor",
-        "secureField"
-      ].includes(focused.role), this.caret.style.display = this.caret.hidden ? "none" : "block", anchor)
-        Object.assign(this.caret.style, {
-          left: `${anchor[0] * metrics.cellWidth}px`,
-          top: `${anchor[1] * metrics.cellHeight}px`,
-          width: "2px",
-          height: `${metrics.cellHeight}px`,
-          background: color,
-          boxShadow: `1px 0 0 ${companionColor}`,
-          forcedColorAdjust: "none"
-        });
-    }
-  }
-  dispose() {
-    this.terminal.removeEventListener("focusin", this.refresh), this.terminal.removeEventListener("focusout", this.refresh), this.hasFocus = !1, this.presentation = void 0, this.element.remove();
-  }
-};
-function focusColor(background) {
-  let hex = background.match(/^#([\da-f]{6})/i)?.[1];
-  if (!hex)
-    return "#ffffff";
-  let channels = [
-    0,
-    2,
-    4
-  ].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4), luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? "#000000" : "#ffffff";
-}
-
-// dist/src/DomCellMetrics.js
-var DomCellProbe = class {
-  mount;
-  element;
-  faces;
-  styleKey;
-  canvas;
-  constructor(mount) {
-    this.mount = mount;
-    let doc = mount.ownerDocument ?? document;
-    this.canvas = mount.querySelector?.("canvas.webhost-scene__surface") ?? void 0, this.element = doc.createElement("div"), this.element.setAttribute("aria-hidden", "true"), Object.assign(this.element.style, {
-      position: "absolute",
-      visibility: "hidden",
-      pointerEvents: "none",
-      userSelect: "none",
-      width: "max-content",
-      height: "auto",
-      left: "0",
-      top: "0",
-      overflow: "hidden",
-      contain: "layout style",
-      margin: "0",
-      padding: "0",
-      border: "0"
-    }), this.faces = [
-      0,
-      1,
-      2,
-      3
-    ].map(() => {
-      let line = doc.createElement("div"), text = doc.createElement("span"), baseline = doc.createElement("span");
-      return Object.assign(baseline.style, {
-        display: "inline-block",
-        width: "0",
-        height: "0",
-        padding: "0",
-        margin: "0",
-        border: "0",
-        verticalAlign: "baseline"
-      }), line.append(text, baseline), this.element.appendChild(line), {
-        line,
-        text,
-        baseline
-      };
-    }), mount.appendChild(this.element);
-  }
-  configure(style) {
-    let key = fontForStyle(style);
-    if (key === this.styleKey)
-      return;
-    this.styleKey = key, this.faces.forEach(({ line, text }, em) => {
-      Object.assign(line.style, {
-        display: "block",
-        width: "max-content",
-        height: "auto",
-        padding: "0",
-        margin: "0",
-        border: "0",
-        font: fontForStyle(style, { em }),
-        lineHeight: this.canvas ? "1.35" : "1.5",
-        whiteSpace: "pre"
-      }), Object.assign(text.style, {
-        display: "inline",
-        font: "inherit",
-        lineHeight: this.canvas ? "1.35" : "1.5",
-        padding: "0",
-        margin: "0",
-        border: "0",
-        fontVariantLigatures: "none",
-        fontKerning: "none",
-        fontSynthesis: "none",
-        letterSpacing: "0px",
-        wordSpacing: "0px",
-        whiteSpace: "pre",
-        direction: "ltr",
-        unicodeBidi: "isolate"
-      }), text.textContent = "W".repeat(64);
-    });
-  }
-  measure(style, scaleX = 1, scaleY = scaleX) {
-    let canvasCSS = this.canvas && this.mount.ownerDocument?.defaultView?.getComputedStyle(this.canvas);
-    if (canvasCSS)
-      style = {
-        ...style,
-        fontSize: Number.parseFloat(canvasCSS.fontSize) || style.fontSize,
-        fontFamily: canvasCSS.fontFamily || style.fontFamily
-      };
-    this.configure(style);
-    let spacing = readDomTextSpacing(this.mount);
-    for (let { line, text } of this.faces)
-      line.style.lineHeight = text.style.lineHeight = spacing.lineHeight === void 0 ? this.canvas ? "1.35" : "1.5" : `${spacing.lineHeight}px`, text.style.letterSpacing = `${spacing.letterSpacing ?? 0}px`, text.style.wordSpacing = `${spacing.wordSpacing ?? 0}px`;
-    let width = 0, height = 0, baseline = 0;
-    for (let face2 of this.faces) {
-      let rect = face2.text.getBoundingClientRect(), line = face2.line.getBoundingClientRect();
-      if (!(rect.width > 0 && line.height > 0))
-        return;
-      width = Math.max(width, rect.width / scaleX / 64), height = Math.max(height, line.height / scaleY), baseline = Math.max(baseline, (face2.baseline.getBoundingClientRect().top - line.top) / scaleY);
-    }
-    let baseAdvance = width, face = this.faces[0];
-    for (let [sample, span] of [
-      [" ", 1],
-      ["é", 1],
-      ["漢", 2],
-      ["\uD83D\uDE42", 2],
-      ["\uD83D\uDC69‍\uD83D\uDCBB", 2]
-    ]) {
-      face.text.textContent = sample;
-      let rect = face.text.getBoundingClientRect();
-      width = Math.max(width, rect.width / scaleX / span), height = Math.max(height, face.line.getBoundingClientRect().height / scaleY);
-    }
-    if (face.text.textContent = "W".repeat(64), ![
-      width,
-      height,
-      baseline
-    ].every(Number.isFinite) || width <= 0 || height <= 0)
-      return;
-    let computed = this.mount.ownerDocument?.defaultView?.getComputedStyle(face.text);
-    return {
-      width: Math.ceil(width - 0.03125),
-      height: Math.ceil(height - 0.03125),
-      advance: baseAdvance,
-      baseline,
-      fontSize: Number.parseFloat(computed?.fontSize ?? "") || style.fontSize,
-      fontFamily: computed?.fontFamily || style.fontFamily,
-      spacingKey: JSON.stringify(spacing)
-    };
-  }
-  dispose() {
-    this.element.remove();
-  }
-};
-
-// dist/src/DomGeometry.js
-function makeDomGeometry(revision, fontIdentity, cells, content) {
-  let numbers = [
-    revision,
-    cells.width,
-    cells.height,
-    cells.baseline,
-    cells.fontSize,
-    ...Object.values(content)
-  ];
-  if (!Number.isSafeInteger(revision) || revision < 1 || !numbers.every(Number.isFinite) || content.width <= 0 || content.height <= 0 || cells.width <= 0 || cells.height <= 0 || content.scaleX <= 0 || content.scaleY <= 0)
-    return;
-  let cellWidth = Math.ceil(cells.width), cellHeight = Math.ceil(cells.height), requestedColumns = Math.floor(content.width / cellWidth), requestedRows = Math.floor(content.height / cellHeight);
-  if (requestedColumns < 1 || requestedRows < 1)
-    return;
-  let columns = Math.min(HOST_WIRE_MAX_GRID_DIMENSION, requestedColumns), rows = Math.min(HOST_WIRE_MAX_GRID_DIMENSION, requestedRows, Math.floor(HOST_WIRE_MAX_GRID_CELLS / columns));
-  return Object.freeze({
-    revision,
-    fontIdentity,
-    fontSize: cells.fontSize,
-    cellWidth,
-    cellHeight,
-    baseline: cells.baseline,
-    columns,
-    rows,
-    content: Object.freeze({ ...content }),
-    bounded: columns !== requestedColumns || rows !== requestedRows
-  });
-}
-function validateTransforms(mount) {
-  let view = mount.ownerDocument?.defaultView;
-  if (!view)
-    return;
-  for (let node = mount;node; node = node.parentElement) {
-    let css = view.getComputedStyle(node);
-    if (css.perspective !== "none" || css.rotate && css.rotate !== "none" && css.rotate !== "0deg")
-      throw Error("DOM host supports positive axis-aligned scale and translation; rotation, skew and perspective require a different embedding.");
-    if (css.scale && css.scale !== "none" && css.scale.split(/\s+/).some((v) => Number(v) <= 0))
-      throw Error("DOM host requires a positive embedding scale.");
-    if (css.transform !== "none") {
-      let matrix = new DOMMatrixReadOnly(css.transform);
-      if (!matrix.is2D || Math.abs(matrix.b) > 0.00000001 || Math.abs(matrix.c) > 0.00000001 || matrix.a <= 0 || matrix.d <= 0)
-        throw Error("DOM host supports positive axis-aligned scale and translation; rotation, skew and perspective require a different embedding.");
-    }
-  }
-}
-function measureDomContentBox(mount) {
-  let rect = mount.getBoundingClientRect();
-  if (!(rect.width > 0 && rect.height > 0))
-    return;
-  validateTransforms(mount);
-  let css = mount.ownerDocument?.defaultView?.getComputedStyle(mount), number = (value) => Number.parseFloat(value ?? "") || 0, pl = number(css?.paddingLeft), pr = number(css?.paddingRight), pt = number(css?.paddingTop), pb = number(css?.paddingBottom), bl = number(css?.borderLeftWidth), br = number(css?.borderRightWidth), bt = number(css?.borderTopWidth), bb = number(css?.borderBottomWidth), borderBox = css?.boxSizing === "border-box", width = css ? number(css.width) - (borderBox ? pl + pr + bl + br : 0) : rect.width, height = css ? number(css.height) - (borderBox ? pt + pb + bt + bb : 0) : rect.height, scaleX = rect.width / (width + pl + pr + bl + br), scaleY = rect.height / (height + pt + pb + bt + bb);
-  if (!(width > 0 && height > 0 && scaleX > 0 && scaleY > 0))
-    return;
-  return {
-    width,
-    height,
-    scaleX,
-    scaleY,
-    left: rect.left + (bl + pl) * scaleX,
-    top: rect.top + (bt + pt) * scaleY,
-    offsetX: pl,
-    offsetY: pt
-  };
-}
-var DomGeometryController = class {
-  mount;
-  probe;
-  pending;
-  presented;
-  paragraphProbe;
-  paragraphSupport = !1;
-  typography;
-  constructor(mount) {
-    this.mount = mount, this.probe = new DomCellProbe(mount);
-  }
-  resetParagraphs() {
-    this.paragraphSupport = !1, this.paragraphProbe?.remove(), this.paragraphProbe = void 0;
-  }
-  enableParagraphs() {
-    if (this.paragraphSupport)
-      return !1;
-    return this.paragraphSupport = !0, !0;
-  }
-  paragraphSpacing(style, cellHeight) {
-    if (!this.paragraphSupport)
-      return;
-    let view = this.mount.ownerDocument?.defaultView;
-    if (!view)
-      return 0;
-    if (!this.paragraphProbe?.isConnected) {
-      let probe = this.mount.ownerDocument.createElement("p");
-      probe.className = "webhost-scene__paragraph", probe.setAttribute("data-paragraph-probe", ""), probe.setAttribute("aria-hidden", "true"), Object.assign(probe.style, {
-        position: "absolute",
-        visibility: "hidden",
-        pointerEvents: "none",
-        width: "0",
-        height: "0",
-        margin: "0",
-        padding: "0",
-        overflow: "hidden"
-      }), (this.mount.querySelector(".webhost-scene__surface-rows") ?? this.mount).appendChild(probe), this.paragraphProbe = probe;
-    }
-    this.paragraphProbe.style.font = fontForStyle(style);
-    let pixels = 0;
-    for (let paragraph of this.mount.querySelectorAll("p.webhost-scene__paragraph")) {
-      let margin = Number.parseFloat(view.getComputedStyle(paragraph).marginBottom);
-      if (Number.isFinite(margin))
-        pixels = Math.max(pixels, margin);
-    }
-    return Math.min(8192, Math.ceil(pixels / cellHeight));
-  }
-  measure(style) {
-    let content = measureDomContentBox(this.mount);
-    if (!content)
-      return;
-    let cells = this.probe.measure(style, content.scaleX, content.scaleY);
-    if (!cells)
-      return;
-    let prior = this.typography;
-    if (prior?.identity === (cells.fontFamily ?? style.fontFamily) && prior.cells.fontSize === cells.fontSize && prior.cells.spacingKey === cells.spacingKey && Math.abs(prior.cells.advance - cells.advance) <= 0.03125 && prior.cells.height === cells.height)
-      cells = prior.cells;
-    else
-      this.typography = {
-        identity: cells.fontFamily ?? style.fontFamily,
-        cells
-      };
-    let previous = this.pending, measured = makeDomGeometry(previous?.revision ?? 1, cells.fontFamily ?? style.fontFamily, cells, content);
-    if (!measured)
-      return;
-    let next = {
-      ...measured,
-      paragraphSpacing: this.paragraphSpacing({
-        ...style,
-        fontSize: cells.fontSize,
-        fontFamily: cells.fontFamily ?? style.fontFamily
-      }, measured.cellHeight)
-    }, layoutChanged = previous && [
-      "fontIdentity",
-      "fontSize",
-      "cellWidth",
-      "cellHeight",
-      "paragraphSpacing",
-      "columns",
-      "rows"
-    ].some((key) => previous[key] !== next[key]);
-    if (layoutChanged && previous.revision >= Number.MAX_SAFE_INTEGER)
-      throw Error("DOM geometry revision exhausted; remount the scene.");
-    return this.pending = Object.freeze({
-      ...next,
-      revision: next.revision + (layoutChanged ? 1 : 0)
-    }), this.pending;
-  }
-  present(snapshot) {
-    this.presented = snapshot;
-  }
-  dispose() {
-    this.probe.dispose(), this.paragraphProbe?.remove(), this.paragraphProbe = void 0, this.pending = void 0, this.presented = void 0;
-  }
-};
-
 // dist/src/HostGeometrySession.js
 var HostGeometrySession = class {
   acknowledged = !1;
@@ -4648,8 +4535,7 @@ var HostGeometrySession = class {
       "columns",
       "rows",
       "cellWidth",
-      "cellHeight",
-      "paragraphSpacing"
+      "cellHeight"
     ].some((key) => this.latest[key] !== geometry[key]))
       throw RangeError("A geometry revision cannot name different metrics");
     this.latest = Object.freeze({ ...geometry });
@@ -4674,8 +4560,6 @@ var HostGeometrySession = class {
     this.presentedRevision = frame?.geometryRevision, this.presentedViewportRevision = frame?.viewportRevision, this.hasPresentedFrame = frame !== void 0;
   }
   resetConnection() {
-    if (this.latest?.paragraphSpacing !== void 0)
-      this.latest = void 0;
     this.acknowledged = !1, this.sentRevision = void 0, this.presentedRevision = void 0, this.presentedViewportRevision = void 0, this.hasPresentedFrame = !1;
   }
 };
@@ -5186,22 +5070,16 @@ var WebHostSceneRuntime = class {
   onSurfacePainted;
   synchronizeAccessibilityFocus;
   wheelMode;
-  rendererKind;
   sceneFrame;
   painter;
-  domPainter;
-  canvasPainter;
   paintScheduler;
   inputEncoder = new InputEventEncoder;
   awaitingConnectionFrame = !1;
   currentStyle;
   canvas;
   canvasScale = 1;
-  domSurfaceRoot;
-  textInputPress;
-  domFocus;
-  lastDomSurfaceSize;
-  domGeometry;
+  focusOverlay;
+  geometry;
   geometrySession = new HostGeometrySession;
   embeddingMount;
   geometryRefreshHandle;
@@ -5216,21 +5094,14 @@ var WebHostSceneRuntime = class {
   paintedGeometryRevision;
   paintedViewportRevision;
   get pointerRevision() {
-    return this.domGeometry ? this.geometrySession.pointerRevision : this.paintedViewportRevision !== void 0 ? this.paintedGeometryRevision : void 0;
+    return this.geometry ? this.geometrySession.pointerRevision : this.paintedViewportRevision !== void 0 ? this.paintedGeometryRevision : void 0;
   }
   get pointerViewportRevision() {
-    return this.domGeometry ? this.geometrySession.pointerViewportRevision : this.paintedViewportRevision;
+    return this.geometry ? this.geometrySession.pointerViewportRevision : this.paintedViewportRevision;
   }
   disposed = !1;
-  stagedFontChange = !1;
   reprojecting = !1;
   geometryWaitTimer;
-  domFontOptions;
-  fontResources;
-  activeFontResources;
-  fontPending = !1;
-  fontResult;
-  loadingFont;
   accessibilityTree;
   chrome;
   diagnosticText;
@@ -5238,7 +5109,6 @@ var WebHostSceneRuntime = class {
   issuesBeforeFirstFrame = "";
   resizeObserver;
   detachMetricObservers;
-  nativePointerGesture = !1;
   detachInputHandlers;
   syncTouchMoveListener;
   currentFrame;
@@ -5260,21 +5130,12 @@ var WebHostSceneRuntime = class {
   lastSentPointerCapabilities = !1;
   detachPointerParadigmObserver;
   constructor(options) {
-    this.rendererKind = resolveSurfaceRenderer(options.renderer), this.descriptor = options.descriptor, this.embeddingMount = options.mount, this.currentStyle = normalizeWebHostTerminalStyle(options.style), this.domFontOptions = options.domFont, this.bridge = options.bridge, this.onInput = (chunk) => {
+    this.descriptor = options.descriptor, this.embeddingMount = options.mount, this.currentStyle = normalizeWebHostTerminalStyle(options.style), this.bridge = options.bridge, this.onInput = (chunk) => {
       if (!this.awaitingConnectionFrame)
         options.onInput(chunk);
-    }, this.onFrameDiagnostic = options.onFrameDiagnostic, this.onSurfacePainted = options.onSurfacePainted, this.synchronizeAccessibilityFocus = options.synchronizeAccessibilityFocus ?? !0, this.wheelMode = options.wheelMode ?? legacyWheelMode(options.captureWheelInput), this.sceneFrame = options.sceneFrame ?? "fill";
-    let onImagePayloadMiss = (ids) => {
-      return this.bridge?.requestImagePayloads?.(ids);
-    };
-    if (this.rendererKind === "canvas")
-      this.canvasPainter = new CanvasSurfacePainter({ onImagePayloadMiss });
-    let painter = this.domPainter ?? this.canvasPainter;
-    if (!painter)
-      throw Error(`Unsupported surface renderer: ${this.rendererKind}`);
-    this.painter = painter;
+    }, this.onFrameDiagnostic = options.onFrameDiagnostic, this.onSurfacePainted = options.onSurfacePainted, this.synchronizeAccessibilityFocus = options.synchronizeAccessibilityFocus ?? !0, this.wheelMode = options.wheelMode ?? legacyWheelMode(options.captureWheelInput), this.sceneFrame = options.sceneFrame ?? "fill", this.painter = new CanvasSurfacePainter({ onImagePayloadMiss: (ids) => this.bridge?.requestImagePayloads?.(ids) });
     let paintScheduling = options.paintScheduling ?? defaultAnimationFrameScheduler();
-    this.paintScheduler = new SurfacePaintScheduler(paintScheduling === "synchronous" ? void 0 : paintScheduling, (request) => this.paint(request), (frame) => !this.domGeometry || this.geometrySession.canPresent(frame), (message) => {
+    this.paintScheduler = new SurfacePaintScheduler(paintScheduling === "synchronous" ? void 0 : paintScheduling, (request) => this.paint(request), (frame) => !this.geometry || this.geometrySession.canPresent(frame), (message) => {
       this.writeOutput(`${message}
 `), this.bridge?.dispose();
     }), this.onOpenHyperlink = options.onOpenHyperlink, this.suspendWhenHidden = options.suspendWhenHidden ?? !0, this.element = document.createElement("section"), this.element.className = "webhost-scene", this.element.dataset.sceneId = options.descriptor.id, this.element.hidden = !0;
@@ -5284,24 +5145,16 @@ var WebHostSceneRuntime = class {
   async mount() {
     if (this.disposed)
       return;
-    if (this.surfaceElement)
+    if (this.canvas)
       return;
-    let surfaceElement;
-    if (this.domPainter) {
-      let surfaceRoot = document.createElement("div");
-      surfaceRoot.className = "webhost-scene__surface webhost-scene__surface--dom", surfaceRoot.setAttribute("aria-hidden", "true"), this.domSurfaceRoot = surfaceRoot, surfaceElement = surfaceRoot, this.domPainter.attach(surfaceRoot);
-    } else if (this.canvasPainter) {
-      let canvas = document.createElement("canvas");
-      canvas.className = "webhost-scene__surface", canvas.setAttribute("aria-hidden", "true"), this.canvas = canvas, surfaceElement = canvas, this.canvasPainter.attach(canvas, () => this.paintScheduler.requestRepaint());
-    } else
-      throw Error(`Unsupported surface renderer: ${this.rendererKind}`);
-    if (this.accessibilityTree = new AccessibilityTreeMounter((target, request, requestID) => {
+    let canvas = document.createElement("canvas");
+    if (canvas.className = "webhost-scene__surface", canvas.setAttribute("aria-hidden", "true"), this.canvas = canvas, this.painter.attach(canvas, () => this.paintScheduler.requestRepaint()), this.accessibilityTree = new AccessibilityTreeMounter((target, request, requestID) => {
       this.onInput(encodeAccessibilityActionMessage(target, request, requestID));
-    }, this.onOpenHyperlink), this.chrome.append(this.accessibilityTree.navigationElement), this.terminalMount.replaceChildren(surfaceElement, this.accessibilityTree.element, this.accessibilityTree.announcerElement), this.domFocus = new DomFocusIndicator(this.terminalMount, () => this.nativePointerGesture || this.hasSurfaceSelection()), this.domSurfaceRoot || this.terminalMount.ownerDocument?.defaultView?.getComputedStyle)
-      this.domGeometry = new DomGeometryController(this.terminalMount), this.paintScheduler.setHeld(!0);
-    if (this.installInputHandlers(), this.installResizeObserver(), this.bridge?.bindOutput({
+    }, this.onOpenHyperlink), this.chrome.append(this.accessibilityTree.navigationElement), this.terminalMount.replaceChildren(canvas, this.accessibilityTree.element, this.accessibilityTree.announcerElement), this.focusOverlay = new CanvasFocusIndicator(this.terminalMount), this.terminalMount.ownerDocument?.defaultView?.getComputedStyle)
+      this.geometry = new CanvasGeometryController(this.terminalMount), this.paintScheduler.setHeld(!0);
+    this.installInputHandlers(), this.installResizeObserver(), this.bridge?.bindOutput({
       resetSurfaceSession: () => {
-        this.debugBuild = void 0, this.accessibilityTree?.resetSession(), this.awaitingConnectionFrame = !0, this.currentFrame = void 0, this.paintedGeometryRevision = void 0, this.paintedViewportRevision = void 0, this.finishGeometryWait(), this.domGeometry?.resetParagraphs(), this.geometrySession.resetConnection(), this.paintScheduler.resetSession(), this.terminalMount.setAttribute("aria-busy", "true"), this.lastSentResize = void 0, this.cancelGeometryPointer(), this.refreshGeometry();
+        this.debugBuild = void 0, this.accessibilityTree?.resetSession(), this.awaitingConnectionFrame = !0, this.currentFrame = void 0, this.paintedGeometryRevision = void 0, this.paintedViewportRevision = void 0, this.finishGeometryWait(), this.geometrySession.resetConnection(), this.paintScheduler.resetSession(), this.terminalMount.setAttribute("aria-busy", "true"), this.lastSentResize = void 0, this.cancelGeometryPointer(), this.refreshGeometry();
       },
       presentSurface: (frame, recoveredImagePayloadIds) => this.presentSurface(frame, recoveredImagePayloadIds),
       writeClipboard: (text) => this.writeClipboard(text),
@@ -5309,11 +5162,7 @@ var WebHostSceneRuntime = class {
       recordFrameDiagnostic: (diagnostic) => this.recordFrameDiagnostic(diagnostic),
       writeOutput: (text) => this.writeOutput(text),
       writeError: (text) => this.writeError(text)
-    }), this.applyStyle(this.currentStyle), this.domSurfaceRoot)
-      this.loadDomFont(this.currentStyle);
-    else
-      this.bridge?.updateRenderStyle(this.currentStyle);
-    this.installPointerParadigmObserver(), this.sendPointerCapabilitiesIfChanged(coarsePrimaryPointer()), this.measureCells(), this.resizeToMount();
+    }), this.applyStyle(this.currentStyle), this.bridge?.updateRenderStyle(this.currentStyle), this.installPointerParadigmObserver(), this.sendPointerCapabilitiesIfChanged(coarsePrimaryPointer()), this.measureCells(), this.resizeToMount();
   }
   setVisible(visible) {
     if (this.disposed)
@@ -5338,14 +5187,6 @@ var WebHostSceneRuntime = class {
   get paintStatistics() {
     return this.paintScheduler.statistics;
   }
-  get resourceStatistics() {
-    return {
-      dom: this.domPainter?.statistics,
-      semanticNodes: this.terminalMount.querySelectorAll(".webhost-scene__accessibility-tree *").length,
-      fontFaceLeases: (this.fontResources?.ownedFaceLeases ?? 0) + (this.activeFontResources !== this.fontResources ? this.activeFontResources?.ownedFaceLeases ?? 0 : 0),
-      paintQueue: this.paintScheduler.statistics
-    };
-  }
   updateRuntimeSuspension() {
     let suspended = this.suspendWhenHidden && (!this.isVisible || !this.documentVisible);
     if (suspended === this.runtimeSuspended)
@@ -5356,12 +5197,7 @@ var WebHostSceneRuntime = class {
   setStyle(style) {
     if (this.disposed)
       return;
-    let next = normalizeWebHostTerminalStyle(style);
-    if (this.domSurfaceRoot) {
-      this.stagedFontChange = !0, this.loadDomFont(next);
-      return;
-    }
-    this.currentStyle = next, this.applyStyle(this.currentStyle), this.bridge?.updateRenderStyle(this.currentStyle), this.measureCells(), this.resizeToMount();
+    this.currentStyle = normalizeWebHostTerminalStyle(style), this.applyStyle(this.currentStyle), this.bridge?.updateRenderStyle(this.currentStyle), this.measureCells(), this.resizeToMount();
   }
   resize(columns, rows) {
     this.columns = Math.max(1, Math.round(columns)), this.rows = Math.max(1, Math.round(rows)), this.paintScheduler.repaintNow();
@@ -5371,22 +5207,20 @@ var WebHostSceneRuntime = class {
       return;
     if (!this.diagnosticText) {
       let diagnosticText = document.createElement("pre");
-      if (diagnosticText.className = "webhost-scene__diagnostic", this.rendererKind === "dom")
-        diagnosticText.setAttribute("role", "status"), Object.assign(diagnosticText.style, {
-          position: "absolute",
-          inset: "auto 0 0",
-          zIndex: "5",
-          boxSizing: "border-box",
-          margin: "0",
-          padding: "8px",
-          maxHeight: "50%",
-          overflow: "auto",
-          whiteSpace: "pre-wrap",
-          font: "12px/1.4 system-ui, sans-serif",
-          color: "#fff",
-          background: "#402020"
-        });
-      this.diagnosticText = diagnosticText, this.terminalMount.appendChild(diagnosticText);
+      diagnosticText.className = "webhost-scene__diagnostic", diagnosticText.setAttribute("role", "status"), Object.assign(diagnosticText.style, {
+        position: "absolute",
+        inset: "auto 0 0",
+        zIndex: "5",
+        boxSizing: "border-box",
+        margin: "0",
+        padding: "8px",
+        maxHeight: "50%",
+        overflow: "auto",
+        whiteSpace: "pre-wrap",
+        font: "12px/1.4 system-ui, sans-serif",
+        color: "#fff",
+        background: "#402020"
+      }), this.diagnosticText = diagnosticText, this.terminalMount.appendChild(diagnosticText);
     }
     this.diagnosticText.textContent = `${this.diagnosticText.textContent ?? ""}${text}`.slice(-16384);
   }
@@ -5446,11 +5280,9 @@ var WebHostSceneRuntime = class {
     this.onInput(chunk);
   }
   dispose() {
-    if (this.cancelGeometryPointer(), this.disposed = !0, this.finishGeometryWait(), this.fontResources?.dispose(), this.activeFontResources !== this.fontResources)
-      this.activeFontResources?.dispose();
-    if (this.geometryRefreshHandle !== void 0)
+    if (this.cancelGeometryPointer(), this.disposed = !0, this.finishGeometryWait(), this.geometryRefreshHandle !== void 0)
       globalThis.cancelAnimationFrame?.(this.geometryRefreshHandle);
-    this.domGeometry?.dispose(), this.paintScheduler.dispose(), this.painter.dispose(), this.domFocus?.dispose(), this.accessibilityTree?.dispose(), this.accessibilityTree = void 0, this.detachInputHandlers?.(), this.detachPointerParadigmObserver?.(), this.resizeObserver?.disconnect(), this.detachMetricObservers?.(), this.element.remove();
+    this.geometry?.dispose(), this.paintScheduler.dispose(), this.painter.dispose(), this.focusOverlay?.dispose(), this.accessibilityTree?.dispose(), this.accessibilityTree = void 0, this.detachInputHandlers?.(), this.detachPointerParadigmObserver?.(), this.resizeObserver?.disconnect(), this.detachMetricObservers?.(), this.element.remove();
   }
   sendPointerCapabilitiesIfChanged(supportsScrollPanning) {
     if (this.lastSentPointerCapabilities === supportsScrollPanning)
@@ -5471,7 +5303,7 @@ var WebHostSceneRuntime = class {
   presentSurface(frame, recoveredImagePayloadIds) {
     if (this.disposed)
       return;
-    if (this.learnBuild(frame), this.domGeometry) {
+    if (this.learnBuild(frame), this.geometry) {
       if (this.geometrySession.observe(frame), this.sendGeometryIfNeeded(), !this.geometrySession.negotiated && frame.viewportRevision === void 0)
         this.currentFrame = frame;
     } else if (frame.viewportRevision === void 0)
@@ -5519,32 +5351,25 @@ var WebHostSceneRuntime = class {
       this.terminalMount.style.height = "100%";
     if (this.terminalMount.style.minWidth = "0", this.terminalMount.style.minHeight = "0", this.terminalMount.style.overflow = "hidden", this.terminalMount.style.overscrollBehavior = this.wheelMode === "capture" ? "contain" : "auto", this.terminalMount.style.outline = "none", this.terminalMount.style.background = webTUITerminalBackgroundColor(this.currentStyle), this.canvas)
       this.canvas.style.display = "block", this.canvas.style.width = "100%", this.canvas.style.height = "100%";
-    if (this.domSurfaceRoot)
-      this.domSurfaceRoot.style.display = "block", this.domSurfaceRoot.style.position = "relative";
-  }
-  get surfaceElement() {
-    return this.canvas ?? this.domSurfaceRoot;
   }
   applyVisibility() {
     this.element.hidden = !this.isVisible, this.element.style.setProperty("display", this.isVisible ? "grid" : "none", "important");
   }
   installResizeObserver() {
     let refresh = () => {
-      if (this.domGeometry) {
+      if (this.geometry) {
         this.refreshGeometry();
         return;
       }
-      this.domPainter?.invalidateFontMetrics(), this.resizeToMount();
+      this.resizeToMount();
     };
     if (typeof ResizeObserver < "u") {
-      if (this.resizeObserver = new ResizeObserver(refresh), this.resizeObserver.observe(this.terminalMount), this.domGeometry)
+      if (this.resizeObserver = new ResizeObserver(refresh), this.resizeObserver.observe(this.terminalMount), this.geometry)
         this.resizeObserver.observe(this.embeddingMount);
-      if (this.domGeometry)
-        this.resizeObserver.observe(this.domGeometry.probe.element);
+      if (this.geometry)
+        this.resizeObserver.observe(this.geometry.probe.element);
     }
-    let fonts = document.fonts, userStyleObserver = this.domGeometry && typeof MutationObserver < "u" ? new MutationObserver(() => {
-      this.domPainter?.invalidateFontMetrics(), refresh();
-    }) : void 0;
+    let fonts = document.fonts, userStyleObserver = this.geometry && typeof MutationObserver < "u" ? new MutationObserver(refresh) : void 0;
     if (userStyleObserver) {
       userStyleObserver.observe(document.head, {
         childList: !0,
@@ -5558,10 +5383,7 @@ var WebHostSceneRuntime = class {
           attributeFilter: ["style", "class"]
         });
     }
-    let refreshFonts = () => {
-      this.domPainter?.invalidateFontMetrics(), refresh();
-    };
-    fonts?.addEventListener?.("loadingdone", refreshFonts), fonts?.addEventListener?.("loadingerror", refreshFonts), globalThis.window?.addEventListener?.("resize", refresh), globalThis.window?.visualViewport?.addEventListener("resize", refresh);
+    fonts?.addEventListener?.("loadingdone", refresh), fonts?.addEventListener?.("loadingerror", refresh), globalThis.window?.addEventListener?.("resize", refresh), globalThis.window?.visualViewport?.addEventListener("resize", refresh);
     let dpr, watchDpr = () => {
       dpr?.removeEventListener?.("change", changedDpr), dpr = globalThis.matchMedia?.(`(resolution: ${globalThis.devicePixelRatio || 1}dppx)`), dpr?.addEventListener?.("change", changedDpr);
     }, changedDpr = () => {
@@ -5584,34 +5406,18 @@ var WebHostSceneRuntime = class {
       userStyleObserver?.disconnect();
       for (let query of preferences)
         query.removeEventListener?.("change", preferenceChanged);
-      fonts?.removeEventListener?.("loadingdone", refreshFonts), fonts?.removeEventListener?.("loadingerror", refreshFonts), globalThis.window?.removeEventListener?.("resize", refresh), globalThis.window?.visualViewport?.removeEventListener("resize", refresh), dpr?.removeEventListener?.("change", changedDpr);
+      fonts?.removeEventListener?.("loadingdone", refresh), fonts?.removeEventListener?.("loadingerror", refresh), globalThis.window?.removeEventListener?.("resize", refresh), globalThis.window?.visualViewport?.removeEventListener("resize", refresh), dpr?.removeEventListener?.("change", changedDpr);
     };
   }
   installInputHandlers() {
     let handleKeyDown = (event) => {
-      if (event.metaKey || event.isComposing || event.key === "Enter" && event.keyCode === 229 || this.rendererKind === "dom" && event.ctrlKey && ([
-        "f",
-        "+",
-        "=",
-        "-",
-        "0",
-        "l",
-        "r",
-        "t",
-        "w",
-        "n",
-        "tab",
-        "pageup",
-        "pagedown"
-      ].includes(event.key.toLowerCase()) || event.key.toLowerCase() === "c" && document.getSelection?.()?.isCollapsed === !1))
+      if (event.metaKey || event.isComposing || event.key === "Enter" && event.keyCode === 229)
         return;
       if (event.key === "Tab" && this.accessibilityTree?.hasInteractiveControls) {
         if (this.accessibilityTree.advanceFocus(event.shiftKey))
           event.preventDefault(), event.stopPropagation();
         return;
       }
-      if (this.rendererKind === "dom" && event.altKey && ["ArrowLeft", "ArrowRight"].includes(event.key))
-        return;
       let message = this.inputEncoder.encodeKey(event);
       if (!message)
         return;
@@ -5629,27 +5435,13 @@ var WebHostSceneRuntime = class {
         return;
       }
       let location = this.cellLocation(event), directions = event.pointerType === "touch" && location ? touchPanDirections(this.currentFrame, location) : void 0;
-      if (!directions && this.allowsNativeTextSelection(event) || this.isNativeLink(event)) {
-        if (this.nativePointerGesture = !0, this.textInputPress = location && this.domPainter?.isTextInput(location.x, location.y) ? {
-          location,
-          event,
-          moved: !1,
-          revision: this.pointerRevision,
-          viewportRevision: this.pointerViewportRevision
-        } : void 0, this.allowsNativeTextSelection(event))
-          this.terminalMount.focus?.({ preventScroll: !0 });
-        this.domFocus?.refresh();
-        return;
-      }
       if (!location)
         return;
-      if (this.touchPan = directions ? {
+      this.touchPan = directions ? {
         clientX: event.clientX,
         clientY: event.clientY,
         directions
-      } : void 0, this.nativePointerGesture = !1, this.textInputPress = void 0, this.hasSurfaceSelection())
-        document.getSelection()?.removeAllRanges();
-      this.canceledPointerId = void 0;
+      } : void 0, this.canceledPointerId = void 0;
       let button = this.inputEncoder.pointerButton(event.button);
       this.activePointerButton = button, this.hasCapturedPointer = !0, this.capturedPointerId = event.pointerId, this.capturedPointerLocation = location, this.capturedPointerRevision = this.pointerRevision, this.capturedViewportRevision = this.pointerViewportRevision, this.pointerDownLinkTarget = button === "primary" ? this.linkTarget(location) : void 0, this.terminalMount.focus?.({ preventScroll: !0 }), this.terminalMount.setPointerCapture?.(event.pointerId), this.onInput(this.inputEncoder.encodePointerDown(location, button, event, this.pointerRevision, this.pointerViewportRevision)), event.preventDefault();
     }, handleTouchMove = (event) => {
@@ -5674,16 +5466,6 @@ var WebHostSceneRuntime = class {
         this.canceledPointerId = void 0;
         return;
       }
-      if (!this.hasCapturedPointer && (this.nativePointerGesture || this.allowsNativeTextSelection(event) || this.isNativeLink(event))) {
-        let press = this.textInputPress;
-        if (this.textInputPress = void 0, this.nativePointerGesture = !1, press && !press.moved && press.revision === this.pointerRevision && press.viewportRevision === this.pointerViewportRevision) {
-          if (this.hasSurfaceSelection())
-            document.getSelection()?.removeAllRanges();
-          this.onInput(this.inputEncoder.encodePointerDown(press.location, "primary", press.event, this.pointerRevision, this.pointerViewportRevision)), this.onInput(this.inputEncoder.encodePointerUp(press.location, "primary", event, this.pointerRevision, this.pointerViewportRevision));
-        }
-        this.domFocus?.refresh();
-        return;
-      }
       let location = this.hasCapturedPointer ? this.rawCellLocation(event) : this.cellLocation(event);
       this.hasCapturedPointer = !1, this.capturedPointerId = void 0, this.capturedPointerLocation = void 0, this.capturedPointerRevision = void 0, this.capturedViewportRevision = void 0, this.terminalMount.releasePointerCapture?.(event.pointerId);
       let downLinkTarget = this.pointerDownLinkTarget;
@@ -5701,11 +5483,6 @@ var WebHostSceneRuntime = class {
           return;
         this.canceledPointerId = void 0;
       }
-      let press = this.textInputPress;
-      if (press && Math.hypot(event.clientX - press.event.clientX, event.clientY - press.event.clientY) > 3)
-        press.moved = !0;
-      if (!this.hasCapturedPointer && (this.nativePointerGesture || this.allowsNativeTextSelection(event) || this.isNativeLink(event)))
-        return;
       let location = event.buttons && this.hasCapturedPointer ? this.rawCellLocation(event) : this.cellLocation(event);
       if (!location)
         return;
@@ -5730,12 +5507,8 @@ var WebHostSceneRuntime = class {
     }, cancelPointer = (event) => {
       if (event.pointerId === this.capturedPointerId)
         this.cancelGeometryPointer();
-    }, blurPointer = () => {
-      this.cancelGeometryPointer(), endNativeDrag();
-    }, endNativeDrag = () => {
-      this.nativePointerGesture = !1, this.textInputPress = void 0, this.domFocus?.refresh();
-    }, selectionChanged = () => this.domFocus?.refresh();
-    document.addEventListener?.("selectionchange", selectionChanged), document.addEventListener?.("pointerup", endNativeDrag), document.addEventListener?.("pointercancel", endNativeDrag), globalThis.window?.addEventListener?.("blur", blurPointer), this.terminalMount.addEventListener("pointercancel", cancelPointer), this.terminalMount.addEventListener("lostpointercapture", cancelPointer), this.terminalMount.addEventListener("keydown", handleKeyDown), this.terminalMount.addEventListener("paste", handlePaste), this.terminalMount.addEventListener("pointerdown", handlePointerDown), this.terminalMount.addEventListener("pointerup", handlePointerUp), this.terminalMount.addEventListener("pointermove", handlePointerMove);
+    }, blurPointer = () => this.cancelGeometryPointer();
+    globalThis.window?.addEventListener?.("blur", blurPointer), this.terminalMount.addEventListener("pointercancel", cancelPointer), this.terminalMount.addEventListener("lostpointercapture", cancelPointer), this.terminalMount.addEventListener("keydown", handleKeyDown), this.terminalMount.addEventListener("paste", handlePaste), this.terminalMount.addEventListener("pointerdown", handlePointerDown), this.terminalMount.addEventListener("pointerup", handlePointerUp), this.terminalMount.addEventListener("pointermove", handlePointerMove);
     let listeningForPans = !1;
     this.syncTouchMoveListener = (frame) => {
       let needed = !!this.touchPan || !!frame?.dragRegions?.length || !!frame?.scrollRegions?.some(({ rect, content }) => content[0] > rect[2] || content[1] > rect[3]);
@@ -5746,19 +5519,17 @@ var WebHostSceneRuntime = class {
       else
         this.terminalMount.removeEventListener("touchmove", handleTouchMove);
     }, this.terminalMount.addEventListener("wheel", handleWheel, { passive: !1 }), this.detachInputHandlers = () => {
-      document.removeEventListener?.("selectionchange", selectionChanged), document.removeEventListener?.("pointerup", endNativeDrag), document.removeEventListener?.("pointercancel", endNativeDrag), globalThis.window?.removeEventListener?.("blur", blurPointer), this.terminalMount.removeEventListener("pointercancel", cancelPointer), this.terminalMount.removeEventListener("lostpointercapture", cancelPointer), this.terminalMount.removeEventListener("keydown", handleKeyDown), this.terminalMount.removeEventListener("paste", handlePaste), this.terminalMount.removeEventListener("pointerdown", handlePointerDown), this.terminalMount.removeEventListener("pointerup", handlePointerUp), this.terminalMount.removeEventListener("pointermove", handlePointerMove), this.syncTouchMoveListener = void 0, this.terminalMount.removeEventListener("touchmove", handleTouchMove), this.terminalMount.removeEventListener("wheel", handleWheel);
+      globalThis.window?.removeEventListener?.("blur", blurPointer), this.terminalMount.removeEventListener("pointercancel", cancelPointer), this.terminalMount.removeEventListener("lostpointercapture", cancelPointer), this.terminalMount.removeEventListener("keydown", handleKeyDown), this.terminalMount.removeEventListener("paste", handlePaste), this.terminalMount.removeEventListener("pointerdown", handlePointerDown), this.terminalMount.removeEventListener("pointerup", handlePointerUp), this.terminalMount.removeEventListener("pointermove", handlePointerMove), this.syncTouchMoveListener = void 0, this.terminalMount.removeEventListener("touchmove", handleTouchMove), this.terminalMount.removeEventListener("wheel", handleWheel);
     };
   }
   resizeToMount() {
     if (this.disposed)
       return;
-    if (this.fontPending)
-      return;
-    if (this.domGeometry) {
+    if (this.geometry) {
       let snapshot;
       this.geometryMeasurable = !1;
       try {
-        snapshot = this.domGeometry.measure(this.currentStyle);
+        snapshot = this.geometry.measure(this.currentStyle);
       } catch (error) {
         let message = error instanceof Error ? error.message : String(error);
         if (message !== this.geometryDiagnostic)
@@ -5770,10 +5541,10 @@ var WebHostSceneRuntime = class {
         this.cancelGeometryPointer(), this.paintScheduler.setHeld(!0);
         return;
       }
-      let previous = this.domGeometry.presented, userTypographyChanged = !this.stagedFontChange && previous && this.currentFrame && (previous.cellWidth !== snapshot.cellWidth || previous.cellHeight !== snapshot.cellHeight || previous.baseline !== snapshot.baseline || previous.fontSize !== snapshot.fontSize);
+      let previous = this.geometry.presented, userTypographyChanged = previous && this.currentFrame && (previous.cellWidth !== snapshot.cellWidth || previous.cellHeight !== snapshot.cellHeight || previous.baseline !== snapshot.baseline || previous.fontSize !== snapshot.fontSize);
       this.cellWidth = snapshot.cellWidth, this.cellHeight = snapshot.cellHeight, this.columns = snapshot.columns, this.rows = snapshot.rows, this.surfaceCSSWidth = snapshot.content.width, this.surfaceCSSHeight = snapshot.content.height;
       try {
-        if (this.domGeometry.presented?.revision !== snapshot.revision)
+        if (this.geometry.presented?.revision !== snapshot.revision)
           this.cancelGeometryPointer();
         this.geometrySession.request(snapshot);
       } catch (error) {
@@ -5819,7 +5590,7 @@ var WebHostSceneRuntime = class {
     this.lastSentResize = current, this.bridge?.resize(current.columns, current.rows, current.cellWidth, current.cellHeight);
   }
   cancelGeometryPointer() {
-    this.touchPan = void 0, this.textInputPress = void 0;
+    this.touchPan = void 0;
     let id = this.capturedPointerId, location = this.capturedPointerLocation, revision = this.capturedPointerRevision, viewportRevision = this.capturedViewportRevision;
     if (this.capturedPointerId = void 0, this.capturedPointerLocation = void 0, this.capturedPointerRevision = void 0, this.capturedViewportRevision = void 0, this.hasCapturedPointer = !1, this.pointerDownLinkTarget = void 0, id !== void 0) {
       if (this.canceledPointerId = id, location)
@@ -5847,15 +5618,6 @@ var WebHostSceneRuntime = class {
   }
   resizeSurface() {
     let gridCSSWidth = Math.max(1, this.columns * this.cellWidth), gridCSSHeight = Math.max(1, this.rows * this.cellHeight);
-    if (this.domSurfaceRoot) {
-      let last = this.lastDomSurfaceSize;
-      if (last && last.width === gridCSSWidth && last.height === gridCSSHeight)
-        return !1;
-      return this.lastDomSurfaceSize = {
-        width: gridCSSWidth,
-        height: gridCSSHeight
-      }, this.domSurfaceRoot.style.width = `${gridCSSWidth}px`, this.domSurfaceRoot.style.height = `${gridCSSHeight}px`, !0;
-    }
     if (!this.canvas)
       return !1;
     let scale = globalThis.window?.devicePixelRatio || 1, bounded = boundedCanvasSize(Math.max(1, this.surfaceCSSWidth ?? gridCSSWidth), Math.max(1, this.surfaceCSSHeight ?? gridCSSHeight), scale), { width, height } = bounded, scaleChanged = this.canvasScale !== bounded.scale;
@@ -5866,7 +5628,7 @@ var WebHostSceneRuntime = class {
     return this.canvas.width = width, this.canvas.height = height, this.canvas.style.width = styleWidth, this.canvas.style.height = styleHeight, !0;
   }
   measureCells() {
-    if (this.domGeometry)
+    if (this.geometry)
       return;
     let context = (this.canvas ?? document.createElement("canvas")).getContext?.("2d");
     if (!context) {
@@ -5880,10 +5642,10 @@ var WebHostSceneRuntime = class {
       this.awaitingConnectionFrame = !1;
     if (this.paintedViewportRevision !== request.frame?.viewportRevision)
       this.cancelGeometryPointer();
-    if (this.paintedViewportRevision = request.frame?.viewportRevision, this.paintedGeometryRevision = request.frame?.geometryRevision, !this.domGeometry && request.frame)
+    if (this.paintedViewportRevision = request.frame?.viewportRevision, this.paintedGeometryRevision = request.frame?.geometryRevision, !this.geometry && request.frame)
       this.currentFrame = request.frame, this.columns = Math.max(1, Math.round(request.frame.width)), this.rows = Math.max(1, Math.round(request.frame.height));
-    if (this.domGeometry?.pending) {
-      let pending = this.domGeometry.pending;
+    if (this.geometry?.pending) {
+      let pending = this.geometry.pending;
       if (!this.reprojecting)
         this.geometrySession.didPresent(request.frame);
       this.currentFrame = request.frame;
@@ -5894,29 +5656,22 @@ var WebHostSceneRuntime = class {
         columns: request.frame?.width ?? pending.columns,
         rows: request.frame?.height ?? pending.rows
       });
-      if (this.domGeometry.present(snapshot), this.cellWidth = snapshot.cellWidth, this.cellHeight = snapshot.cellHeight, this.columns = Math.max(1, snapshot.columns), this.rows = Math.max(1, snapshot.rows), this.accessibilityTree)
+      if (this.geometry.present(snapshot), this.cellWidth = snapshot.cellWidth, this.cellHeight = snapshot.cellHeight, this.columns = Math.max(1, snapshot.columns), this.rows = Math.max(1, snapshot.rows), this.accessibilityTree)
         Object.assign(this.accessibilityTree.element.style, {
           inset: "auto",
           left: `${snapshot.content.offsetX}px`,
           top: `${snapshot.content.offsetY}px`,
-          width: `${this.canvas ? snapshot.content.width : this.columns * snapshot.cellWidth}px`,
-          height: `${this.canvas ? snapshot.content.height : this.rows * snapshot.cellHeight}px`
+          width: `${snapshot.content.width}px`,
+          height: `${snapshot.content.height}px`
         });
     }
     let resized = this.resizeSurface();
-    if (this.painter.paint(this.surfaceMetrics(), request.frame, resized ? void 0 : request.damage, request.recoveredImagePayloadIds), request.frame?.paragraphs?.length && this.domGeometry?.enableParagraphs())
-      this.refreshGeometry();
-    if (this.syncTouchMoveListener?.(request.frame), this.onSurfacePainted?.({
+    if (this.painter.paint(this.surfaceMetrics(), request.frame, resized ? void 0 : request.damage, request.recoveredImagePayloadIds), this.syncTouchMoveListener?.(request.frame), this.onSurfacePainted?.({
       frame: request.frame,
       paintedAt: performance.now(),
       coalescedFrameCount: request.coalescedFrameCount
-    }), this.syncAccessibilityTree(request.frame, request.accessibilityAnnouncements), this.domFocus?.present(request.frame, this.surfaceMetrics(), this.domGeometry?.presented?.content.offsetX, this.domGeometry?.presented?.content.offsetY), this.domGeometry && !this.fontPending && !this.reprojecting) {
-      this.stagedFontChange = !1, this.finishGeometryWait();
-      let previous = this.activeFontResources;
-      if (this.activeFontResources = this.fontResources, previous !== this.activeFontResources)
-        previous?.dispose();
-      this.terminalMount.removeAttribute("aria-busy");
-    }
+    }), this.syncAccessibilityTree(request.frame, request.accessibilityAnnouncements), this.focusOverlay?.present(request.frame, this.surfaceMetrics(), this.geometry?.presented?.content.offsetX, this.geometry?.presented?.content.offsetY), this.geometry && !this.reprojecting)
+      this.finishGeometryWait(), this.terminalMount.removeAttribute("aria-busy");
   }
   syncAccessibilityTree(frame, announcements) {
     let tree = this.accessibilityTree;
@@ -5926,7 +5681,7 @@ var WebHostSceneRuntime = class {
       cellWidth: this.cellWidth,
       cellHeight: this.cellHeight
     }, [...announcements], {
-      synchronizeFocus: this.synchronizeAccessibilityFocus && !this.nativePointerGesture && !this.hasSurfaceSelection(),
+      synchronizeFocus: this.synchronizeAccessibilityFocus,
       epoch: frame.epoch,
       actionResponse: frame.accessibilityActionResponse,
       focusRequest: frame.accessibilityFocusRequest
@@ -5939,21 +5694,21 @@ var WebHostSceneRuntime = class {
       cellWidth: this.cellWidth,
       cellHeight: this.cellHeight,
       pixelScale: this.canvasScale,
-      style: this.canvas && this.domGeometry?.presented ? {
+      style: this.geometry?.presented ? {
         ...this.currentStyle,
-        fontSize: this.domGeometry.presented.fontSize,
-        fontFamily: this.domGeometry.presented.fontIdentity
+        fontSize: this.geometry.presented.fontSize,
+        fontFamily: this.geometry.presented.fontIdentity
       } : this.currentStyle
     };
   }
   pointerMetrics() {
-    let domRect = this.domSurfaceRoot?.getBoundingClientRect?.(), presented = this.domGeometry?.presented, columns = presented?.columns ?? this.columns, rows = presented?.rows ?? this.rows;
+    let presented = this.geometry?.presented;
     return {
-      rect: this.surfaceElement?.getBoundingClientRect?.() ?? this.terminalMount.getBoundingClientRect?.(),
-      cellWidth: domRect?.width ? domRect.width / columns : this.cellWidth,
-      cellHeight: domRect?.height ? domRect.height / rows : this.cellHeight,
-      columns,
-      rows
+      rect: this.canvas?.getBoundingClientRect?.() ?? this.terminalMount.getBoundingClientRect?.(),
+      cellWidth: presented ? presented.cellWidth * presented.content.scaleX : this.cellWidth,
+      cellHeight: presented ? presented.cellHeight * presented.content.scaleY : this.cellHeight,
+      columns: presented?.columns ?? this.columns,
+      rows: presented?.rows ?? this.rows
     };
   }
   refreshGeometry() {
@@ -5968,39 +5723,19 @@ var WebHostSceneRuntime = class {
     });
   }
   get geometrySnapshot() {
-    return this.domGeometry?.presented;
-  }
-  get fontStatus() {
-    return this.fontResult;
-  }
-  get fontReady() {
-    return this.fontResources?.ready;
-  }
-  loadDomFont(style) {}
-  isNativeLink(event) {
-    return this.rendererKind === "dom" && !!event.target?.closest?.("a[data-surface-link]");
-  }
-  hasSurfaceSelection() {
-    let selection = document.getSelection?.();
-    return selection?.isCollapsed === !1 && !!this.domSurfaceRoot?.contains(selection.anchorNode) && !!this.domSurfaceRoot?.contains(selection.focusNode);
-  }
-  allowsNativeTextSelection(event) {
-    if (!this.domPainter || event.button > 0)
-      return !1;
-    let location = this.cellLocation(event);
-    return !!location && this.domPainter.allowsTextSelection(location.x, location.y);
+    return this.geometry?.presented;
   }
   cellLocation(event) {
     if (this.awaitingConnectionFrame)
       return;
-    if (this.domGeometry && (!this.geometryMeasurable || !this.geometrySession.allowsPointer))
+    if (this.geometry && (!this.geometryMeasurable || !this.geometrySession.allowsPointer))
       return;
     return cellLocationForEvent(event, this.pointerMetrics());
   }
   rawCellLocation(event) {
     if (this.awaitingConnectionFrame)
       return;
-    if (this.domGeometry && (!this.geometryMeasurable || !this.geometrySession.allowsPointer))
+    if (this.geometry && (!this.geometryMeasurable || !this.geometrySession.allowsPointer))
       return;
     return rawCellLocationForEvent(event, this.pointerMetrics());
   }
@@ -6656,8 +6391,6 @@ async function createWebHostApp(options) {
     sceneRuntimeFactory: options.sceneRuntimeFactory ?? ((runtimeOptions) => new WebHostSceneRuntime(runtimeOptions)),
     suspendHiddenScenes: options.suspendHiddenScenes,
     visibilityDocument: options.visibilityDocument ?? defaultVisibilityDocument(),
-    renderer: options.renderer,
-    domFont: options.domFont,
     sceneFrame: options.sceneFrame,
     paintScheduling: options.paintScheduling,
     accessibilitySettings: options.accessibilitySettings
@@ -6677,8 +6410,6 @@ var InternalWebHostAppController = class {
   runtimes = /* @__PURE__ */ new Map;
   bridges = /* @__PURE__ */ new Map;
   suspendHiddenScenes;
-  renderer;
-  domFont;
   sceneFrame;
   paintScheduling;
   visibilityDocument;
@@ -6687,12 +6418,12 @@ var InternalWebHostAppController = class {
   sceneNavigation;
   accessibilitySettings;
   constructor(options) {
-    this.renderer = resolveSurfaceRenderer(options.renderer), this.mount = options.mount;
+    this.mount = options.mount;
     let settingsEnabled = options.accessibilitySettings ?? !0, initialStyle = {
       ...options.style,
       ...settingsEnabled ? readWebHostAccessibilityPreferences() : {}
     };
-    if (this.style = normalizeWebHostTerminalStyle(initialStyle), this.domFont = options.domFont, this.environment = options.environment, this.embeddedHost = options.embeddedHost, this.bridgeFactory = options.bridgeFactory, this.sceneRuntimeFactory = options.sceneRuntimeFactory, this.suspendHiddenScenes = options.suspendHiddenScenes, this.sceneFrame = options.sceneFrame ?? "fill", this.paintScheduling = options.paintScheduling, this.visibilityDocument = options.visibilityDocument, this.scenes = options.manifest.scenes, this.selectedSceneId = options.initialSceneId && options.manifest.scenes.some((scene) => scene.id === options.initialSceneId) ? options.initialSceneId : options.manifest.scenes.find((scene) => scene.id === options.manifest.defaultSceneId)?.id ?? options.manifest.defaultSceneId, this.sceneRoot = (options.createElement ?? defaultCreateElement)("div"), this.sceneRoot.className = "webhost-scene-root", this.sceneRoot.style.boxSizing = "border-box", this.sceneRoot.style.width = "100%", this.sceneRoot.style.height = "100%", this.sceneRoot.style.minWidth = "0", this.sceneRoot.style.minHeight = "0", this.sceneRoot.style.overflow = "hidden", this.sceneFrame === "resizable")
+    if (this.style = normalizeWebHostTerminalStyle(initialStyle), this.environment = options.environment, this.embeddedHost = options.embeddedHost, this.bridgeFactory = options.bridgeFactory, this.sceneRuntimeFactory = options.sceneRuntimeFactory, this.suspendHiddenScenes = options.suspendHiddenScenes, this.sceneFrame = options.sceneFrame ?? "fill", this.paintScheduling = options.paintScheduling, this.visibilityDocument = options.visibilityDocument, this.scenes = options.manifest.scenes, this.selectedSceneId = options.initialSceneId && options.manifest.scenes.some((scene) => scene.id === options.initialSceneId) ? options.initialSceneId : options.manifest.scenes.find((scene) => scene.id === options.manifest.defaultSceneId)?.id ?? options.manifest.defaultSceneId, this.sceneRoot = (options.createElement ?? defaultCreateElement)("div"), this.sceneRoot.className = "webhost-scene-root", this.sceneRoot.style.boxSizing = "border-box", this.sceneRoot.style.width = "100%", this.sceneRoot.style.height = "100%", this.sceneRoot.style.minWidth = "0", this.sceneRoot.style.minHeight = "0", this.sceneRoot.style.overflow = "hidden", this.sceneFrame === "resizable")
       this.sceneRoot.style.display = "flex", this.sceneRoot.style.justifyContent = "center", this.sceneRoot.style.alignItems = "flex-start";
     else
       this.sceneRoot.style.display = "block";
@@ -6798,8 +6529,6 @@ var InternalWebHostAppController = class {
       bridge,
       onInput: (chunk) => bridge.sendInput(chunk),
       suspendWhenHidden: this.suspendHiddenScenes,
-      renderer: this.renderer,
-      domFont: this.domFont,
       sceneFrame: this.sceneFrame,
       paintScheduling: this.paintScheduling
     });
@@ -6866,7 +6595,6 @@ async function bootstrap() {
     manifestUrl: tokenizedURL(config.manifestUrl ?? new URL("./scene-manifest.json", pageURL), embeddedToken),
     initialSceneId: config.initialSceneId,
     style: config.style,
-    renderer: config.renderer ?? rendererFromQuery(pageURL),
     sceneFrame: config.sceneFrame ?? "resizable",
     embeddedHost: embeddedToken ? {
       token: embeddedToken,
@@ -6881,10 +6609,6 @@ bootstrap().catch((error) => {
     throw error;
   mount.setAttribute("role", "alert"), mount.textContent = error instanceof Error ? error.message : String(error);
 });
-function rendererFromQuery(pageURL) {
-  let renderer = pageURL.searchParams.get("renderer");
-  return renderer === "dom" || renderer === "canvas" ? renderer : void 0;
-}
 function tokenizedURL(value, token) {
   if (!token)
     return value;

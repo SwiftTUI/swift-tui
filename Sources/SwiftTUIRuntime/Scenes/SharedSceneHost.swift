@@ -15,7 +15,6 @@ package final class SharedSceneHost: LayoutConfigurationHost,
   private var browser: (any SemanticFrameHost)?
   private var browserIsConnected: () -> Bool = { false }
   private var lastGrid: CellSize?
-  private var lastParagraphSpacing: Int?
   private var viewportRevision: UInt64 = 1
   private var repaintTerminal = true
 
@@ -85,13 +84,11 @@ package final class SharedSceneHost: LayoutConfigurationHost,
       size = .init(
         width: min(size.width, remote.size.width), height: min(size.height, remote.size.height))
     }
-    let paragraphSpacing = connected ? shown.paragraphSpacing : local.paragraphSpacing
-    if let lastGrid, lastGrid != size || lastParagraphSpacing != paragraphSpacing {
+    if let lastGrid, lastGrid != size {
       viewportRevision += 1
       repaintTerminal = true
     }
     lastGrid = size
-    lastParagraphSpacing = paragraphSpacing
     let geometry = remote?.geometry.map {
       HostGeometryStamp(
         session: $0.session, revision: $0.revision, viewportRevision: viewportRevision)
@@ -103,8 +100,7 @@ package final class SharedSceneHost: LayoutConfigurationHost,
       reduceMotion: shown.reduceMotion,
       accessibilityPreferences: shown.accessibilityPreferences
         .inheriting(.init(reduceMotion: shown.reduceMotion))
-        .inheriting(local.accessibilityPreferences),
-      paragraphSpacing: paragraphSpacing)
+        .inheriting(local.accessibilityPreferences))
   }
 
   package func enterSession() throws {

@@ -335,23 +335,6 @@
       ],
       "additionalProperties": true
     },
-    "paragraph": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "rect": {
-          "$ref": "#/$defs/rect"
-        }
-      },
-      "required": [
-        "id",
-        "rect"
-      ],
-      "additionalProperties": true
-    },
     "scrollRegion": {
       "type": "object",
       "properties": {
@@ -839,13 +822,6 @@
           },
           "maxItems": 65536
         },
-        "paragraphs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/paragraph"
-          },
-          "maxItems": 65536
-        },
         "links": {
           "type": "array",
           "items": {
@@ -996,13 +972,6 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/scrollRegion"
-          },
-          "maxItems": 65536
-        },
-        "paragraphs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/paragraph"
           },
           "maxItems": 65536
         },

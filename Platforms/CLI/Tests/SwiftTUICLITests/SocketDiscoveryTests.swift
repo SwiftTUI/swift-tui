@@ -93,7 +93,7 @@
 
     @Test("companion discovery restricts bearer URLs to an owner-only socket")
     func companionURLDiscovery() async throws {
-      let url = "http://127.0.0.1:9134/?token=fixture-token&renderer=canvas"
+      let url = "http://127.0.0.1:9134/?token=fixture-token"
       let server = SceneDiscoveryServer(
         appName: uniqueAppName(), identifier: "companion",
         sceneProvider: { [] }, companionURL: url, attachHandler: { _ in .error("unsupported") })

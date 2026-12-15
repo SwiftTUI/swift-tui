@@ -8,21 +8,6 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct AdversarialSetCRootEnvironmentTests {
-  @Test func setC139ParagraphSpacingChangeReflows() throws {
-    let host = SetCHostSurface(SetCRootEnvironment.configuration())
-    let loop = try SetCRootEnvironment.loop(host, name: "setC139") {
-      VStack(alignment: .leading, spacing: 0) {
-        SetCParagraphReader().equatable()
-        Text("root")
-      }
-    }
-    defer { loop.lifecycleCoordinator.shutdown() }
-    try #require(SetCRootEnvironment.row(of: "after", in: host.frame) == 1, "\(host.frame)")
-    host.configuration = SetCRootEnvironment.configuration(paragraphSpacing: 1)
-    try SetCRootEnvironment.wake(loop)
-    #expect(SetCRootEnvironment.row(of: "after", in: host.frame) == 2, "\(host.frame)")
-  }
-
   @Test func setC140ThemeChangeForcesRoot() throws {
     let host = SetCHostSurface(SetCRootEnvironment.configuration())
     let loop = try SetCRootEnvironment.loop(host, name: "setC140") { SetCEnvironmentRoot() }
@@ -108,17 +93,6 @@ private struct SetCEnvironmentReader: View, @MainActor Equatable {
   }
 }
 
-private struct SetCParagraphReader: View, @MainActor Equatable {
-  static func == (lhs: Self, rhs: Self) -> Bool { true }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text("para one").paragraph()
-      Text("after")
-    }
-  }
-}
-
 private final class SetCHostSurface: TerminalHost, LayoutConfigurationHost {
   var configuration: HostLayoutConfiguration
   let capabilityProfile: TerminalCapabilityProfile = .previewUnicode
@@ -161,13 +135,12 @@ private enum SetCRootEnvironment {
     theme: Theme? = nil,
     cellPixelSize: PixelSize? = nil,
     pointer: PointerInputCapabilities = .cellOnly,
-    accessibility: AccessibilityPreferences = .init(),
-    paragraphSpacing: Int = 0
+    accessibility: AccessibilityPreferences = .init()
   ) -> HostLayoutConfiguration {
     HostLayoutConfiguration(
       size: size, appearance: .fallback, theme: theme, cellPixelSize: cellPixelSize,
       pointer: pointer,
-      accessibilityPreferences: accessibility, paragraphSpacing: paragraphSpacing)
+      accessibilityPreferences: accessibility)
   }
 
   static func loop<V: View>(
@@ -190,10 +163,5 @@ private enum SetCRootEnvironment {
     loop.scheduler.requestSignal(named: "SIGWINCH")
     var rendered = 0
     try loop.renderPendingFramesSync(acquiredFrames: &rendered)
-  }
-
-  static func row(of text: String, in frame: String) -> Int? {
-    frame.split(separator: "\n", omittingEmptySubsequences: false)
-      .firstIndex { $0.contains(text) }
   }
 }

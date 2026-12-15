@@ -32,17 +32,13 @@ struct WebHostBrowserBundleTests {
     }
   }
 
-  @Test("default browser bundle excludes the experimental DOM painter and fonts")
-  func browserBundleIsCanvasOnly() throws {
+  @Test("browser bundle includes the Canvas painter")
+  func browserBundleIncludesCanvasPainter() throws {
     let paths = try WebHostBrowserBundle.bundled.assetPaths()
-    #expect(!paths.contains { $0.hasSuffix(".woff2") || $0.contains("swifttui-fonts") })
     let scripts = try paths.filter { $0.hasSuffix(".js") }.map {
       String(decoding: try WebHostBrowserBundle.bundled.resource(for: "/\($0)").data, as: UTF8.self)
     }.joined()
     #expect(scripts.contains("CanvasSurfacePainter"))
-    #expect(!scripts.contains("DomSurfacePainter"))
-    #expect(!scripts.contains("DomFontResources"))
-    #expect(!scripts.contains("IoskeleyMono-"))
   }
 
   @Test("browser bundle records the swift-tui-web revision it was built from")

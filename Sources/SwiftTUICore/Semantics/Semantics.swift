@@ -3,7 +3,6 @@ private struct SemanticCollection {
   var interactionRegions: [InteractionRegion] = []
   var focusRegions: [FocusRegion] = []
   var accessibilityActionRegions: [AccessibilityActionRegion] = []
-  var paragraphs: [ParagraphRegion] = []
   /// Scope chains of the command/chrome-hosting regions (Role A: `Panel`,
   /// `NavigationStack`, …) visible this frame. A host is a focus *scope* but
   /// never a focus *target* — it does not participate in top-level focus, so it
@@ -129,7 +128,6 @@ package struct SemanticExtractor: Sendable {
     )
     snapshot.activeModalScopePath = activeAccessibilityModal
     snapshot.mountedModalScopePaths = Set(collection.modalNodes.map(\.scope))
-    snapshot.paragraphs = collection.paragraphs
     snapshot.accessibilityActionRegions = collection.accessibilityActionRegions
     snapshot.programmaticScrollRoutes = collection.programmaticScrollRoutes
     snapshot.textInputContentWidths = collection.textInputContentWidths
@@ -168,11 +166,6 @@ package struct SemanticExtractor: Sendable {
       if path.count >= (collection.activeAccessibilityModal?.count ?? 0) {
         collection.activeAccessibilityModal = path
       }
-    }
-    if node.semanticMetadata.isParagraph,
-      let rect = interactionRect(for: node, clippedTo: context.clipRect)
-    {
-      collection.paragraphs.append(.init(identity: node.identity, rect: rect))
     }
     let availability = NodeAvailability(of: node, context: context)
 

@@ -8,8 +8,7 @@
       "requiresStage" : "s1",
       "runners" : [
         "swift-reference",
-        "web-canvas",
-        "web-dom"
+        "web-canvas"
       ],
       "scenario" : "baseline-loss-refuses-stale-delta"
     },
@@ -21,8 +20,7 @@
       "requiresStage" : "s1",
       "runners" : [
         "swift-reference",
-        "web-canvas",
-        "web-dom"
+        "web-canvas"
       ],
       "scenario" : "control-steady-delta"
     },
@@ -34,8 +32,7 @@
       "requiresStage" : "s1",
       "runners" : [
         "swift-reference",
-        "web-canvas",
-        "web-dom"
+        "web-canvas"
       ],
       "scenario" : "epoch-reanchor-and-style-budget-full"
     },
@@ -68,8 +65,7 @@
       "mutationClass" : "image-forget",
       "requiresStage" : "s2",
       "runners" : [
-        "web-canvas",
-        "web-dom"
+        "web-canvas"
       ],
       "scenario" : "web-painter-image-forget-requests-and-reapplies"
     },
@@ -81,8 +77,7 @@
       "requiresStage" : "s1",
       "runners" : [
         "swift-reference",
-        "web-canvas",
-        "web-dom"
+        "web-canvas"
       ],
       "scenario" : "non-json-style-number-refused-before-clean-keyframe"
     },
@@ -94,8 +89,7 @@
       "requiresStage" : "s1",
       "runners" : [
         "swift-reference",
-        "web-canvas",
-        "web-dom"
+        "web-canvas"
       ],
       "scenario" : "delta-populates-and-clears-omitted-trailing-row"
     },
@@ -107,8 +101,7 @@
       "requiresStage" : "s3d",
       "runners" : [
         "swift-reference",
-        "web-canvas",
-        "web-dom"
+        "web-canvas"
       ],
       "scenario" : "style-append-splices-onto-the-retained-table"
     },
@@ -119,8 +112,7 @@
       "mutationClass" : "unknown-token",
       "requiresStage" : "s1",
       "runners" : [
-        "web-canvas",
-        "web-dom"
+        "web-canvas"
       ],
       "scenario" : "unknown-token-degrades-per-record"
     },

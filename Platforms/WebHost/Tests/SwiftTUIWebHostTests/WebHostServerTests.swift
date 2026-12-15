@@ -14,15 +14,15 @@ struct WebHostServerTests {
     let browser = directory.appendingPathComponent("browser")
     try FileManager.default.createDirectory(at: browser, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
-    try Data("<script src=\"./dom.js\"></script>".utf8).write(
+    try Data("<script src=\"./app.js\"></script>".utf8).write(
       to: browser.appendingPathComponent("index.html"))
-    try Data("custom DOM entrypoint".utf8).write(to: browser.appendingPathComponent("dom.js"))
+    try Data("custom entrypoint".utf8).write(to: browser.appendingPathComponent("app.js"))
     try FileManager.default.createDirectory(
-      at: browser.appendingPathComponent("static/fonts"), withIntermediateDirectories: true)
+      at: browser.appendingPathComponent("static/styles"), withIntermediateDirectories: true)
     let staticAssets = [
-      "static/dom.js": "nested entrypoint",
+      "static/app.js": "nested entrypoint",
       "static/webhost.js": "custom legacy-named entrypoint",
-      "static/fonts/test.woff2": "custom font",
+      "static/styles/theme.css": "custom stylesheet",
     ]
     for (path, contents) in staticAssets {
       try Data(contents.utf8).write(to: browser.appendingPathComponent(path))
@@ -36,17 +36,17 @@ struct WebHostServerTests {
     try await withServer(browserAssetsPath: browser.path) { session in
       let (data, response) = try await serverData(from: session.url(path: "/"))
       #expect(try statusCode(from: response) == 200)
-      #expect(String(decoding: data, as: UTF8.self).contains("./dom.js"))
-      let (script, scriptResponse) = try await serverData(from: session.url(path: "/dom.js"))
+      #expect(String(decoding: data, as: UTF8.self).contains("./app.js"))
+      let (script, scriptResponse) = try await serverData(from: session.url(path: "/app.js"))
       #expect(try statusCode(from: scriptResponse) == 200)
-      #expect(String(decoding: script, as: UTF8.self) == "custom DOM entrypoint")
+      #expect(String(decoding: script, as: UTF8.self) == "custom entrypoint")
       for (path, contents) in staticAssets {
         let (asset, response) = try await serverData(from: session.url(path: "/\(path)"))
         #expect(try statusCode(from: response) == 200)
         #expect(String(decoding: asset, as: UTF8.self) == contents)
       }
       let (_, unauthorized) = try await serverData(
-        from: session.url(path: "/dom.js", includeToken: false))
+        from: session.url(path: "/app.js", includeToken: false))
       #expect(try statusCode(from: unauthorized) == 403)
       let (_, missing) = try await serverData(from: session.url(path: "/missing.js"))
       #expect(try statusCode(from: missing) == 404)

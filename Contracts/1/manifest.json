@@ -4,19 +4,19 @@
   "profile": "swifttui.host-wire/2",
   "minimumReader": "v4",
   "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "contentSHA256": "22b5b3498663e8935c0de44a61faeaa1d6b4ea7ddf7a3537197a73e729c22a8d",
+  "contentSHA256": "34ead41af6e9fde3dd97beca105d30924c6213578bb12197897f4a53481ccde4",
   "files": {
     "README.md": {
       "sha256": "a16552dc692caec6058ad04aaf53bb92f8b006ed451584682bd0ed0659b85d47",
       "bytes": 4968
     },
     "bindings/HostContract.swift": {
-      "sha256": "7e1b929bc86678a0b4eab9bb96c060088144d24503654d3c9bf0abab1e3a5c37",
-      "bytes": 5596
+      "sha256": "46b0897aa11eeb72d41225310edc0d7e2bf51d639816b1c9ab37509fac66a786",
+      "bytes": 5501
     },
     "bindings/HostContract.ts": {
-      "sha256": "71b7c8f0fae644c0a0a6f2297254b83c710ab005f6bf5e55739c5ab191753fe3",
-      "bytes": 5575
+      "sha256": "0be1fb7609ae2cd9cf89d19eba762223d5ca6cd7e9ab8213d7034793269ff110",
+      "bytes": 5490
     },
     "conformance/requirements-schema.txt": {
       "sha256": "756cc9e506ae4ee1a6f6c0507088b5cfc0dc8ba350fb2d2d46f1ffa72033adb6",
@@ -55,8 +55,8 @@
       "bytes": 561
     },
     "grammar/host.abnf": {
-      "sha256": "76eb2621c4e84ccdeb237be0d0e0a028941a74d4c7aee09c6c4be1dbe9540a59",
-      "bytes": 2661
+      "sha256": "236c9e4c4b0d681d55550b0b437bad29cc43a6c05f2943bd63c4a48eaf83969b",
+      "bytes": 2648
     },
     "profiles/companion.md": {
       "sha256": "14759e734992ab2267d33ff4fc4ed4ef7f8aa4bbbe96cee57d4b751f1e649151",
@@ -71,8 +71,8 @@
       "bytes": 3829
     },
     "profiles/wasi-command.md": {
-      "sha256": "367807a2403bc765bf265842b7331b340da3cde9facd3b7623f6a9f1ce67a6b6",
-      "bytes": 3278
+      "sha256": "c18fedb67dda95b4f785ce7d3ee0c9b88742764b6133cca55663343a23249f61",
+      "bytes": 3271
     },
     "profiles/wire.md": {
       "sha256": "5afd8bc896668ce3fd8bc4c770d81b64c6b52ed6077f5a9e9a766def48a9c128",
@@ -91,8 +91,8 @@
       "bytes": 4044
     },
     "schemas/host.schema.json": {
-      "sha256": "392d266fa9d36dff5f9410eaf99d985f08986b1221bf3ed2f47b6c1d620230f2",
-      "bytes": 30346
+      "sha256": "8d76a66024c1e65d03f075534ddfd6d2fd82db34f7706eae00cdcad9ee2b99d8",
+      "bytes": 29703
     },
     "schemas/records.schema.json": {
       "sha256": "0dfaa528499a02a820c3769533d8aced3f1cd888cc10cc1ee14d42a494dd2cf9",

@@ -1,4 +1,4 @@
-{"formatVersion":1,"manifestSHA256":"67ca6dd4c8bf564b2cdad6c57b40439fa780e199d0758bed742b3975305d82fa","bodySHA256":"8f053b38cdb11b0cc6b3108f667638259ca38497d6a92dbe82f1a4d837bc6c9e"}
+{"formatVersion":1,"manifestSHA256":"ec2b52ca6532ccc36a739a2480aa1bfcce058e28c7ecea7e96201247081da1ea","bodySHA256":"8f053b38cdb11b0cc6b3108f667638259ca38497d6a92dbe82f1a4d837bc6c9e"}
 {"channel":{"action":"clientChunk","bytesBase64":"HmNhcHM6eyJhY2NlcHRzRGVsdGE=","token":1}}
 {"channel":{"action":"closeClient","token":1}}
 {"emit":"\u001eruntimeIssue:{\"severity\":\"warning\",\"code\":\"conformance.detached\",\"message\":\"buffered while detached\",\"description\":\"SwiftTUI runtime warning [conformance.detached] from app buffered while detached\",\"origin\":\"app\"}\n"}

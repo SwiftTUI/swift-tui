@@ -385,54 +385,6 @@ struct AdversarialSetAWireTests {
     #expect(focus["generation"] as? String == String(UInt64.max))
   }
 
-  @Test("A173 paragraphs crossing viewport edges publish only their visible rectangles")
-  func setA173ParagraphClippingPreservesIdentity() throws {
-    var semantics = SemanticSnapshot()
-    semantics.paragraphs = [
-      paragraph("left", x: -3, y: 0, width: 5, height: 1),
-      paragraph("right", x: 3, y: 1, width: 5, height: 1),
-      paragraph("bottom", x: 0, y: 2, width: 2, height: 4),
-    ]
-    var state = deltaState(173)
-    let raster = RasterSurface(size: .init(width: 4, height: 3), lines: ["abcd", "efgh", "ijkl"])
-    let object = try record(raster, semantics: semantics, state: &state)
-    let paragraphs = try #require(object["paragraphs"] as? [[String: Any]])
-    #expect(paragraphs.compactMap { $0["id"] as? String } == ["left", "right", "bottom"])
-    #expect(
-      paragraphs.compactMap { $0["rect"] as? [Int] } == [
-        [0, 0, 2, 1], [3, 1, 1, 1], [0, 2, 2, 1],
-      ])
-  }
-
-  @Test("A174 an offscreen duplicate paragraph cannot suppress its visible instance")
-  func setA174OffscreenParagraphDuplicateIsHarmless() throws {
-    var semantics = SemanticSnapshot()
-    semantics.paragraphs = [
-      paragraph("same", x: 5, y: 0, width: 2, height: 1),
-      paragraph("same", x: 0, y: 0, width: 2, height: 1),
-    ]
-    var state = deltaState(174)
-    let object = try record(surface("abc"), semantics: semantics, state: &state)
-    let paragraphs = try #require(object["paragraphs"] as? [[String: Any]])
-    #expect(paragraphs.count == 1)
-    #expect(paragraphs.first?["id"] as? String == "same")
-    #expect(paragraphs.first?["rect"] as? [Int] == [0, 0, 2, 1])
-  }
-
-  @Test("A175 ambiguous paragraph overlap drops metadata while preserving raster rows")
-  func setA175OverlappingParagraphsCannotClaimEachOthersText() throws {
-    var semantics = SemanticSnapshot()
-    semantics.paragraphs = [
-      paragraph("first", x: 0, y: 0, width: 2, height: 1),
-      paragraph("second", x: 1, y: 0, width: 2, height: 1),
-    ]
-    var state = deltaState(175)
-    let object = try record(surface("abc"), semantics: semantics, state: &state)
-    #expect(object["paragraphs"] == nil)
-    let rows = try #require(object["rows"] as? [[[Any]]])
-    #expect(rows.first?.compactMap { $0[1] as? String } == ["a", "b", "c"])
-  }
-
   private func deltaState(_ epoch: HostWireEpochID) -> HostWireEncodingState {
     HostWireCapabilities(acceptsDeltaFrames: true, styleAppend: true)
       .negotiatedEncodingState(epochID: epoch)
@@ -478,14 +430,6 @@ struct AdversarialSetAWireTests {
     node.actionTarget = target
     node.control = .init(actions: [.focus, .activate])
     return node
-  }
-
-  private func paragraph(
-    _ name: String, x: Int, y: Int, width: Int, height: Int
-  ) -> ParagraphRegion {
-    .init(
-      identity: Identity(components: [name]),
-      rect: .init(origin: .init(x: x, y: y), size: .init(width: width, height: height)))
   }
 
   private func imageSurface() -> RasterSurface {

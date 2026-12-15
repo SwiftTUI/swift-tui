@@ -90,7 +90,7 @@ struct HostWireCapabilitiesTests {
   func unknownKeysAreSkipped() {
     let parsed = HostWireCapabilities.fromDeclarationJSON(
       """
-      {"renderer":"dom","budget":1.5,"nested":{"a":[1,2,{"b":"}"}]},\
+      {"extension":"future","budget":1.5,"nested":{"a":[1,2,{"b":"}"}]},\
       "flags":null,"acceptsDeltaFrames":true}
       """
     )
@@ -116,7 +116,7 @@ struct HostWireCapabilitiesTests {
   func mistypedKnownKeysAreSkipped() {
     let parsed = HostWireCapabilities.fromDeclarationJSON(
       """
-      {"acceptsDeltaFrames":"yes","renderer":"dom"}
+      {"acceptsDeltaFrames":"yes","extension":"future"}
       """
     )
     #expect(parsed == HostWireCapabilities())

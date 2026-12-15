@@ -196,15 +196,13 @@ package struct HostWireInputParser {
     _ text: String
   ) throws(HostRecordDropReason) -> HostGeometryRequest? {
     let parts = splitCommand(text)
-    guard parts.count == 6 || parts.count == 7,
+    guard parts.count == 6,
       let revision = UInt64(parts[1]), let width = Int(parts[2]), let height = Int(parts[3]),
       let cellWidth = Int(parts[4]), let cellHeight = Int(parts[5]),
-      let paragraphSpacing = parts.count == 7 ? Int(parts[6]) : 0,
       let request = HostGeometryRequest(
         revision: HostGeometryRevision(rawValue: revision),
         size: .init(width: width, height: height),
-        cellPixelSize: .init(width: cellWidth, height: cellHeight),
-        paragraphSpacing: paragraphSpacing
+        cellPixelSize: .init(width: cellWidth, height: cellHeight)
       )
     else { throw .malformedGeometry }
     if geometryRevisions {

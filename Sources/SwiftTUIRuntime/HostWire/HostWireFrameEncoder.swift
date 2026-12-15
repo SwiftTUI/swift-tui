@@ -343,13 +343,6 @@ package enum HostWireFrameEncoder {
       json += ",\"damage\":"
       json += try encodeDamage(damage)
     }
-    if !model.paragraphs.isEmpty {
-      let paragraphs = try HostWireBudget.collect(
-        model.paragraphs.lazy.map { paragraph in
-          "{\"id\":\(jsonString(paragraph.identity.path)),\"rect\":\(encodeRect(paragraph.rect))}"
-        })
-      json += ",\"paragraphs\":[" + paragraphs.joined(separator: ",") + "]"
-    }
     if !accessibilityTree.isEmpty {
       json += ",\"accessibilityTree\":["
       json += accessibilityTree.joined(separator: ",")
@@ -449,13 +442,6 @@ package enum HostWireFrameEncoder {
     json += "]"
     json += ",\"damage\":"
     json += try encodeDamage(damage)
-    if !model.paragraphs.isEmpty {
-      let paragraphs = try HostWireBudget.collect(
-        model.paragraphs.lazy.map { paragraph in
-          "{\"id\":\(jsonString(paragraph.identity.path)),\"rect\":\(encodeRect(paragraph.rect))}"
-        })
-      json += ",\"paragraphs\":[" + paragraphs.joined(separator: ",") + "]"
-    }
     if !accessibilityTree.isEmpty {
       json += ",\"accessibilityTree\":["
       json += accessibilityTree.joined(separator: ",")

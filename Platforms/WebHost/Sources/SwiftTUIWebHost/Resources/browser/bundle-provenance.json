@@ -1,8 +1,8 @@
 {
   "build": {
     "builders": {
-      "Scripts/update_webhost_bundle.sh": "efaf7ab13147ae5913bc1b23c70e27881a7160c5d8c14b60006e599636b07c32",
-      "Scripts/webhost_bundle_provenance.py": "92dca7ee04f273123b6ecce6cfd0ed54e801a82dc4a7118b6ce884d0e3c82ba3"
+      "Scripts/update_webhost_bundle.sh": "9bb26904356929e1a5849d4ea7dc510403c5ba4e8df4cda82495e9b8362f866b",
+      "Scripts/webhost_bundle_provenance.py": "e96c0e18a2f02cffe2fdaaa8d9acf0e61fdec6c7f5130f66833af8de7d7aee54"
     },
     "bunVersion": "1.3.14",
     "commands": [
@@ -21,23 +21,21 @@
         "run",
         "cli.ts",
         "build:web",
-        "--renderer",
-        "canvas",
         "--dist",
         "<fresh-output>"
       ]
     ],
     "inputs": {
       "bun.lock": "0009f46b958e69714cab40c84554303db3e1d808ed0fd754362fd1115b2299ba",
-      "package.json": "a32ade953092d72adbf227855b12fddef719c3fe9336d9ed3596391225d8991b",
-      "packages/build/index.ts": "8c036c869de26e26f2ed21038304e52bf04addfe754f99f6ef0467b054b179ca",
+      "package.json": "c332cf440e3ea99a0a6f5b3c81f8a5b8f36a940dd2216a3b7742e39e4762c64c",
+      "packages/build/index.ts": "9a22b7d84ce05cbb299ce66266ad5cedb0306fb472afcf8d3877b73cd972da27",
       "packages/build/package.json": "e18a979b38493ed397e42a02691b62557b6889d954553b3dbfad6e7e515a1c71",
-      "packages/build/src/build/buildBrowserBundle.ts": "500d302202f4ac963e613293e010b0b1bb46de28dc19228468285a5eb8a83b2b",
-      "packages/build/src/build/copyDomFontAssets.ts": "bb1da3990eb96c7e0eea96ab94bda3c28a81302bf80f9cd0b1fa8dcf9e984f6c",
+      "packages/build/src/build/buildBrowserBundle.ts": "6021d68a2eb38c1cae7c8263108c7bfd1ac1c70c1f58ac0e6a6f52609805a777",
+      "packages/build/src/build/cliOptions.ts": "e6eb1bb00d3ffbde9b1d63fad8c829ff0fe97e6245d14c5576201b11bf5f6131",
       "packages/build/src/build/runCommand.ts": "b3426209208b439a65a91bfcda00e8a8c49ced0e4da3e39280539fc11d6b4de9",
-      "packages/web/cli.ts": "bb8bec8be4868f9fd5050947cb86b05e9db7b332784df6cb63e68e445b33991c",
-      "packages/web/contract-profile.json": "b456a40dd2d13d51734049831a975d58bd285c047f5788110f387f8a1fb3cab2",
-      "packages/web/package.json": "13db723b02ca3450e0000c4278ac7dc28a3dc98fd27a081592a15b2c795e1c45"
+      "packages/web/cli.ts": "721c99fb394d01222ef01b686bebe16a5c0d160cc7e1aa6beaa71d5281bf4fea",
+      "packages/web/contract-profile.json": "f6a98f1ec39bfe8fea5775fff346d08371c4b53d0eb52b2e27ff4b3ec7d5d13f",
+      "packages/web/package.json": "a53699d23f0300353b29d6b3e587c22a9e1542b56e038a9ee5e69c9a0f41e15a"
     },
     "profiles": [
       "swifttui.host-wire/2",
@@ -45,15 +43,15 @@
       "swifttui.companion/1"
     ]
   },
-  "builtAt": "2026-12-12T14:42:15.462305+00:00",
+  "builtAt": "2026-12-15T23:23:11.112737+00:00",
   "formatVersion": 2,
   "resources": {
-    "browser-2dazvhv7.js": "5004309a1f8a973ae3a9db38ad97323c4d903a4f6568059ed5b819b93359b0ee",
-    "index.html": "7c5fe0d0b2cd44dc843fc7e8f74a7978bcd04691edfba952309fc577c8c399de"
+    "browser-vt4ew0xf.js": "35130238004ead0d8e538edd55ad4578bd382ee4837e58c7e181fce8f3377967",
+    "index.html": "010a64150726cf26f4e13597d9e3881e0148c01bef5863806e130169be53272b"
   },
   "selection": "candidate",
-  "webDescribe": "0.22.2-9-g5f2a0f8",
-  "webRevision": "5f2a0f8f45a5c515175c68d4fddf1a95d209e473",
+  "webDescribe": "0.22.2-14-g6443974",
+  "webRevision": "6443974adfb263fd08016d4bd50cb4037b2318c9",
   "webTag": null,
-  "webTree": "a564ca0ef25cf455c3647263611fcb1c13bc11e8"
+  "webTree": "04fba864237f1c069c6a4f1688e9159807504929"
 }

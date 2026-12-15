@@ -39,23 +39,19 @@ package struct HostGeometryRequest: Equatable, Sendable {
   package let revision: HostGeometryRevision
   package let size: CellSize
   package let cellPixelSize: PixelSize
-  package let paragraphSpacing: Int
 
   package init?(
-    revision: HostGeometryRevision, size: CellSize, cellPixelSize: PixelSize,
-    paragraphSpacing: Int = 0
+    revision: HostGeometryRevision, size: CellSize, cellPixelSize: PixelSize
   ) {
     guard revision.rawValue > 0, revision.rawValue <= Self.maximumRevision,
       size.width > 0, size.height > 0, HostWireBudget.admits(size),
       cellPixelSize.width > 0, cellPixelSize.height > 0,
       cellPixelSize.width <= Self.maximumCellPitch,
-      cellPixelSize.height <= Self.maximumCellPitch,
-      (0...Self.maximumCellPitch).contains(paragraphSpacing)
+      cellPixelSize.height <= Self.maximumCellPitch
     else { return nil }
     self.revision = revision
     self.size = size
     self.cellPixelSize = cellPixelSize
-    self.paragraphSpacing = paragraphSpacing
   }
 }
 
@@ -64,7 +60,7 @@ package struct HostGeometryRequest: Equatable, Sendable {
 package struct HostGeometryStamp: Equatable, Sendable {
   package let session: UInt64
   package let revision: HostGeometryRevision
-  /// Producer-owned cell layout changes, including common grid and paragraph spacing.
+  /// The producer increments this revision when the common grid changes.
   package let viewportRevision: UInt64?
 
   package init(
@@ -87,7 +83,6 @@ package struct HostLayoutConfiguration: Sendable {
   package let geometry: HostGeometryStamp?
   package let reduceMotion: Bool?
   package let accessibilityPreferences: AccessibilityPreferences
-  package let paragraphSpacing: Int
 
   package init(
     size: CellSize,
@@ -97,8 +92,7 @@ package struct HostLayoutConfiguration: Sendable {
     pointer: PointerInputCapabilities,
     geometry: HostGeometryStamp? = nil,
     reduceMotion: Bool? = nil,
-    accessibilityPreferences: AccessibilityPreferences = .init(),
-    paragraphSpacing: Int = 0
+    accessibilityPreferences: AccessibilityPreferences = .init()
   ) {
     self.size = size
     self.appearance = appearance
@@ -108,7 +102,6 @@ package struct HostLayoutConfiguration: Sendable {
     self.geometry = geometry
     self.reduceMotion = reduceMotion
     self.accessibilityPreferences = accessibilityPreferences
-    self.paragraphSpacing = paragraphSpacing
   }
 }
 

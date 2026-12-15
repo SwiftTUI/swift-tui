@@ -8,7 +8,6 @@ package final class HostWireTransport: LayoutConfigurationHost,
 {
   private struct State: Sendable {
     var geometryRevision: HostGeometryRevision = 0
-    var paragraphSpacing: Int = 0
     var surfaceSize: CellSize
     var renderStyle: TerminalRenderStyle
     var cellPixelSize: PixelSize?
@@ -93,8 +92,7 @@ package final class HostWireTransport: LayoutConfigurationHost,
         pointer: state.pointerInputCapabilities,
         geometry: HostGeometryStamp(session: 0, revision: state.geometryRevision),
         reduceMotion: state.renderStyle.reduceMotion,
-        accessibilityPreferences: state.renderStyle.accessibilityPreferences,
-        paragraphSpacing: state.paragraphSpacing
+        accessibilityPreferences: state.renderStyle.accessibilityPreferences
       )
     }
   }
@@ -107,7 +105,6 @@ package final class HostWireTransport: LayoutConfigurationHost,
         return false
       }
       state.geometryRevision = request.revision
-      state.paragraphSpacing = request.paragraphSpacing
       state.surfaceSize = request.size
       state.cellPixelSize = request.cellPixelSize
       state.pointerInputCapabilities = Self.pointerInputCapabilities(

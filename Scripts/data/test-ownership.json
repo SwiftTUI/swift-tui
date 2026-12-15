@@ -4528,7 +4528,7 @@
     },
     "Tests/SwiftTUIRuntimeTests/HostGeometryRuntimeTests.swift": {
       "category": "runtime-integration",
-      "reason": "Host geometry, paragraph spacing and focus through the run loop."
+      "reason": "Host geometry and focus through the run loop."
     },
     "Tests/SwiftTUIRuntimeTests/IdentifiedTransitionTests.swift": {
       "category": "runtime-integration",
@@ -4676,7 +4676,7 @@
     },
     "Tests/SwiftTUIRuntimeTests/TextParagraphTests.swift": {
       "category": "runtime-integration",
-      "reason": "Paragraph spacing in rendered frames."
+      "reason": "Accessibility semantics and layout of authored paragraphs."
     },
     "Tests/SwiftTUIRuntimeTests/ToolbarStripItemSetChangeTests.swift": {
       "category": "runtime-integration",

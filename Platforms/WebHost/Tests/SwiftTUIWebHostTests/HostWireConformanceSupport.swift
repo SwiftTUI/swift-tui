@@ -31,7 +31,6 @@
   enum HostWireConformanceRunner: String, CaseIterable {
     case swiftReference = "swift-reference"
     case webCanvas = "web-canvas"
-    case webDOM = "web-dom"
     case swiftWebSocketChannel = "swift-websocket-channel"
   }
 
@@ -299,27 +298,27 @@
         )
       switch entry.mutationClass {
       case .control:
-        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM])
+        expected = (.record, .s1, [.swiftReference, .webCanvas])
       case .baselineLoss:
-        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM])
+        expected = (.record, .s1, [.swiftReference, .webCanvas])
       case .imageForget:
         if entry.kind == .record {
           expected = (.record, .s2, [.swiftReference])
         } else {
-          expected = (.webPainter, .s2, [.webCanvas, .webDOM])
+          expected = (.webPainter, .s2, [.webCanvas])
         }
       case .imageDecodeFailure:
         expected = (.webPainter, .s2, [.webCanvas])
       case .unknownToken:
-        expected = (.record, .s1, [.webCanvas, .webDOM])
+        expected = (.record, .s1, [.webCanvas])
       case .epochReanchor:
-        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM])
+        expected = (.record, .s1, [.swiftReference, .webCanvas])
       case .websocketDetachedBacklog:
         expected = (.websocketChannel, .s3b, [.swiftWebSocketChannel])
       case .styleAppend:
-        expected = (.record, .s3d, [.swiftReference, .webCanvas, .webDOM])
+        expected = (.record, .s3d, [.swiftReference, .webCanvas])
       case .nonJSONNumber:
-        expected = (.record, .s1, [.swiftReference, .webCanvas, .webDOM])
+        expected = (.record, .s1, [.swiftReference, .webCanvas])
       }
       guard entry.kind == expected.kind, entry.requiresStage == expected.stage,
         entry.runners == expected.runners

@@ -38,7 +38,8 @@ struct WebHostCompanionTests {
     configuration.browserAssetsPath = browserAssetsPath
     let companion = try await WebHostCompanion.start(
       endpoints: [endpoint], configuration: configuration, server: server)
-    #expect(!companion.url.contains("renderer="))
+    let query = try #require(URLComponents(string: companion.url)?.queryItems)
+    #expect(query.map(\.name) == ["token"])
     #expect(await server.configuration?.browserAssetsPath == browserAssetsPath)
     let channel = try #require(await server.session?.channel)
     func attach() async -> (

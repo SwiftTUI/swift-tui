@@ -130,7 +130,6 @@ import Testing
     #expect(configuration.geometry == nil)
     #expect(configuration.reduceMotion == nil)
     #expect(configuration.accessibilityPreferences == .init())
-    #expect(configuration.paragraphSpacing == 0)
     #expect(!host.supportsUserExit)
   }
 

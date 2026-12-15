@@ -125,8 +125,6 @@ package struct AccessibilityWarning: Equatable, Sendable {
 /// Freshness is proven by extracting from the current placed tree after any
 /// placement reuse metadata synchronization.
 public struct SemanticSnapshot: Equatable, Sendable {
-  /// Visible authored text boundaries; hidden accessibility does not remove them.
-  package var paragraphs: [ParagraphRegion] = []
   /// The visible modal exists even when it contains no keyboard targets.
   package var activeModalScopePath: [Identity]? = nil
   /// Mounted scopes include suspended portal siblings; structural ancestry is insufficient.

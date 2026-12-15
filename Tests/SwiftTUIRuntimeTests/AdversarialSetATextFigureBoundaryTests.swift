@@ -153,33 +153,38 @@ struct AdversarialSetATextFigureBoundaryTests {
   }
 
   @Test func setA734AWrappedRichParagraphKeepsOneAuthoredParagraphBoundary() throws {
-    // Hypothesis: flattening styled runs or wrapping rows duplicates paragraph metadata and its host-requested spacing.
     let snapshot = render(
       VStack(alignment: .leading, spacing: 0) {
         Text("A\(Text("BC").bold()) D").paragraph()
         Text("Z")
-      }, proposal: .init(width: 3, height: .unspecified), paragraphSpacing: 2)
-    #expect(snapshot.semanticSnapshot.paragraphs.count == 1)
-    let paragraph = try #require(snapshot.semanticSnapshot.paragraphs.first)
+      }, proposal: .init(width: 3, height: .unspecified))
+    let paragraphs = snapshot.semanticSnapshot.accessibilityNodes.filter {
+      $0.properties?.textKind == .paragraph
+    }
+    let paragraph = try #require(paragraphs.first)
+    #expect(paragraphs.count == 1)
+    #expect(paragraph.label == "ABC D")
     #expect(paragraph.rect.size == .init(width: 3, height: 2))
-    #expect(snapshot.rasterSurface.lines == ["ABC", "D", "", "", "Z"])
+    #expect(snapshot.rasterSurface.lines == ["ABC", "D", "Z"])
   }
 
-  @Test func setA735ExplicitBlankLinesInsideAParagraphDoNotMultiplyHostSpacing() throws {
-    // Hypothesis: authored newlines are treated as paragraph boundaries, adding host spacing inside a single paragraph.
+  @Test func setA735BlankLinesStayInsideOneAccessibleParagraph() throws {
     let snapshot = render(
       VStack(alignment: .leading, spacing: 0) {
         Text("A\n\nB").paragraph()
         Text("C")
-      }, paragraphSpacing: 2)
-    let paragraph = try #require(snapshot.semanticSnapshot.paragraphs.first)
-    #expect(snapshot.semanticSnapshot.paragraphs.count == 1)
+      })
+    let paragraphs = snapshot.semanticSnapshot.accessibilityNodes.filter {
+      $0.properties?.textKind == .paragraph
+    }
+    let paragraph = try #require(paragraphs.first)
+    #expect(paragraphs.count == 1)
+    #expect(paragraph.label == "A\n\nB")
     #expect(paragraph.rect.size.height == 3)
-    #expect(snapshot.rasterSurface.lines == ["A", "", "B", "", "", "C"])
+    #expect(snapshot.rasterSurface.lines == ["A", "", "B", "C"])
   }
 
   @Test func setA736ChangingAParagraphLineLimitUpdatesItsSemanticExtent() throws {
-    // Hypothesis: the paragraph wrapper retains an old multirow semantic rectangle after its text acquires a one-line limit.
     var limit: Int? = nil
     let h = try make(736) {
       VStack(alignment: .leading, spacing: 0) {
@@ -188,12 +193,19 @@ struct AdversarialSetATextFigureBoundaryTests {
       }.frame(width: 7, alignment: .topLeading)
     }
     defer { h.shutdown() }
-    let initial = try #require(h.runLoop.routingSemanticSnapshot.paragraphs.first)
+    let initial = try #require(
+      h.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
+        $0.properties?.textKind == .paragraph
+      })
     #expect(initial.rect.size.height == 2)
     let before = try #require(h.point(forText: "END"))
     limit = 1
     try h.renderAfterExternalMutation()
-    let changed = try #require(h.runLoop.routingSemanticSnapshot.paragraphs.first)
+    let changed = try #require(
+      h.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
+        $0.properties?.textKind == .paragraph
+      })
+    #expect(changed.label == "one two three")
     #expect(changed.rect.size.height == 1)
     let after = try #require(h.point(forText: "END"))
     #expect(before.y - after.y == 1)
@@ -411,13 +423,11 @@ struct AdversarialSetATextFigureBoundaryTests {
   }
 
   private func render<V: View>(
-    _ view: V, proposal: ProposedSize = .unspecified, paragraphSpacing: Int = 0
+    _ view: V, proposal: ProposedSize = .unspecified
   ) -> RenderResult {
-    var environment = EnvironmentValues()
-    environment.hostParagraphSpacing = paragraphSpacing
-    return DefaultRenderer().render(
+    DefaultRenderer().render(
       view,
-      context: .init(identity: testIdentity("SetATextStatic"), environmentValues: environment),
+      context: .init(identity: testIdentity("SetATextStatic")),
       proposal: proposal)
   }
 

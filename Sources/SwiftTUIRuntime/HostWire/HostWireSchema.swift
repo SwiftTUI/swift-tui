@@ -84,7 +84,6 @@ package enum HostWireSchema {
       .init("focusIndicator", wire: .key("focusIndicator")),
       .init("surface", wire: .decomposed("rows/deltaRows/styles/links/linkTargets")),
       .init("accessibilityNodes", wire: .key("accessibilityTree")),
-      .init("paragraphs", wire: .key("paragraphs")),
       .init("accessibilityAnnouncements", wire: .key("accessibilityAnnouncements")),
       .init("accessibilityActionResponse", wire: .key("accessibilityActionResponse")),
       .init("accessibilityFocusRequest", wire: .key("accessibilityFocusRequest")),
@@ -132,7 +131,7 @@ package enum HostWireSchema {
       .init(
         "semantics",
         wire: .decomposed(
-          "accessibilityTree/accessibilityAnnouncements/scrollRegions/dragRegions/paragraphs/focusIndicator"
+          "accessibilityTree/accessibilityAnnouncements/scrollRegions/dragRegions/focusIndicator"
         )
       ),
       .init(
@@ -227,7 +226,6 @@ package enum HostWireSchema {
         wire: .derived("pre-blended PNG payload replaces the raw source when compositing is set")),
     ],
     "SemanticSnapshot": [
-      .init("paragraphs", wire: .derived("paragraphs clipped to the visible grid")),
       .init("activeModalScopePath", wire: .notSerialized("local modal dispatch scope")),
       .init("mountedModalScopePaths", wire: .notSerialized("runtime modal lifetime tracking")),
       .init("accessibilityActionRegions", wire: .notSerialized("local action dispatch targets")),
@@ -273,10 +271,6 @@ package enum HostWireSchema {
       .init("sectionIdentity", wire: .notSerialized("local focus section traversal")),
       .init("compositeTraversalOwner", wire: .notSerialized("local composite focus traversal")),
       .init("modalFocusScopePath", wire: .notSerialized("runtime modal focus confinement")),
-    ],
-    "ParagraphRegion": [
-      .init("identity", wire: .derived("id")),
-      .init("rect", wire: .key("rect")),
     ],
     "AccessibilityNode": [
       .init("properties", wire: .key("properties")),
@@ -395,7 +389,6 @@ package enum HostWireSchema {
     package static let deltaFrameKeys: Set<String> = HostContract.deltaWriterRequired
     package static let deltaFrameOptionalKeys: Set<String> = HostContract.deltaFields.subtracting(
       HostContract.deltaWriterRequired)
-    package static let paragraphKeys: Set<String> = HostContract.paragraphFields
     package static let styleKeys: Set<String> = HostContract.styleObjectFields
     package static let lineStyleKeys: Set<String> = HostContract.lineStyleFields
     package static let imageKeys: Set<String> = HostContract.imageFields

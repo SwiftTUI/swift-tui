@@ -1279,11 +1279,9 @@ final cells followed by image attachments; this is ordered image precomposition,
 not a general replay of every interleaved cell paint event. Terminal graphics
 preserve attachment order instead of sorting overlapping placements by identity.
 
-Authored paragraph boundaries originate in `SwiftTUIViews/PrimitiveViews/TextParagraph.swift`.
-`SwiftTUIGraph/Semantics/ParagraphRegion.swift` carries display-only bounds;
-the Core semantic extractor keeps them independent of accessibility visibility.
-The runtime captures host-requested paragraph spacing with geometry, and the
-shared wire encoder publishes clipped, unambiguous bounds without copying text.
+`Text.paragraph()` in `SwiftTUIViews/PrimitiveViews/TextParagraph.swift`
+marks independent text for accessibility extraction. It preserves the
+authored layout. The semantic node carries the paragraph text kind.
 
 Public accessibility value/trait/action modifiers live in
 `Sources/SwiftTUIViews/Modifiers/AccessibilityAuthoringModifiers.swift`. They compose

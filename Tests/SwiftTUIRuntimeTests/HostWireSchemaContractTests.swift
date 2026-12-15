@@ -52,12 +52,6 @@ struct HostWireSchemaContractTests {
           routeID: RouteID(identity: Identity(components: ["route"])))
       ),
       ("FocusRegion", FocusRegion(identity: Identity(components: ["focus"]), rect: .zero)),
-      (
-        "ParagraphRegion",
-        ParagraphRegion(
-          identity: Identity(components: ["p"]),
-          rect: CellRect(origin: .zero, size: CellSize(width: 1, height: 1)))
-      ),
       ("RasterSurface", RasterSurface()),
       ("RasterCell", RasterCell.empty),
       ("ResolvedTextStyle", ResolvedTextStyle()),
@@ -125,7 +119,6 @@ struct HostWireSchemaContractTests {
       "accessibilityFocusRequest": ("HostWireFrameModel", "accessibilityFocusRequest"),
       "scrollRegions": ("HostWireFrameModel", "scrollRegions"),
       "dragRegions": ("HostWireFrameModel", "dragRegions"),
-      "paragraphs": ("HostWireFrameModel", "paragraphs"),
       "focusIndicator": ("HostWireFrameModel", "focusIndicator"),
     ]
     let emittedKeys = HostWireSchema.WebWire.fullFrameKeys

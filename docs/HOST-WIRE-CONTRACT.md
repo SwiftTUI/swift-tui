@@ -335,7 +335,7 @@ affects behavior:
 | Focus semantics | `automatic` |
 | Announcement politeness | `polite` |
 | Accessibility-node live region | Ignored |
-| Image scaling mode | `fit` |
+| Image scaling mode | Use the supplied bounds and clip. A host that interprets the mode locally falls back to `fit`. |
 | Image format | Skip that image only |
 
 Unknown image formats do not reject the frame or suppress sibling images.
@@ -404,8 +404,7 @@ decode attempts. It drops the retained base64 after decode succeeds. It requests
 the ID after the retry budget ends or after a payload-less record misses its
 cache. It tracks at most 256 unresolved entries and 64 MiB of retained
 payload. The consumer defers overflow and can retry it on a later presented
-frame instead of admitting it immediately. The DOM painter also offers an
-unknown payload-less ID for resync instead of silently omitting it. Browser
+frame instead of admitting it immediately. Browser
 resync admission is capped at 1,024 outstanding IDs. A successfully delivered
 request stays deduplicated while its ID remains present and unresolved. Payload
 arrival, removal from a presented frame, or an encoding epoch reset clears the
@@ -504,32 +503,6 @@ The ingress lifecycle differs by transport:
 `SWIFTTUI_SURFACE_MAX_VERSION` is retired and inert. Versions are decoder
 shape guards, not negotiated ceilings.
 
-## Authored paragraphs
-
-`Text.paragraph()` supplies optional `paragraphs: [{"id": string, "rect": [x,y,w,h]}]`
-metadata. It is independent of accessibility visibility and carries no source
-text. Full and delta records each carry a complete snapshot; absence clears the
-prior boundaries. The encoder clips regions to the viewport. Overlapping
-paragraph rectangles are ambiguous, so it omits their paragraph snapshot while
-retaining the raster. The browser validates unique ids and positive, disjoint,
-in-grid bounds before retaining them; ownership work is bounded by grid cells.
-Older browser consumers ignore this additive object key.
-
-The DOM presenter groups the existing visible runs into `<p>` elements with
-`display: contents`; the row fragments retain their Swift-authored positions.
-There is no duplicated hidden prose or offscreen search index. The host measures
-uniform computed paragraph `margin-bottom` and requests its ceiling in whole
-cell rows. Swift adds that many bottom-padding rows after every marked Text;
-ordinary Text and newlines are unchanged. Authored stack spacing is additional.
-Paragraph-specific nonuniform margins and overlapping paragraph layouts are
-outside this uniform spacing contract.
-
-Receipt of paragraph metadata acknowledges support for the optional seventh
-geometry component `paragraphSpacing`, an integer in 0…8192. Hosts must omit
-that component until receipt of paragraph metadata from the producer. Old
-six-component requests imply zero; an explicit zero clears a prior override.
-Spacing is captured atomically with layout geometry and resets on reconnect.
-
 ## Captured browser geometry
 
 The browser declares `geometryRevisions` in WebSocket `caps`, or sets
@@ -557,16 +530,16 @@ same-grid metric changes and empty damage. Revisions do not replace delivery
 
 A shared terminal/browser scene also emits optional positive `viewportRevision`
 when `sharedViewport` and `geometryRevisions` were declared. It changes when the
-producer's common grid or paragraph spacing changes, including physical-terminal
+producer's common grid changes, including physical-terminal
 changes independent of a browser request. Terminal-origin pointers require the
 committed session and viewport revision, so browser-only pixel pitch changes do
 not block fresh terminal clicks. A browser may accept a bounded grid no larger than its
 requested dimensions, still with the matching browser geometry revision. It
 publishes pointer metadata only when that frame is painted. The corresponding
 record is `mouseViewport:<geometryRevision>:<viewportRevision>:<kind>:<x>:<y>:<button>:<deltaX>:<deltaY>:<modifiers>`.
-The Canvas legacy-resize path uses browser revision zero; DOM uses its positive
-request revision. Both values must match the current producer configuration and
-committed interaction map. The viewport revision is a positive JavaScript-safe
+The legacy resize path uses browser revision zero. A measured Canvas grid uses
+its positive request revision. The browser and viewport revisions must match
+the current producer configuration and committed interaction map. The viewport revision is a positive JavaScript-safe
 integer; browser revision zero is allowed only in this shared-viewport record.
 WASI owns its requested grid and does not emit this extension.
 
@@ -584,8 +557,8 @@ lost capture, window blur or scene suspension. It retains the presented geometry
 revision and is an ordering barrier for motion coalescing. Receivers predating
 this kind ignore it; reliable cancellation requires a receiver implementing it.
 
-A DOM host retains its previous presentation while waiting, then paints the
-matching text, accessibility bounds and pointer geometry together. It rejects
+The Canvas host retains its previous presentation while waiting, then paints the
+matching pixels, accessibility bounds and pointer geometry together. It rejects
 old responses as paint candidates without skipping transport decoding.
 
 ## Delivery repair uplink
@@ -771,7 +744,7 @@ test (`Scripts/record_host_wire_conformance_fixtures.sh`) writes them from the
 production encoder. The web repository mirrors them byte for byte. The
 coordination gate compares both copies. A `record` fixture replays its emits
 through the runners it lists, drawn from the Swift reference applier and the
-browser Canvas and DOM painters. Each expectation compares retained explicit
+browser Canvas painter. Each expectation compares retained explicit
 cells, visible images, resync requests and, when present, resolved style runs.
 The loaders bind each mutation class to the fixture kinds, stage and runners
 it may use.
@@ -811,9 +784,9 @@ The principal Swift sources for this contract are:
 - `Platforms/WebHost/Sources/SwiftTUIWebHost/WebHostServer.swift`
 - `Sources/SwiftTUICore/Commit/HostDamage.swift`
 
-The browser decoder and renderer behavior is defined in
-`swift-tui-web/packages/web/src/HostWireTransport.ts` and the sibling DOM and
-Canvas painters.
+The web package owns the browser decoder in
+`swift-tui-web/packages/web/src/HostWireTransport.ts`. Its
+`CanvasSurfacePainter` draws the decoded cells and images.
 
 ### Composite presentation properties
 

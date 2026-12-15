@@ -28,15 +28,15 @@ semantic snapshot used by terminal and SwiftUI consumers is unchanged. See the
 [wire admission policy](HOST-WIRE-CONTRACT.md#allocation-budgets) for limits and
 diagnostic delivery.
 
-The batteries-included app ships only the Canvas browser companion. The
-experimental DOM painter and fonts are excluded from its resources; apps can
-serve an explicitly built DOM bundle through `RuntimeConfiguration.browserAssetsPath`.
+The built-in companion paints the scene on a canvas and places native
+semantic elements over it. An app can serve a custom page through
+`RuntimeConfiguration.browserAssetsPath`.
 
 | Consumer | Current behavior | Evidence boundary |
 | --- | --- | --- |
 | Terminal cursor mode | Uses focus and cursor anchors to position the hardware cursor. Off by default; text input retains its caret. | Emits terminal bytes, not a semantic tree or spoken announcement. Reader compatibility requires testing. |
 | Terminal reader | Sequential committed semantic chunks, independent review/history, bounded updates, text editing and typed actions in the existing scene owners. `--reader`, `SWIFTTUI_READER=1`, or F12 activates it. | PTY and runtime tests establish state/routing; actual terminal, screen-reader and remote profiles require separate qualification. |
-| Canvas and DOM browsers | A shared ARIA sidecar receives semantic nodes; supported controls route typed actions back to Swift. | Names, roles and unit assertions do not prove complete assistive task access. |
+| Canvas browser | An ARIA sidecar receives semantic nodes; supported controls route typed actions back to Swift. | Names, roles and unit assertions do not prove complete assistive task access. |
 | Public SwiftUI host | Presents native semantic elements and runtime-origin focus. | Presentation does not establish assistive action support; macOS and iOS require independent qualification. |
 | Test support | `renderLinearAccessibilityOutput(_:)` produces a reading-order string using `LinearAccessibilityRenderer`. | A snapshot assertion utility, not a shipped interactive terminal reader or screen-reader output capture. |
 
@@ -190,9 +190,8 @@ Text("Bonjour le monde.")
   .accessibilityProperties(.init(language: "fr", textKind: .paragraph))
 ```
 
-The Canvas and DOM browser presenters use the same property adapter. Authored
-paragraph, code and quotation text uses a text node; headings expose their
-level. Relationship references resolve only to present, nonhidden elements in
+The browser presents authored paragraphs, code and quotations as text nodes.
+Headings expose their level. Relationship references resolve only to present, nonhidden elements in
 the same scene and clear when a target disappears. A read-only control remains
 focusable, but the runtime rejects assistive mutation with `unsupported`.
 This is an assistive routing policy, not a general keyboard/pointer editing lock;

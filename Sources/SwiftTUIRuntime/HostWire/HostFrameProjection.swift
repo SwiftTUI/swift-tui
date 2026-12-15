@@ -7,7 +7,7 @@ import SwiftTUICore
 /// defined **subset** of a frame. `HostWireSchema` records which keys carry
 /// each stored property of this type. Of ``semantics`` the wire carries what
 /// ``HostWireFrameModel`` reads: the accessibility nodes, the announcements,
-/// the action response, the focus request, the paragraphs, the scroll routes,
+/// the action response, the focus request, the scroll routes,
 /// the focus indicator, and the drag regions, which are the interaction regions
 /// that capture on press. The other records of `SemanticSnapshot` route input
 /// or serve diagnostics, and no host gets them. No test asks for a decision

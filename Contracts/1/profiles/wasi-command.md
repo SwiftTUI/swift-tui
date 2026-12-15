@@ -47,5 +47,5 @@ The runner refuses another value before the first frame with the error
 `SWIFTTUI_MODE=manifest` runs scene discovery natively without executing the
 WASI application. Catalog normalization follows the scene schema and wire
 profile; browser mounting an empty catalog fails with a missing-scene error.
-Worker and JSPI, Canvas and DOM, and each advertised browser engine require
+Worker and JSPI execution and each advertised browser engine require
 their own first-frame, input and shutdown qualification.

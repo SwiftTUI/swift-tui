@@ -7,8 +7,9 @@ import Testing
 @MainActor
 @Suite struct HostGeometryRuntimeTests {
   @Test(arguments: [false, true])
-  func paragraphSpacingReflowsBeforeAccessibilityFocus(asyncDriver: Bool) async throws {
+  func narrowGridReflowsBeforeAccessibilityFocus(asyncDriver: Bool) async throws {
     let host = GeometryTestSurface()
+    host.size = .init(width: 60, height: 32)
     let root = testIdentity("NarrowFormFocusRecovery")
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: root, host: host, terminalInputReader: GeometryTestInput(),
@@ -27,23 +28,17 @@ import Testing
     }
     loop.scheduler.requestSignal(named: "SIGWINCH")
     try await render()
+    let previousSave = try #require(
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
     loop.renderer.enableSelectiveEvaluation()
     host.size = .init(width: 9, height: 16)
     host.pitch = .init(width: 29, height: 48)
     host.revision += 1
     loop.scheduler.requestSignal(named: "SIGWINCH")
     try await render()
-    let previousSave = try #require(
-      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
-    // Browser text-spacing overrides can arrive after the grid resize.
-    // This same-grid change must reflow before a subsequent focus request.
-    host.paragraphSpacing = 2
-    host.revision += 1
-    loop.scheduler.requestSignal(named: "SIGWINCH")
-    try await render()
     let node = try #require(
       loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
-    #expect(node.rect.origin.y == previousSave.rect.origin.y + 2)
+    #expect(node.rect.origin.y > previousSave.rect.origin.y)
     let target = try #require(node.actionTarget)
     #expect(loop.handleAccessibilityAction(.init(target: target, action: .focus)) == .accepted)
     try await render()
@@ -51,37 +46,8 @@ import Testing
       loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Save" })
     let frame = try #require(host.frames.last).raster.lines.joined(separator: "\n")
     #expect(focused.rect.origin.y >= 0)
-    #expect(focused.rect.origin.y + focused.rect.size.height <= 16)
+    #expect(focused.rect.origin.y + focused.rect.size.height <= host.size.height)
     #expect(frame.contains("Save"), "\(frame)")
-  }
-
-  @Test func paragraphSpacingIsCapturedAndClearedWithGeometry() throws {
-    let host = GeometryTestSurface()
-    host.size = .init(width: 32, height: 16)
-    let root = testIdentity("ParagraphGeometry")
-    let loop = RunLoop(
-      rootIdentity: root, host: host,
-      terminalInputReader: GeometryTestInput(),
-      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
-      focusTracker: FocusTracker(invalidationIdentities: [root])
-    ) { _, _ in
-      VStack(alignment: .leading, spacing: 0) {
-        Text("First").paragraph()
-        Text("Second").paragraph()
-      }
-    }
-    var rendered = 0
-    for spacing in [0, 2, 0] {
-      host.paragraphSpacing = spacing
-      host.revision += 1
-      loop.scheduler.requestSignal(named: "SIGWINCH")
-      try loop.renderPendingFramesSync(acquiredFrames: &rendered)
-      let frame = try #require(host.frames.last)
-      #expect(frame.hostGeometryStamp?.revision.rawValue == host.revision)
-      let paragraphs = frame.semantics.paragraphs
-      #expect(paragraphs.count == 2)
-      #expect(paragraphs[1].rect.origin.y - paragraphs[0].rect.origin.y == 1 + spacing)
-    }
   }
 
   @Test func cancellationPreservesPendingKeyboardTraversalAndItsContinuation() throws {
@@ -414,7 +380,6 @@ private final class GeometryTestSurface: LayoutConfigurationHost,
   var revision: UInt64 = 1
   var reduceMotion: Bool?
   var preferences = AccessibilityPreferences()
-  var paragraphSpacing = 0
   var size = CellSize(width: 24, height: 6)
   var pitch = PixelSize(width: 9, height: 21)
   var frames: [SemanticFrame] = []
@@ -425,7 +390,7 @@ private final class GeometryTestSurface: LayoutConfigurationHost,
       cellPixelSize: pitch, pointer: .cellOnly,
       geometry: .init(session: session, revision: .init(rawValue: revision)),
       reduceMotion: reduceMotion,
-      accessibilityPreferences: preferences, paragraphSpacing: paragraphSpacing)
+      accessibilityPreferences: preferences)
   }
   func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     frames.append(frame)
@@ -445,7 +410,7 @@ private struct AccessibilityPreferenceStyleProbe: ButtonStyle {
 }
 
 extension HostGeometryRuntimeTests {
-  @Test(arguments: ["zoom", "spacing", "terminalResize", "browserResize", "session"])
+  @Test(arguments: ["zoom", "terminalResize", "browserResize", "session"])
   func terminalClicksWaitOnlyForSharedLayoutChanges(change: String) throws {
     let terminal = SharedTerminalTestSurface()
     let browser = GeometryTestSurface()
@@ -479,7 +444,6 @@ extension HostGeometryRuntimeTests {
     #expect(activations == 1)
     switch change {
     case "zoom": browser.pitch = .init(width: 12, height: 28)
-    case "spacing": browser.paragraphSpacing = 2
     case "terminalResize": terminal.size = .init(width: 20, height: 5)
     case "browserResize": browser.size = .init(width: 18, height: 4)
     default: browser.session += 1

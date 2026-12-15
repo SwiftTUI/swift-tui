@@ -5,9 +5,6 @@
 # working-tree line ending on every platform.
 * text=auto eol=lf
 
-# Preserve upstream font notices byte-for-byte: the asset manifest hashes them.
-Platforms/WebHost/Sources/SwiftTUIWebHost/Resources/browser/assets/swifttui-fonts/**/LICENSE.md -text
-
 # The rename ledger grows by one row for each rename, and branches that rename
 # different things each add rows at the end. A union merge keeps both sides'
 # rows. `renamed_terms.py validate` rejects a name that two rows retire.

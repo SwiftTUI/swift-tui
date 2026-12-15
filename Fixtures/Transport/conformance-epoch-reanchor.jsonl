@@ -1,4 +1,4 @@
-{"formatVersion":1,"manifestSHA256":"67ca6dd4c8bf564b2cdad6c57b40439fa780e199d0758bed742b3975305d82fa","bodySHA256":"d45745cd9a0451420c370bb70ee2f64ebe69fc727b772e88f5ea5e3b37ad7839"}
+{"formatVersion":1,"manifestSHA256":"ec2b52ca6532ccc36a739a2480aa1bfcce058e28c7ecea7e96201247081da1ea","bodySHA256":"d45745cd9a0451420c370bb70ee2f64ebe69fc727b772e88f5ea5e3b37ad7839"}
 {"emit":"\u001esurface:{\"version\":4,\"epoch\":103,\"gen\":1,\"sequence\":1,\"width\":1,\"height\":1,\"styles\":[null,{\"fg\":\"#E05757FF\"}],\"rows\":[[[0,\"A\",1,1]]],\"images\":[]}\n"}
 {"emit":"\u001esurface:{\"version\":4,\"epoch\":103,\"gen\":2,\"sequence\":2,\"width\":1,\"height\":1,\"styles\":[null,{\"fg\":\"#5BA3FFFF\"}],\"rows\":[[[0,\"C\",1,1]]],\"images\":[],\"damage\":{\"textRows\":[[0,[[0,1]]]],\"requiresFullTextRepaint\":false,\"requiresFullGraphicsReplay\":false}}\n"}
 {"expect":{"imagesVisible":[],"resyncRequests":[],"rows":[{"cells":[{"column":0,"span":1,"text":"C"}],"row":0}],"styleRuns":[{"resolvedStyle":{"fg":"#5BA3FFFF"},"row":0,"span":1,"startColumn":0,"text":"C"}]}}

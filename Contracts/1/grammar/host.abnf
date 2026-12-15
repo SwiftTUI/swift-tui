@@ -27,7 +27,7 @@ action = %s"focus" / %s"accessibilityFocus" / %s"accessibilityBlur" / %s"activat
        / %s"setValue:text:" escaped
        / (%s"editText:text:" / %s"selectText:text:") escaped %s":" uint %s":" uint
 resize = %s"resize:" uint %s":" uint [%s":" uint %s":" uint]
-geometry = %s"geometry:" uint %s":" uint %s":" uint %s":" uint %s":" uint [%s":" uint]
+geometry = %s"geometry:" uint %s":" uint %s":" uint %s":" uint %s":" uint
 key = %s"key:" (key-name / %s"character:" escaped) %s":" uint
 key-name = %s"return" / %s"space" / %s"tab" / %s"arrowLeft" / %s"arrowRight" / %s"arrowUp" / %s"arrowDown"
          / %s"backspace" / %s"escape" / %s"home" / %s"end"
