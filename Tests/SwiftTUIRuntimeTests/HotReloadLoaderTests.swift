@@ -30,6 +30,25 @@
         logicalModule: moduleName)
     }
     func clean() { try? FileManager.default.removeItem(at: root) }
+
+    // The default Swift build puts modules beside the test bundle. The native
+    // engine uses a Modules subdirectory. Follow the test being run so a stale
+    // .build/debug symlink or a different scratch path cannot select another build.
+    private var moduleDirectory: URL {
+      #if os(macOS)
+        let tests = Bundle(for: Self.self).bundleURL
+      #else
+        let tests = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+      #endif
+      let products = tests.deletingLastPathComponent()
+      if FileManager.default.fileExists(
+        atPath: products.appendingPathComponent("SwiftTUIRuntime.swiftmodule").path)
+      {
+        return products
+      }
+      return products.appendingPathComponent("Modules")
+    }
+
     func image(
       _ sequence: UInt64, version: String = "one", abi: UInt64 = HotReloadABI.version,
       toolchain: UInt64 = 12345, nilRoot: Bool = false
@@ -60,8 +79,6 @@
         \(nilRoot ? "return nil" : "return HotReloadExport.retainedRoot { ReloadFixtureRoot() }")
       }
       """.write(to: source, atomically: true, encoding: .utf8)
-      let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .deletingLastPathComponent().deletingLastPathComponent()
       let process = Process()
       let swiftlyDirectory =
         ProcessInfo.processInfo.environment["SWIFTLY_BIN_DIR"]
@@ -73,7 +90,7 @@
         "run", "swiftc", "-swift-version", "6", "-D", "DEBUG",
         "-emit-library", "-module-name", moduleName,
         "-Xfrontend", "-module-abi-name", "-Xfrontend", "\(moduleName)_SwiftTUIReload_\(sequence)",
-        "-I", repo.appendingPathComponent(".build/debug/Modules").path, source.path,
+        "-I", moduleDirectory.path, source.path,
         "-o", root.appendingPathComponent(HotReloadLoader.imageName(sequence)).path,
       ]
       #if os(macOS)
