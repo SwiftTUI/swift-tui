@@ -111,16 +111,34 @@ extension ViewGraph {
     )
   }
 
-  /// Emits the stable-arm task lifecycle events for a present node by applying
-  /// the shared ``TaskLifecycleDiff`` policy to its previous vs current task
-  /// descriptors. Shared by the recompute (`finishEvaluation`) and reuse
-  /// (`recordReusedSubtree`) paths, which previously mirrored this policy
-  /// inline.
-  func appendStableTaskLifecycleEvents(
-    for node: ViewNode,
-    previousResolvedIdentity: ResolvedIdentity,
-    didChangeResolvedIdentity: Bool
+  /// A flattened child and its host may both report the same departure.
+  /// Deduplicate by registration, as for structural appearances.
+  func appendStructuralDisappearEvent(
+    identity: Identity,
+    handlerIDs: [LifecycleHandlerID]
   ) {
+    guard !handlerIDs.isEmpty else { return }
+    let operation = LifecycleCommitOperation.disappear(handlerIDs: handlerIDs)
+    guard !structuralDisappearEvents.contains(where: { $0.operation == operation }) else {
+      return
+    }
+    structuralDisappearEvents.append(.init(identity: identity, operation: operation))
+  }
+
+  /// A present node can host a different branch after evaluation. When a
+  /// conditional resolves directly to its branch, there is no child removal
+  /// to publish the outgoing handlers (STUI-1734). Use the previous resolved
+  /// identity so pruning the departure does not retire the incoming branch.
+  func appendStableLifecycleEvents(
+    for node: ViewNode,
+    previousResolvedIdentity: ResolvedIdentity
+  ) {
+    let didChangeResolvedIdentity = previousResolvedIdentity != node.resolvedIdentity
+    if didChangeResolvedIdentity {
+      appendStructuralDisappearEvent(
+        identity: previousResolvedIdentity.rawValue,
+        handlerIDs: node.previousLifecycleMetadata.disappearIDs)
+    }
     let diff = TaskLifecycleDiff.between(
       previous: node.previousLifecycleMetadata.tasks,
       current: node.lifecycleMetadata.tasks,

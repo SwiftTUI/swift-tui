@@ -347,15 +347,10 @@ extension ViewGraph {
     )
 
     let emitsOwnLifecycleEvents = nodeEmitsOwnLifecycleEvents(node)
-    let didChangeResolvedIdentity = previousResolvedIdentity != node.resolvedIdentity
 
     if node.wasPresentAtFrameStart {
       if emitsOwnLifecycleEvents {
-        appendStableTaskLifecycleEvents(
-          for: node,
-          previousResolvedIdentity: previousResolvedIdentity,
-          didChangeResolvedIdentity: didChangeResolvedIdentity
-        )
+        appendStableLifecycleEvents(for: node, previousResolvedIdentity: previousResolvedIdentity)
       }
       node.setLifecycleState(.alive)
     } else {

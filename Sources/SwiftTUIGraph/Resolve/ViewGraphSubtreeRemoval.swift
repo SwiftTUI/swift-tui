@@ -585,23 +585,8 @@ extension ViewGraph {
         isStructural: true
       )
     }
-    guard !lifecycleMetadata.disappearIDs.isEmpty else {
-      return
-    }
-    // Keyed by the handler IDs, mirroring `appendStructuralAppearEvent`: a
-    // single-child flattening absorber and the lone `ForEach` element it
-    // committed both carry the element's disappear IDs, and a container
-    // teardown reaches both nodes (the element through its hosted-detached
-    // edge). Whichever the cascade reaches first publishes; the second is
-    // the same registration (org task T171).
-    let operation = LifecycleCommitOperation.disappear(
-      handlerIDs: lifecycleMetadata.disappearIDs
-    )
-    if !structuralDisappearEvents.contains(where: { $0.operation == operation }) {
-      structuralDisappearEvents.append(
-        .init(identity: node.identity, operation: operation)
-      )
-    }
+    appendStructuralDisappearEvent(
+      identity: node.identity, handlerIDs: lifecycleMetadata.disappearIDs)
   }
 
   /// Retires the node itself once everything beneath it is gone: marks it
