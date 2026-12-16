@@ -1860,7 +1860,7 @@
     },
     "Tests/SwiftTUIRuntimeTests/FrameworkStressSceneHostTests.swift": {
       "category": "runtime-integration",
-      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+      "reason": "Scene selection, callback order, retained frame limits and session replacement."
     },
     "Tests/SwiftTUIRuntimeTests/FrameworkStressSixelEncodingTests.swift": {
       "category": "runtime-integration",
@@ -2012,7 +2012,7 @@
     },
     "Tests/SwiftTUIRuntimeTests/HostedSceneSessionTests.swift": {
       "category": "runtime-integration",
-      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+      "reason": "Input, focus, scrolling and resize behavior in an in-memory scene session."
     },
     "Tests/SwiftTUIRuntimeTests/HotReloadFidelityTests.swift": {
       "category": "runtime-integration",
@@ -3876,7 +3876,7 @@
     },
     "Tests/SwiftTUICoreTests/AccessibilityTextInputLayoutTests.swift": {
       "category": "core-rendering",
-      "reason": "Caret and selection geometry of text-input semantics."
+      "reason": "Caret positions across line breaks and directed UTF-16 text selections."
     },
     "Tests/SwiftTUICoreTests/AdversarialSetAContentTests.swift": {
       "category": "core-rendering",
@@ -4516,7 +4516,7 @@
     },
     "Tests/SwiftTUIRuntimeTests/HostEnvironmentTests.swift": {
       "category": "runtime-integration",
-      "reason": "Environment values that a terminal or native host gives to a view."
+      "reason": "Environment values from terminals, the reader, the shared browser session and the in-memory test host."
     },
     "Tests/SwiftTUIRuntimeTests/HostGeometryRuntimeTests.swift": {
       "category": "runtime-integration",

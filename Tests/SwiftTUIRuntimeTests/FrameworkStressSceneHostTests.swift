@@ -417,6 +417,10 @@ extension FrameworkStressSceneHostTests {
 
     await recorder.updates.wait { recorder.frames.count == 64 }
     #expect(recorder.frames.map(\.sequence.rawValue) == (0..<64).map(UInt64.init))
+
+    // Callbacks receive every frame. Late test observers get only the newest 32 by default.
+    let retained = await surface.waitForFrames { _ in true }
+    #expect(retained.map(\.sequence.rawValue) == (32..<64).map(UInt64.init))
   }
 }
 
@@ -437,9 +441,7 @@ extension FrameworkStressSceneHostTests {
   @Test("stress scene host 011 frame history retains exactly the newest bounded window")
   func sceneHost011FrameHistoryRetainsExactlyNewestBoundedWindow() async throws {
     // Hypothesis: repeated truncation can remove too many frames, preserve an
-    // evicted prefix, or drift beyond the requested 256-frame history bound
-    // (deep history is opt-in via the designated initializer; production
-    // constructions keep the small default window).
+    // evicted prefix, or drift beyond the requested 256-frame history bound.
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 8, height: 1),
       appearance: .fallback,
@@ -458,7 +460,8 @@ extension FrameworkStressSceneHostTests {
       )
     }
 
-    let frames = await surface.waitForFrames { $0.count == 256 }
+    // Submission is complete. A wrong count must fail here without waiting for another frame.
+    let frames = await surface.waitForFrames { _ in true }
     #expect(frames.count == 256)
     #expect(frames.first?.sequence == 44)
     #expect(frames.last?.sequence == 299)
@@ -491,9 +494,10 @@ extension FrameworkStressSceneHostTests {
       )
     }
 
-    let retained = await surface.waitForFrames { $0.count == 256 }
+    let retained = await surface.waitForFrames { _ in true }
+    try #require(retained.count == 256)
     let targets: [SemanticFrameSequence] = [44, 45, 63, 127, 191, 255, 298, 299]
-    #expect(targets.allSatisfy { target in retained.contains { $0.sequence == target } })
+    try #require(targets.allSatisfy { target in retained.contains { $0.sequence == target } })
 
     let observers = targets.map { target in
       Task { await surface.waitForFrame { $0.sequence == target } }
