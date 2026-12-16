@@ -247,7 +247,7 @@ extension ViewGraph {
       return
     }
     ViewGraphRuntimeRegistrationRestorer.restoreLiveIdentities(
-      runtimeRegistrationSubtreeNodeIDs(rootedAt: roots),
+      runtimeRegistrationSubtreeNodeIDs(rootedAt: RuntimeRegistrationSubtreeRoots(roots)),
       into: registrations,
       nodesByNodeID: nodesByNodeID
     )
@@ -258,10 +258,10 @@ extension ViewGraph {
   /// owner prefix that the walk cannot reach. Shared by reset-root computation
   /// and restoration so both select the same node set by construction.
   private func runtimeRegistrationSubtreeNodeIDs(
-    rootedAt roots: [Identity]
+    rootedAt roots: RuntimeRegistrationSubtreeRoots
   ) -> Set<ViewNodeID> {
     var nodeIDs: Set<ViewNodeID> = []
-    for root in roots {
+    for root in roots.identities {
       guard let node = nodeIfExists(for: root) else {
         continue
       }
@@ -280,10 +280,8 @@ extension ViewGraph {
       // drop its stacked handler until the next full publication.
       let identity = node.identity
       let resolvedIdentity = node.resolvedIdentity.rawValue
-      if roots.contains(where: { root in
-        identity == root || identity.isDescendant(of: root)
-          || resolvedIdentity == root || resolvedIdentity.isDescendant(of: root)
-      })
+      if roots.covers(identity)
+        || (resolvedIdentity != identity && roots.covers(resolvedIdentity))
         || node.hasPointerRegistrationOwner(matchingAnySubtreeRoot: roots)
       {
         // A style route wrapper resolves to a synthetic pointer identity
@@ -295,6 +293,25 @@ extension ViewGraph {
       }
     }
     return nodeIDs
+  }
+
+  /// The reset and restore have the same cover. Keep the node IDs found
+  /// while expanding the reset roots, so the restore needs no second walk.
+  package func replaceRuntimeRegistrationSubtrees(
+    rootedAt roots: [Identity],
+    into registrations: RuntimeRegistrationSet
+  ) {
+    guard !roots.isEmpty else { return }
+    let cover = runtimeRegistrationSubtreeCover(for: roots)
+    registrations.removeSubtrees(rootedAt: cover.roots)
+    ViewGraphRuntimeRegistrationRestorer.restoreLiveIdentities(
+      cover.nodeIDs, into: registrations, nodesByNodeID: nodesByNodeID)
+  }
+
+  package func runtimeRegistrationResetRoots(
+    for roots: [Identity]
+  ) -> [Identity] {
+    runtimeRegistrationSubtreeCover(for: roots).roots
   }
 
   /// The identity prefixes a scoped `.subtrees` reset must clear so that it
@@ -324,27 +341,28 @@ extension ViewGraph {
   /// `Picker`'s options) survived the reset to be published a second time on
   /// every selective key-press frame (org task T173). Each re-root boundary
   /// added can select further nodes by prefix, so iterate to the fixed point.
-  package func runtimeRegistrationResetRoots(
+  private func runtimeRegistrationSubtreeCover(
     for roots: [Identity]
-  ) -> [Identity] {
-    var resetRoots = roots
+  ) -> (roots: [Identity], nodeIDs: Set<ViewNodeID>) {
+    var resetRoots = RuntimeRegistrationSubtreeRoots(roots)
     var coveredNodeIDs: Set<ViewNodeID> = []
     while true {
-      let added = runtimeRegistrationSubtreeNodeIDs(rootedAt: resetRoots)
-        .subtracting(coveredNodeIDs)
-      guard !added.isEmpty else {
-        return resetRoots
-      }
-      coveredNodeIDs.formUnion(added)
-      for nodeID in added.sorted() {
-        guard let node = nodesByNodeID[nodeID] else {
-          continue
+      let previousCount = resetRoots.identities.count
+      let nodeIDs = runtimeRegistrationSubtreeNodeIDs(rootedAt: resetRoots)
+      for nodeID in nodeIDs.subtracting(coveredNodeIDs).sorted() {
+        guard let node = nodesByNodeID[nodeID] else { continue }
+        if !resetRoots.covers(node.identity) {
+          resetRoots.append(node.identity)
         }
-        for identity in [node.identity, node.resolvedIdentity.rawValue]
-        where !resetRoots.contains(where: { identity == $0 || identity.isDescendant(of: $0) }) {
-          resetRoots.append(identity)
+        let resolved = node.resolvedIdentity.rawValue
+        if resolved != node.identity, !resetRoots.covers(resolved) {
+          resetRoots.append(resolved)
         }
       }
+      if resetRoots.identities.count == previousCount {
+        return (resetRoots.identities, nodeIDs)
+      }
+      coveredNodeIDs = nodeIDs
     }
   }
 

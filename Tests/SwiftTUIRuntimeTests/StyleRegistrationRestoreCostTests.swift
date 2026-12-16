@@ -40,9 +40,7 @@ struct StyleRegistrationRestoreCostTests {
     let clock = ContinuousClock()
     let elapsed = clock.measure {
       for _ in 0..<20 {
-        let reset = graph.runtimeRegistrationResetRoots(for: frontier)
-        live.removeSubtrees(rootedAt: reset)
-        graph.restoreRuntimeRegistrationSubtrees(rootedAt: reset, into: live)
+        graph.replaceRuntimeRegistrationSubtrees(rootedAt: frontier, into: live)
       }
     }
     #expect(live.publicationOracleFingerprint() == expected)

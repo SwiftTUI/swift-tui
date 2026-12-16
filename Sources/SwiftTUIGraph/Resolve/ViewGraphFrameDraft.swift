@@ -281,15 +281,10 @@ package final class ViewGraphFrameDraft {
       }
       // The reset and the restore must select the same identity prefixes,
       // including the resolved-identity space beneath an exact-`.id` host in
-      // the cover (`ViewGraph.runtimeRegistrationResetRoots`); a reset by the
+      // the cover (`ViewGraph.replaceRuntimeRegistrationSubtrees`); a reset by the
       // frontier roots alone left those entries in place for the restore to
       // publish a second time.
-      let resetRoots = viewGraph.runtimeRegistrationResetRoots(for: roots)
-      liveRegistrations.removeSubtrees(rootedAt: resetRoots)
-      viewGraph.restoreRuntimeRegistrationSubtrees(
-        rootedAt: resetRoots,
-        into: liveRegistrations
-      )
+      viewGraph.replaceRuntimeRegistrationSubtrees(rootedAt: roots, into: liveRegistrations)
       // The scoped restore re-appends the changed subtree's focus registrations
       // at the end; normalize the order-sensitive focus lists back to canonical
       // identity order so the live registry is byte-identical to a full rebuild.

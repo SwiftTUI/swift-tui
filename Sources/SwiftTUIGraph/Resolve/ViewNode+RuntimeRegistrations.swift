@@ -20,17 +20,17 @@ extension ViewNode {
   /// Whether an owner of any pointer, hover or wheel handler this node
   /// recorded lies under one of `roots`; read in place like
   /// ``hasRuntimeRegistrations``.
-  package func hasPointerRegistrationOwner(
-    matchingAnySubtreeRoot roots: [Identity]
+  func hasPointerRegistrationOwner(
+    matchingAnySubtreeRoot roots: RuntimeRegistrationSubtreeRoots
   ) -> Bool {
     persistentState.registeredHandlers.pointer.handlerOwners.values.contains(where: {
-      $0.matchesAnySubtreeRoot(roots)
+      roots.covers($0.identity)
     })
       || persistentState.registeredHandlers.pointer.hoverOwners.values.contains(where: {
-        $0.matchesAnySubtreeRoot(roots)
+        roots.covers($0.identity)
       })
       || persistentState.registeredHandlers.pointer.wheelOwners.values.contains(where: {
-        $0.matchesAnySubtreeRoot(roots)
+        roots.covers($0.identity)
       })
   }
 

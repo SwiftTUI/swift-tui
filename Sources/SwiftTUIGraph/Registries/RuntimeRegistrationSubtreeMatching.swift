@@ -41,3 +41,66 @@ package func focusRegistrationMatchesAnySubtreeRoot(
       || ownerIdentity?.isDescendant(of: root) == true
   }
 }
+
+/// The roots of one scoped publication, in their original reset order.
+/// Small frontiers use the direct check. For wider ones a trie makes each
+/// lookup a single walk of the candidate's components, including through
+/// a capture seam where there is no graph edge back to a root.
+struct RuntimeRegistrationSubtreeRoots {
+  private struct Branch {
+    var children: [IdentityComponent: Int] = [:]
+    var isRoot = false
+  }
+
+  private static let linearScanLimit = 4
+  private(set) var identities: [Identity]
+  private var branches: [Branch] = []
+
+  init(_ roots: [Identity]) {
+    identities = roots
+    if roots.count > Self.linearScanLimit { buildIndex() }
+  }
+
+  mutating func append(_ root: Identity) {
+    identities.append(root)
+    if !branches.isEmpty {
+      index(root)
+    } else if identities.count > Self.linearScanLimit {
+      buildIndex()
+    }
+  }
+
+  func covers(_ identity: Identity) -> Bool {
+    guard !branches.isEmpty else {
+      return identityMatchesAnySubtreeRoot(identity, roots: identities)
+    }
+    var branch = 0
+    for component in identity.typedComponents {
+      if branches[branch].isRoot { return true }
+      guard let next = branches[branch].children[component] else { return false }
+      branch = next
+    }
+    return branches[branch].isRoot
+  }
+
+  private mutating func buildIndex() {
+    branches.append(Branch())
+    for root in identities { index(root) }
+  }
+
+  private mutating func index(_ root: Identity) {
+    var branch = 0
+    for component in root.typedComponents {
+      if branches[branch].isRoot { return }
+      if let next = branches[branch].children[component] {
+        branch = next
+      } else {
+        let next = branches.count
+        branches.append(Branch())
+        branches[branch].children[component] = next
+        branch = next
+      }
+    }
+    branches[branch].isRoot = true
+  }
+}

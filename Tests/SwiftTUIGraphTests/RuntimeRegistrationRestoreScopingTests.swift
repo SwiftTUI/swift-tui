@@ -79,6 +79,66 @@ struct RuntimeRegistrationRestoreScopingTests {
     #expect(live.publicationOracleFingerprint() == expected)
   }
 
+  @Test(
+    "scoped restore matches independent prefix checks before and after indexing",
+    arguments: [1, 4, 16])
+  func indexedRootsMatchIndependentRestores(rootCount: Int) {
+    let graph = ViewGraph()
+    let rootIdentity = testIdentity("Root")
+    let roots = (0..<rootCount).map { testIdentity("Rows", "r\($0)") }
+    graph.beginFrame()
+    let root = graph.beginEvaluation(identity: rootIdentity, invalidator: nil)
+    var children: [ResolvedNode] = []
+    var expectedNodes: [ViewNodeID: ViewNode] = [:]
+    // None of the roots has a graph node. A structural name, a resolved
+    // name or a synthetic pointer route can each be the only way to find
+    // the registered owner. A slash inside one component is not a boundary.
+    for index in 0..<20 {
+      let inside = testIdentity("Rows", "r\(index)")
+      let outside = testIdentity("Rows/r\(index)")
+      for axis in 0..<4 {
+        let component = IdentityComponent.indexed("Leaf", index: axis)
+        let structural = (axis == 0 ? inside : outside).child(component)
+        let resolved = (axis == 1 ? inside : outside).child(component)
+        let route = (axis == 2 ? inside : outside).child(component)
+        let node = graph.beginEvaluation(identity: structural, invalidator: nil)
+        ViewNodeContext.withValue(node) {
+          RegistrationKindDriver.record(.action, on: node, identity: structural)
+          RegistrationKindDriver.record(.pointerHandler, on: node, identity: route)
+        }
+        let child = ResolvedNode(identity: resolved, kind: .view(.init("Leaf")))
+        graph.finishEvaluation(node, resolved: child, accessedStateSlots: 0)
+        children.append(child)
+        if roots.contains(where: { root in
+          structural.isDescendant(of: root) || resolved.isDescendant(of: root)
+            || route.isDescendant(of: root)
+        }) {
+          expectedNodes[node.viewNodeID] = node
+        }
+      }
+    }
+    graph.finishEvaluation(
+      root, resolved: ResolvedNode(identity: rootIdentity, kind: .root, children: children),
+      accessedStateSlots: 0)
+    let tree = graph.resolvedTree(rootIdentity: rootIdentity)
+    _ = graph.finalizeFrame(rootIdentity: rootIdentity, resolved: tree, placed: nil)
+    let expected = RuntimeRegistrationSet.scratch()
+    ViewGraphRuntimeRegistrationRestorer.restoreLiveIdentities(
+      Set(expectedNodes.keys), into: expected, nodesByNodeID: expectedNodes)
+    let scoped = RuntimeRegistrationSet.scratch()
+    graph.restoreRuntimeRegistrationSubtrees(rootedAt: roots, into: scoped)
+    #expect(expectedNodes.count == 3 * rootCount)
+    #expect(scoped.publicationOracleFingerprint() == expected.publicationOracleFingerprint())
+
+    // Selecting a synthetic route also selects its owner, whose other
+    // registrations must then join the reset. Compare the complete result.
+    let live = RuntimeRegistrationSet.scratch()
+    graph.restoreCurrentFrameRuntimeRegistrations(into: live)
+    let before = live.publicationOracleFingerprint()
+    graph.replaceRuntimeRegistrationSubtrees(rootedAt: roots, into: live)
+    #expect(live.publicationOracleFingerprint() == before)
+  }
+
   @Test("scoped .subtrees restore is byte-identical to a full rebuild (focus order)")
   func scopedSubtreeRestoreMatchesFullRebuild() {
     let rootIdentity = testIdentity("Root")
