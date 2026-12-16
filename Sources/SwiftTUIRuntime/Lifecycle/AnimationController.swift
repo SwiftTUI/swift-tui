@@ -3792,7 +3792,8 @@ package final class AnimationController: Sendable {
         viewNodeID: node.viewNodeID,
         previous: previous,
         current: snapshot,
-        request: effectiveTransaction.animationRequest,
+        request: node.transactionSnapshot.presentsBodySample
+          ? .disabled : effectiveTransaction.animationRequest,
         batchID: effectiveTransaction.animationBatchID,
         tracksVelocity: effectiveTransaction.tracksVelocity,
         styleIntents: styleIntents,
@@ -4565,6 +4566,7 @@ package final class AnimationController: Sendable {
         owners[node.identity] = owner
         samples[key] = target
         var transaction = node.realizedAnimationTransaction ?? .init()
+        transaction.animationRequest = transaction.propertyAnimationRequest
         let frameTransaction = transactionPlan.transaction(for: node.identity)
         if transaction.animationRequest == .inherit {
           transaction.animationRequest = frameTransaction.animationRequest
@@ -5412,6 +5414,14 @@ extension AnimationController: AnimationCompletionSink {
 }
 
 extension AnimationController: AnimatableValueSink {
+  package func advancesSample(at site: AnimatableValueSite) -> Bool {
+    let key = AnimationKey(site: site)
+    // A returning view resolves at the key of its removal. That removal's
+    // sample belongs to the handoff, not to the new view's first resolve.
+    return valueSites.previousSamples[key] != nil && !removalOwnsValue(at: key)
+      && !valueSites.freshKeys.contains(key)
+  }
+
   /// The resolver's entry: boxes the site's data so it interpolates like
   /// every other animated value, and unboxes what the site presents.
   package func presentedAnimatableData<Data: VectorArithmetic>(

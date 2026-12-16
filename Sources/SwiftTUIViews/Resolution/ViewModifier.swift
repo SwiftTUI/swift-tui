@@ -377,6 +377,17 @@ public struct ViewModifierContent<Modifier: ViewModifier>: PrimitiveView, Iterat
     // `ResolvableView` directly (`lowerOrEvaluateBody`), so
     // this carrier itself is the only exact pre-content seam: prepare here,
     // then let the nested central resolve consume the result.
+    var context = context
+    let key = ObjectIdentifier(SampledBodyScope.self)
+    if !context.transaction.customValues.isEmpty,
+      let scope = context.transaction.customValues[key]?.unwrap(as: SampledBodyScope.self),
+      scope.modifier == ObjectIdentifier(Modifier.self)
+    {
+      context.transaction.customValues[key] = nil
+      if context.transaction.animationRequest == .inherit {
+        context.transaction.animationRequest = .animate(scope.animation)
+      }
+    }
     _ = updateDynamicPropertiesClosure(context)
     return resolveElementsClosure(context)
   }

@@ -77,7 +77,8 @@ struct TransitionIdleFrameDeadlineTests {
 
   @Test(
     "an insertion starts on the frame of its key press, runs on the cadence and then arms nothing",
-    arguments: IdleTransition.allCases, [IdleChange.animated, .animatedWithCompletion])
+    arguments: IdleTransition.allCases,
+    [IdleChange.animated, .animatedWithCompletion, .valueAnimated])
   func insertion(kind: IdleTransition, change: IdleChange) throws {
     let log = IdleLog()
     let harness = try RunLoopTestHarness(size: Self.size) {

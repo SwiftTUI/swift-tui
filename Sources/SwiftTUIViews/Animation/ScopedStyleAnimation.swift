@@ -69,7 +69,7 @@ extension ResolvedNode {
   private mutating func recordDrawMetadataAnimationScope(
     _ scope: TransactionSnapshot, key: ObjectIdentifier
   ) {
-    if transactionSnapshot.animationRequest == scope.animationRequest,
+    if transactionSnapshot.propertyAnimationRequest == scope.propertyAnimationRequest,
       transactionSnapshot.animationBatchID == scope.animationBatchID
     {
       if transactionSnapshot.customValues[key] != nil {
@@ -79,7 +79,7 @@ extension ResolvedNode {
     }
     transactionSnapshot.customValues[key] = AnyHashableSendable(
       ScopedStyleAnimationIntent(
-        isScoped: true, request: scope.animationRequest, batchID: scope.animationBatchID))
+        isScoped: true, request: scope.propertyAnimationRequest, batchID: scope.animationBatchID))
   }
 }
 
@@ -98,11 +98,12 @@ package func recordingScopedStyleWrite<Value>(
   let isScoped =
     context.transaction.customValues[ObjectIdentifier(ScopedStyleAnimationContextKey.self)]?
     .unwrap(as: Bool.self) == true
+    || context.transaction.presentsBodySample
   guard isScoped || context.transaction.customValues[key] != nil else { return context }
   var result = context
   result.transaction.customValues[key] = AnyHashableSendable(
     ScopedStyleAnimationIntent(
-      isScoped: isScoped, request: context.transaction.animationRequest,
+      isScoped: isScoped, request: context.transaction.propertyAnimationRequest,
       batchID: context.transaction.animationBatchID))
   result.propagated.authoredTransactionOverride = true
   return result

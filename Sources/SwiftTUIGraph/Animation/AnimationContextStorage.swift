@@ -261,6 +261,10 @@ package struct AnimatableValueSite: Hashable, Sendable {
 /// to invalidate for it.
 @MainActor
 package protocol AnimatableValueSink: AnyObject, Sendable {
+  /// Whether this frame advances a sample the body presented last frame.
+  /// This includes the tick that delivers the target and ends the animation.
+  func advancesSample(at site: AnimatableValueSite) -> Bool
+
   func presentedAnimatableData<Data: VectorArithmetic>(
     for target: Data,
     at site: AnimatableValueSite,
@@ -271,6 +275,9 @@ package protocol AnimatableValueSink: AnyObject, Sendable {
 }
 
 extension AnimatableValueSink {
+  /// A scratch evaluation has no preceding frame.
+  package func advancesSample(at site: AnimatableValueSite) -> Bool { false }
+
   /// The pull of a site that no graph node evaluates.
   package func presentedAnimatableData<Data: VectorArithmetic>(
     for target: Data,

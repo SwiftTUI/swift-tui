@@ -118,6 +118,23 @@ package enum AnimatableSiteResolver {
       transaction: context.transaction,
       reducesMotion: context.environmentValues.renderingReduceMotion
     )
+    // Only the site consumes the enclosing curve. Its output already
+    // describes this tick, including the tick that reaches the target.
+    // Leave the write frame alone: its sample is the origin, and other
+    // properties changed by the write can animate independently.
+    if context.propagated.authoredTransactionOverride,
+      case .animate(let box) = context.transaction.animationRequest,
+      sink.advancesSample(at: request.site)
+    {
+      // Consume the inherited request without authoring a disable. An
+      // explicit transaction inside the body still governs its own work.
+      bodyContext.transaction.animationRequest = .inherit
+      let forwarding = V.self as? any AnimatableModifierForwarding.Type
+      let modifier =
+        kind == .modifier ? forwarding.map { ObjectIdentifier($0.forwardedModifierType) } : nil
+      bodyContext.transaction.customValues[ObjectIdentifier(SampledBodyScope.self)] =
+        AnyHashableSendable(SampledBodyScope(modifier: modifier, animation: box))
+    }
     switch kind {
     case .none:
       return (view, bodyContext)
@@ -176,6 +193,27 @@ package enum AnimatableSiteResolver {
       presented.animatableData = data
       return presented
     }
+  }
+}
+
+/// The request consumed by an animating body. A modifier's hosted content
+/// was authored outside the body, so that content gets the request back.
+struct SampledBodyScope: Hashable, Sendable {
+  var modifier: ObjectIdentifier?
+  var animation: AnimationBox
+}
+
+extension TransactionSnapshot {
+  /// An inherited request in a sampled body has already driven the site's
+  /// data. Its properties must not inherit the curve a second time when
+  /// the animation controller walks down from the resolved parent.
+  package var presentsBodySample: Bool {
+    animationRequest == .inherit && !customValues.isEmpty
+      && customValues[ObjectIdentifier(SampledBodyScope.self)] != nil
+  }
+
+  package var propertyAnimationRequest: AnimationRequest {
+    presentsBodySample ? .disabled : animationRequest
   }
 }
 

@@ -145,6 +145,67 @@ struct AnimatableValueAnimationTests {
     }
   }
 
+  @Test("an unconditional transaction and a value gate draw the sample once and stop together")
+  func transactionDrawsSampleOnce() throws {
+    let curve = Self.linear
+    for unconditional in [false, true] {
+      let probe = try AnimatableValueProbe(named: "transaction-\(unconditional)") { progress, log in
+        let row = VStack(alignment: .leading, spacing: 0) {
+          Text("PRESENT").modifier(SampledShiftAndFade(progress: progress, log: log))
+          Text("BESIDE").offset(x: progress == 0 ? 0 : 10)
+        }
+        if unconditional {
+          row.transaction { $0.animation = curve }
+        } else {
+          row.animation(curve, value: progress)
+        }
+      }
+      defer { probe.shutdown() }
+      try probe.run { _ in
+        let frames = try probe.animate(to: 1, nil)
+        #expect(frames.last?.milliseconds == 825)
+        #expect(frames.count == 26)
+        // Only the independent offset animates as a property. The opacity,
+        // foreground and padding already describe this frame's presentation.
+        #expect(frames.dropLast().allSatisfy { $0.propertyAnimations == 1 })
+        #expect(frames.last?.animationKeys == 0)
+        for frame in frames.prefix(26) {
+          let progress = try #require(frame.values.last)
+          #expect(abs(progress - min(1, Double(frame.milliseconds) / 800)) < 1e-9)
+          let indent = Int((10 * (1 - progress)).rounded())
+          #expect(frame.line(0) == String(repeating: " ", count: indent) + "PRESENT")
+          let offset = Int(10 * progress)
+          #expect(frame.line(1) == String(repeating: " ", count: offset) + "BESIDE")
+        }
+      }
+    }
+  }
+
+  @Test(
+    "a write in a sampled modifier's content honors the enclosing curve and explicit suppression",
+    arguments: [false, true])
+  func hostedPropertyDuringSample(disabled: Bool) throws {
+    let curve = Self.linear
+    let binding = PlainChildWriteBinding()
+    let probe = try AnimatableValueProbe(named: "hosted-property") { progress, log in
+      VStack { PlainChildWriteView(binding: binding) }
+        .modifier(SampledShiftAndFade(progress: progress, log: log, disableContent: disabled))
+        .transaction { $0.animation = curve }
+    }
+    defer { probe.shutdown() }
+    try probe.run { _ in
+      try probe.set(1, animation: nil)
+      _ = try probe.steps(3)
+      #expect(probe.controller.activeAnimationCount == 0)
+      try #require(binding.dimmed).wrappedValue = true
+      _ = try probe.harness.render()
+      #expect(probe.controller.activeAnimationCount == (disabled ? 0 : 1))
+      let frames = try probe.runToEnd()
+      #expect(frames.last?.milliseconds == (disabled ? 825 : 924))
+      #expect(frames.last?.animationKeys == 0)
+    }
+  }
+
   // MARK: - Interruption
 
   @Test("a linear animation retargeted in flight continues from its current sample")
@@ -556,6 +617,28 @@ private struct ProgressFade: ViewModifier, Animatable {
     let _ = log.values.append(progress)
     // Never fully transparent, so the content can be read and clicked.
     content.opacity(0.25 + 0.75 * max(0, min(1, progress)))
+  }
+}
+
+private struct SampledShiftAndFade: ViewModifier, Animatable {
+  var progress: Double
+  let log: AnimatableValueLog
+  var disableContent = false
+
+  nonisolated var animatableData: Double {
+    get { progress }
+    set { progress = newValue }
+  }
+
+  func body(content: Content) -> some View {
+    let _ = log.values.append(progress)
+    content
+      .transaction { [disableContent] transaction in
+        if disableContent { transaction.animation = nil }
+      }
+      .foregroundStyle(progress > 0.5 ? Color.green : .red)
+      .opacity(0.25 + 0.75 * progress)
+      .padding(.leading, Int((10 * (1 - progress)).rounded()))
   }
 }
 
