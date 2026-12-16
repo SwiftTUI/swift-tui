@@ -8,7 +8,7 @@ final class FrameTailRenderer: Sendable {
   private let drawExtractor: DrawExtractor
   private let rasterizer: Rasterizer
   private let retainedState = FrameTailRetainedState()
-  private let renderHooks = Mutex<FrameTailRenderHooks?>(nil)
+  private let renderHooks = PlatformLock<FrameTailRenderHooks?>(uncheckedState: nil)
   private let suspensionHooks = Mutex<FrameRenderSuspensionHooks?>(nil)
   private let workerExecutor = FrameTailWorkerExecutor()
 
@@ -91,14 +91,16 @@ final class FrameTailRenderer: Sendable {
       )
     }
 
+    // Dispatch can keep the job closure after it resumes the caller. Give
+    // each worker its stage inputs without retaining the frame-tail owner.
     let result = await workerExecutor.timedLayoutAsync(
       clock: clock,
       cancellationToken: cancellationToken
-    ) {
-      self.inlineStages.renderInlineLayoutStage(
+    ) { [inlineStages, renderHooks] in
+      inlineStages.renderInlineLayoutStage(
         input,
         clock: clock,
-        beforeLayout: self.renderHooks.withLock { $0?.beforeLayout }
+        beforeLayout: renderHooks.withLock { $0?.beforeLayout }
       )
     }
     guard var output = result.value else {
@@ -149,16 +151,16 @@ final class FrameTailRenderer: Sendable {
     verifyIncrementalRasterDamage: Bool,
     clock: ContinuousClock?
   ) async -> FrameTailOutput {
-    let result = await workerExecutor.timedAsync(clock: clock) {
-      self.inlineStages.renderInlineRasterTail(
+    let result = await workerExecutor.timedAsync(clock: clock) { [inlineStages, renderHooks] in
+      inlineStages.renderInlineRasterTail(
         input,
         layout: layout,
         placed: placed,
         animationOverlaySnapshot: animationOverlaySnapshot,
         verifyIncrementalRasterDamage: verifyIncrementalRasterDamage,
         clock: clock,
-        beforeOverlayApply: self.renderHooks.withLock { $0?.beforeOverlayApply },
-        beforeRaster: self.renderHooks.withLock { $0?.beforeRaster }
+        beforeOverlayApply: renderHooks.withLock { $0?.beforeOverlayApply },
+        beforeRaster: renderHooks.withLock { $0?.beforeRaster }
       )
     }
     var output = result.value

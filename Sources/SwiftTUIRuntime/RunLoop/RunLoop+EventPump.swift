@@ -23,6 +23,21 @@ extension RunLoop {
   }
 
   package func makeEventPump() -> EventPump {
+    // Input and signal forwarders can still be unwinding after their last
+    // event ends a session. They need no UI registration sinks. Let them
+    // inherit the caller's other task locals, including its issue mailbox.
+    AccessibilityAnnouncementStorage.$currentTaskSink.withValue(nil) {
+      AnimationRegistrationStorage.$currentTaskSink.withValue(nil) {
+        TransitionRegistrationStorage.$currentTaskSink.withValue(nil) {
+          AnimationCompletionStorage.$currentTaskSink.withValue(nil) {
+            makeEventPumpWithoutRegistrationSinks()
+          }
+        }
+      }
+    }
+  }
+
+  private func makeEventPumpWithoutRegistrationSinks() -> EventPump {
     let wakeNotifyingScheduler = scheduler as? any WakeNotifyingFrameScheduling
 
     let completion = EventPumpCompletion(remainingStreams: 2)

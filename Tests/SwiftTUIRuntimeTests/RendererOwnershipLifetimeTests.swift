@@ -148,6 +148,39 @@ struct RendererOwnershipLifetimeTests {
     withExtendedLifetime((surface, scheduler, state, focusTracker)) {}
   }
 
+  @Test("an open keyboard forwarder does not retain its creating session")
+  func openKeyboardForwarderReleasesRenderer() async {
+    let probe = RendererOwnershipProbe()
+    let keyboard = OpenKeyboardReader()
+    let pump = makeKeyboardPump(probe, keyboard: keyboard)
+    defer { pump.cancel() }
+    // The forwarder is still waiting for input, so this checks the session's
+    // lifetime independently of when the producer task finishes unwinding.
+    #expect(probe.renderer == nil)
+    #expect(probe.frameTail == nil)
+    #expect(probe.animationController == nil)
+    #expect(probe.graph == nil)
+    keyboard.keys.continuation.yield(KeyPress(.tab))
+    keyboard.keys.continuation.finish()
+    for await _ in pump.stream {}
+    #expect(pump.drainEvents().first?.input == .key(KeyPress(.tab)))
+  }
+
+  private func makeKeyboardPump(
+    _ probe: RendererOwnershipProbe, keyboard: OpenKeyboardReader
+  ) -> RunLoop<Int, Text>.EventPump {
+    let root = testIdentity("KeyboardForwarderOwnership")
+    let session = RunLoop(
+      rootIdentity: root,
+      host: FrameRecordingTerminalHost(surfaceSize: .init(width: 24, height: 4)),
+      inputReader: keyboard,
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
+      focusTracker: FocusTracker(invalidationIdentities: [root])
+    ) { _, _ in Text("Content") }
+    probe.record(session.renderer)
+    return session.withRuntimeRegistrationScope { session.makeEventPump() }
+  }
+
   @Test("resetting the view test renderer releases the renderer it replaces")
   func viewTestRendererResetReleasesRenderer() {
     let probe = RendererOwnershipProbe()
@@ -166,8 +199,8 @@ struct RendererOwnershipLifetimeTests {
     probe.record(renderer)
     let context = ResolveContext(identity: testIdentity("RendererPath", "\(path)"))
     let proposal = ProposedSize(width: 20, height: 2)
-    // The measured size of a `GeometryReader` is read during layout, so the
-    // layout stage needs the prepared graph and runs on the main actor.
+    // GeometryReader needs the prepared graph on its first layout pass.
+    // Reconciliation can offload the next pass to the layout worker.
     let content = GeometryReader { _ in Text("Content") }
     switch path {
     case .oneShot:
@@ -282,6 +315,12 @@ private final class RendererOwnershipProbe {
     frameTail = renderer.frameTailRenderer
     animationController = renderer.internalAnimationController
   }
+}
+
+private final class OpenKeyboardReader: InputReading {
+  let keys = AsyncStream<KeyPress>.makeStream()
+
+  func events() -> AsyncStream<KeyPress> { keys.stream }
 }
 
 private struct RendererOwnershipBody: View {
