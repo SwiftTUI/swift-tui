@@ -45,6 +45,72 @@ struct StaleBaselineFrameHeadTests {
     #expect(scaffold.terminal.frames.last?.contains("value 1") == true)
   }
 
+  @Test(
+    "a stale discard compares replay inputs with the sibling commit",
+    arguments: [false, true])
+  func staleDiscardPreservesCommittedInputs(resizeAndMoveFocus: Bool) throws {
+    let renderer = DefaultRenderer()
+    let root = testIdentity("StaleSelector")
+    let original = ResolveContext(identity: root)
+    let proposal = ProposedSize(width: 60, height: 12)
+    let probe = StaleBaselineEnvironmentProbe()
+    _ = renderer.render(probe, context: original, proposal: proposal)
+    renderer.enableSelectiveEvaluation()
+    let draft = renderer.prepareFrameHeadForCancellationTesting(
+      probe, context: original, proposal: proposal)
+
+    // In the environment-only case no other selector can force the replay.
+    var environment = EnvironmentValues()
+    environment.accessibilityReduceMotion = true
+    if resizeAndMoveFocus {
+      environment.focusedIdentity = testIdentity("StaleSelector", "Focus")
+      environment.pressedIdentity = testIdentity("StaleSelector", "Press")
+    }
+    let siblingProposal = resizeAndMoveFocus ? ProposedSize(width: 173, height: 21) : proposal
+    let sibling = renderer.render(
+      probe, context: .init(identity: root, environmentValues: environment),
+      proposal: siblingProposal)
+    #expect(sibling.rasterSurface.lines.contains { $0.contains("reduced") })
+    let committed = renderer.debugRuntimeSubsystemSnapshot().frameState
+    #expect(committed.previousProposal == siblingProposal)
+
+    renderer.abortPreparedFrameHeadForCancellationTesting(draft)
+    #expect(renderer.debugRuntimeSubsystemSnapshot().frameState == committed)
+
+    let replay = renderer.render(probe, context: original, proposal: proposal)
+    let inputs = try #require(renderer.debugRuntimeSubsystemSnapshot().frameInputs.inputs)
+    #expect(inputs.environmentRequiresRootEvaluation)
+    #expect(inputs.selectiveEvaluationDisabledReasons.contains(.runtimeEnvironmentChanged))
+    if resizeAndMoveFocus {
+      #expect(inputs.selectiveEvaluationDisabledReasons.contains(.proposalChanged))
+      #expect(inputs.selectiveEvaluationDisabledReasons.contains(.focusChanged))
+      #expect(inputs.selectiveEvaluationDisabledReasons.contains(.pressedChanged))
+    }
+    #expect(replay.rasterSurface.lines.contains { $0.contains("normal") })
+  }
+
+  @Test("a stale discard requeues consumed invalidations alongside newer requests")
+  func staleDiscardRequeuesInvalidations() throws {
+    let scaffold = try StaleBaselineScaffold()
+    let renderer = scaffold.renderer
+    let old = testIdentity("Old")
+    let new = testIdentity("New")
+    renderer.forceRootEvaluation(reason: .focusSyncRerender)
+    renderer.suppressRetainedReuseForNextFrame(.init(identities: [old]))
+    let draft = scaffold.prepareHead()
+    try scaffold.commitSibling(value: 1)
+    renderer.forceRootEvaluation(reason: .terminalHandoff)
+    renderer.suppressRetainedReuseForNextFrame(.init(focusIndicatorMembers: [new]))
+
+    renderer.abortPreparedFrameHeadForCancellationTesting(draft)
+    let state = renderer.debugRuntimeSubsystemSnapshot().frameState
+    #expect(state.requestedRootEvaluationReasons == [.focusSyncRerender, .terminalHandoff])
+    #expect(
+      state.retainedReuseSuppressionScope
+        == .init(
+          identities: [old], focusIndicatorMembers: [new]))
+  }
+
   @Test("resolving a stale-baseline completed frame skips it without state effects")
   func resolvingStaleBaselineCompletedFrameSkipsIt() async throws {
     let scaffold = try StaleBaselineScaffold()
@@ -115,13 +181,18 @@ struct StaleBaselineFrameHeadTests {
     // No sibling commit: the baseline is current, so the abort must keep the
     // existing restore semantics (state mutations made for the aborted frame
     // are rolled back).
-    let before = scaffold.renderer.viewGraph.debugTotalStateSnapshot()
+    scaffold.renderer.forceRootEvaluation(reason: .focusSyncRerender)
+    scaffold.renderer.suppressRetainedReuseForNextFrame(.all)
+    let before = scaffold.renderer.debugRuntimeSubsystemSnapshot()
     scaffold.runLoop.sceneStateStore.mutate { value in
       value = 1
     }
     let draft = scaffold.prepareHead()
     scaffold.renderer.abortPreparedFrameHeadForCancellationTesting(draft)
-    #expect(scaffold.renderer.viewGraph.debugTotalStateSnapshot() == before)
+    let after = scaffold.renderer.debugRuntimeSubsystemSnapshot()
+    #expect(after.viewGraph == before.viewGraph)
+    #expect(after.frameState == before.frameState)
+    #expect(after.frameInputs == before.frameInputs)
   }
 
   // Late-preference reconciliation resolves a toolbar strip into the graph
@@ -324,6 +395,14 @@ extension StaleBaselineScaffold where Content == Text {
     try self.init { value in
       Text("value \(value)")
     }
+  }
+}
+
+private struct StaleBaselineEnvironmentProbe: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    Text(reduceMotion ? "reduced" : "normal")
   }
 }
 

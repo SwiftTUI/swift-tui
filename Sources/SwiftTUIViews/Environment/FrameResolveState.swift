@@ -554,6 +554,21 @@ extension FrameResolveState {
     )
   }
 
+  /// Requeue the one-shot work a discarded head took. A sibling has since
+  /// committed, so keep both its selector inputs and any newer requests.
+  package func requeueInvalidations(from checkpoint: Checkpoint) {
+    requestedRootEvaluationReasons.formUnion(checkpoint.requestedRootEvaluationReasons)
+    let consumed = checkpoint.retainedReuseSuppressionScope
+    if consumed.suppressesAll || retainedReuseSuppressionScope.suppressesAll {
+      retainedReuseSuppressionScope = .all
+    } else {
+      retainedReuseSuppressionScope.identities.formUnion(consumed.identities)
+      retainedReuseSuppressionScope.focusIndicatorMembers.formUnion(consumed.focusIndicatorMembers)
+      retainedReuseSuppressionScope.chromeOnlyFocusMembers.formUnion(
+        consumed.chromeOnlyFocusMembers)
+    }
+  }
+
   package func restoreCheckpoint(_ checkpoint: Checkpoint) {
     requestedRootEvaluationReasons = checkpoint.requestedRootEvaluationReasons
     retainedReuseSuppressionScope = checkpoint.retainedReuseSuppressionScope

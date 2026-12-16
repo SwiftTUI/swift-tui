@@ -347,19 +347,16 @@ package final class FrameHeadTransaction {
     // as the last commit left it.
     if baselineIsStale {
       graphDraft.discardWithoutRestore()
+      // Replay must compare focus, press, proposal and environment with the
+      // sibling that produced the live graph. Only requeue one-shot work.
+      frameState.requeueInvalidations(from: checkpoints.baselineFrameState)
     } else {
       graphDraft.discard(
         from: viewGraph,
         preservingCurrentStateMutations: hasSuspendedPreparedState
       )
+      frameState.restoreCheckpoint(checkpoints.baselineFrameState)
     }
-    // The resolve-selector restore always runs: it returns the invalidations
-    // this head consumed at prepare to the pending state, so the replayed
-    // intent re-renders them. For a stale head this can also re-pend
-    // invalidations a sibling commit already served — a benign extra
-    // re-render (over-invalidation is the safe direction); skipping it eats
-    // the pending set and the replay renders nothing.
-    frameState.restoreCheckpoint(checkpoints.baselineFrameState)
     frameInputs.restoreCheckpoint(checkpoints.baselineFrameInputs)
     presentationPortalDraft.discard()
     observationDraft?.discard()
