@@ -15,12 +15,34 @@ import Testing
 /// items plus the overflow trigger), which replaces reader-derived invalidation
 /// when every certified identity resolves onto live graph work. The body
 /// re-run itself rides the dirty ledger, so only reuse denial narrows.
-/// A style that does not stamp the item route identities (`item.route`) fails
-/// the liveness check and keeps today's reader-attributed broad invalidation.
+/// Custom styles keep reader attribution even when every route is live.
 @MainActor
 @Suite(.serialized)
 struct TabStripFocusWriteNarrowingTests {
-  @Test("an arrow keypress in the strip spares the tab content subtree")
+  @Test(
+    "Built-in strips spare the selected content on an arrow keypress",
+    arguments: [AnyTabViewStyle.automatic, .underline, .literalTabs, .powerline])
+  func builtInStylesSpareContent(_ style: AnyTabViewStyle) throws {
+    let harness = try StripWriteHarness(rootLabel: "BuiltInStripRoot") { counter in
+      StripWriteTabRoot(contentCounter: counter, style: style)
+    }
+    defer { harness.tearDown() }
+    let control = try #require(harness.focusedIdentity)
+    let before = try #require(harness.lastFrame)
+    try #require(before.contains("content probe"))
+    let evaluations = harness.contentCounter.count
+    let invalidated = try harness.press(KeyPress(.arrowRight))
+    #expect(
+      invalidated == [
+        tabItemIdentity(for: control, index: 0), tabItemIdentity(for: control, index: 1),
+      ])
+    #expect(harness.contentCounter.count == evaluations)
+    #expect(try #require(harness.lastFrame).contains("content probe"))
+    try harness.press(KeyPress(.space))
+    #expect(try #require(harness.lastFrame).contains("second tab content"))
+  }
+
+  @Test("A routed custom style updates its separate indicators and spares unchanged content")
   func stripArrowKeypressSparesContent() throws {
     let harness = try StripWriteHarness(
       rootLabel: "StripWriteSpareRoot"
@@ -35,21 +57,22 @@ struct TabStripFocusWriteNarrowingTests {
     let focusedBefore = try #require(harness.focusedIdentity)
     let frameBefore = try #require(harness.lastFrame)
     #expect(frameBefore.contains(">One"))
+    #expect(frameBefore.contains("direct:0"))
+    #expect(frameBefore.contains("child:0"))
     let evaluationsBefore = harness.contentCounter.count
 
     // Arrow keys move the strip's focused item through the stored-focus-index
-    // state slot without moving tracker focus. Only the flipped items' chrome
-    // changes; the content payload is `f(authored, selection)` and neither
-    // changed.
-    try harness.press(KeyPress(.arrowRight))
+    // state slot without moving tracker focus. Both focus labels change,
+    // while the authored content and selection stay the same.
+    let invalidated = try harness.press(KeyPress(.arrowRight))
+    #expect(invalidated.contains(focusedBefore))
     #expect(harness.focusedIdentity == focusedBefore)
     #expect(
       harness.contentCounter.count == evaluationsBefore,
       """
       the tab content probe re-evaluated \
       \(harness.contentCounter.count - evaluationsBefore) time(s) during an \
-      arrow-key strip focus move; the certified strip-focus write \
-      should have spared it
+      arrow-key strip focus move
       """
     )
     // The strip chrome itself must still update: the focused-item marker
@@ -57,6 +80,8 @@ struct TabStripFocusWriteNarrowingTests {
     let frameAfterArrow = try #require(harness.lastFrame)
     #expect(frameAfterArrow.contains(">Two"))
     #expect(!frameAfterArrow.contains(">One"))
+    #expect(frameAfterArrow.contains("direct:1"))
+    #expect(frameAfterArrow.contains("child:1"))
 
     // A second move and the move back stay spared.
     try harness.press(KeyPress(.arrowRight))
@@ -81,10 +106,7 @@ struct TabStripFocusWriteNarrowingTests {
     }
     defer { harness.tearDown() }
 
-    // The style renders each item's focus marker but never calls
-    // `item.route`, so the certified item identities resolve to no live
-    // nodes. The write must fall back to reader-attributed (broad)
-    // invalidation: the moved marker still renders.
+    // Omitting the pointer targets must not affect keyboard navigation.
     let frameBefore = try #require(harness.lastFrame)
     #expect(frameBefore.contains(">One"))
     try harness.press(KeyPress(.arrowRight))
@@ -93,8 +115,7 @@ struct TabStripFocusWriteNarrowingTests {
       frameAfter.contains(">Two"),
       """
       the custom style's focused-item marker did not move after an arrow \
-      keypress; a certified strip-focus write must fall back to broad \
-      invalidation when its identities have no live nodes
+      keypress with no live routes
       """
     )
   }
@@ -125,6 +146,7 @@ private struct ContentEvaluationProbe: View {
 /// handler and the probe measures only the write's invalidation cone.
 private struct StripWriteTabRoot: View {
   let contentCounter: EvaluationCounter
+  var style = AnyTabViewStyle(MarkerTabViewStyle(routesItems: true))
   @State private var selection = 0
 
   var body: some View {
@@ -142,14 +164,11 @@ private struct StripWriteTabRoot: View {
         Text("third tab content")
       }
     }
-    .tabViewStyle(MarkerTabViewStyle(routesItems: true))
+    .tabViewStyle(style)
   }
 }
 
-/// Renders a deterministic focused-item marker. With `routesItems` the items
-/// are wrapped in `item.route` (live `TabItem[i]` identities exist — the
-/// narrowed path); without it no route identities exist and the certified
-/// write must fall back to broad invalidation.
+/// The focus indicators outside the pointer targets must track the item markers.
 private struct MarkerTabViewStyle: TabViewStyle, Equatable {
   var routesItems: Bool
 
@@ -185,6 +204,8 @@ private struct MarkerTabViewStyle: TabViewStyle, Equatable {
           }
         }
       }
+      Text("direct:\(configuration.focusedIndex ?? -1)")
+      StripFocusLabel(index: configuration.focusedIndex)
       configuration.content
     }
   }
@@ -192,6 +213,14 @@ private struct MarkerTabViewStyle: TabViewStyle, Equatable {
   @MainActor
   private func markerText(for item: TabViewStyleItemConfiguration) -> Text {
     Text(item.isFocused ? ">\(item.label.displayText)" : " \(item.label.displayText)")
+  }
+}
+
+private struct StripFocusLabel: View {
+  let index: Int?
+
+  var body: some View {
+    Text("child:\(index ?? -1)")
   }
 }
 
@@ -285,9 +314,12 @@ private final class StripWriteHarness<Root: View> {
     }
   }
 
-  func press(_ keyPress: KeyPress) throws {
+  @discardableResult
+  func press(_ keyPress: KeyPress) throws -> Set<Identity> {
     #expect(runLoop.handleKeyPress(keyPress) == nil)
+    let invalidated = runLoop.schedulerPendingInvalidations()
     try settle()
+    return invalidated
   }
 }
 

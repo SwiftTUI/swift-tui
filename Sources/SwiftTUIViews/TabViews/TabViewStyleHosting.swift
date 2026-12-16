@@ -1,6 +1,7 @@
 @_spi(Testing) import SwiftTUICore
 
 protocol AnyTabViewStyleBox: AnyStyleBox {
+  var confinesFocusToRoutes: Bool { get }
 
   @MainActor
   func resolveStyle(
@@ -15,6 +16,7 @@ protocol AnyTabViewStyleBox: AnyStyleBox {
 }
 
 extension ConcreteStyleBox: AnyTabViewStyleBox where S: TabViewStyle {
+  var confinesFocusToRoutes: Bool { style is any RoutedTabFocusStyle }
 
   @MainActor
   func resolveStyle(
@@ -36,11 +38,15 @@ extension ConcreteStyleBox: AnyTabViewStyleBox where S: TabViewStyle {
   }
 }
 
-// The builtin tab-view styles: stateless, so type identity settles reuse.
-extension AutomaticTabViewStyle: ReuseTransparentStyle {}
-extension UnderlineTabViewStyle: ReuseTransparentStyle {}
-extension LiteralTabsTabViewStyle: ReuseTransparentStyle {}
-extension PowerlineTabViewStyle: ReuseTransparentStyle {}
+/// These stateless styles draw every strip-focus change inside the item
+/// and overflow routes. A custom style may use the same routes for input
+/// and still draw a separate focus indicator anywhere in its body.
+protocol RoutedTabFocusStyle: TabViewStyle, ReuseTransparentStyle {}
+
+extension AutomaticTabViewStyle: RoutedTabFocusStyle {}
+extension UnderlineTabViewStyle: RoutedTabFocusStyle {}
+extension LiteralTabsTabViewStyle: RoutedTabFocusStyle {}
+extension PowerlineTabViewStyle: RoutedTabFocusStyle {}
 
 package func tabItemIdentity(
   for controlIdentity: Identity,

@@ -44,7 +44,7 @@ enum TabSelectionState {
     // The synthetic off-strip anchors (-1 / optionCount) fall out of the
     // certified set naturally: no visible or overflow index matches them.
     let certifiedIdentities = { (nextIndex: Int) -> Set<Identity>? in
-      invalidationIdentity.map { controlIdentity in
+      invalidationIdentity.flatMap { controlIdentity in
         stripFocusInvalidationIdentities(
           controlIdentity: controlIdentity,
           resolvedStyle: resolvedStyle,
@@ -180,7 +180,7 @@ enum TabSelectionState {
       tags: orderedTags,
       in: ownerNode,
       invalidationIdentity: invalidationIdentity,
-      certifiedInvalidationIdentities: invalidationIdentity.map { controlIdentity in
+      certifiedInvalidationIdentities: invalidationIdentity.flatMap { controlIdentity in
         stripFocusInvalidationIdentities(
           controlIdentity: controlIdentity,
           resolvedStyle: resolvedStyle,
@@ -217,7 +217,7 @@ enum TabSelectionState {
       tags: orderedTags,
       in: focusedIndexOwnerNode,
       invalidationIdentity: invalidationIdentity,
-      certifiedInvalidationIdentities: invalidationIdentity.map { controlIdentity in
+      certifiedInvalidationIdentities: invalidationIdentity.flatMap { controlIdentity in
         stripFocusInvalidationIdentities(
           controlIdentity: controlIdentity,
           resolvedStyle: resolvedStyle,
@@ -292,12 +292,13 @@ enum TabSelectionState {
 
   /// Chrome routes whose appearance can differ between cursor positions.
   /// Content depends on selection, so a pure strip move excludes its slot.
-  /// Styles without these live route identities retain broad invalidation.
+  /// Only styles that keep all focus indicators in these routes can opt in.
   static func stripFocusInvalidationIdentities(
     controlIdentity: Identity,
     resolvedStyle: ResolvedTabViewStyle,
     flippedIndices: [Int?]
-  ) -> Set<Identity> {
+  ) -> Set<Identity>? {
+    guard resolvedStyle.confinesFocusToRoutes else { return nil }
     var identities: Set<Identity> = []
     let visibleIndices = Set(resolvedStyle.visibleOptionIndices)
     for case let index? in flippedIndices {

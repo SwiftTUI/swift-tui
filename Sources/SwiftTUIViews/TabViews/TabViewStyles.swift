@@ -77,7 +77,7 @@ public struct AnyTabViewStyle: Sendable, CustomStringConvertible, CustomDebugStr
     identity: Identity
   ) -> ResolvedTabViewStyle {
     let resolved = resolveStyle(for: configuration)
-    return StyleMisuse.validatedResolvedStyle(
+    var validated = StyleMisuse.validatedResolvedStyle(
       resolved,
       problems: resolved.validationProblems(optionCount: configuration.options.count),
       family: "TabViewStyle",
@@ -86,6 +86,9 @@ public struct AnyTabViewStyle: Sendable, CustomStringConvertible, CustomDebugStr
       report: RuntimeIssueMailbox.record,
       fallback: { Self.automatic.resolveStyle(for: configuration) }
     )
+    // The original style still supplies the body even on a fallback.
+    validated.confinesFocusToRoutes = box.confinesFocusToRoutes
+    return validated
   }
 
   @MainActor
@@ -657,6 +660,8 @@ public struct ResolvedTabViewOverflowMenu: Sendable {
 /// the result of ``AnyTabViewStyle/automatic``, while the style's own
 /// ``TabViewStyle/makeBody(configuration:)`` still renders.
 public struct ResolvedTabViewStyle: Sendable {
+  fileprivate(set) var confinesFocusToRoutes = false
+
   /// The rows the tab strip occupies, in cells. The built-ins use `1`
   /// (powerline), `2` (underline and automatic), and `3` (literal tabs).
   public var stripHeight: Int
