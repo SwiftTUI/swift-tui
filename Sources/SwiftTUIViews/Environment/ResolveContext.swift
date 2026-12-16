@@ -643,7 +643,8 @@ public struct ResolveContext: Equatable, Sendable {
     else {
       return self
     }
-    let readerIdentity = viewGraph.stateReaderIdentity(of: node)
+    let readerIdentity =
+      inputs.animationReaderIdentities[node.viewNodeID] ?? viewGraph.stateReaderIdentity(of: node)
     guard readerIdentity != identity else {
       return self
     }

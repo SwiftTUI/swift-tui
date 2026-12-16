@@ -316,6 +316,7 @@ struct DefaultRendererFrameHeadCoordinator {
       usesSelectiveEvaluation: resolveInputs.usesSelectiveEvaluation,
       disabledReasons: resolveInputs.selectiveEvaluationDisabledReasons.map(\.rawValue)
     )
+    resolveInputs.captureAnimationReaders(in: viewGraph)
     frameInputs.store(resolveInputs)
     resolveContext.frameInputs = frameInputs
     return resolveInputs

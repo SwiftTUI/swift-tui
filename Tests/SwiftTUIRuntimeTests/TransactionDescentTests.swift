@@ -442,11 +442,10 @@ struct BodyRootTransactionTests {
 
   @Test(
     "w4fn14: a transform in the branch a withAnimation write switches to sees the curve",
-    arguments: BodyRootEntry.allCases.filter { $0 != .navigation })
+    arguments: BodyRootEntry.allCases)
   func w4fn14TransformInSwitchedBranchSeesWithAnimation(entry: BodyRootEntry) throws {
-    // A navigation destination resolves twice in the write frame, and the
-    // second resolve already sees the node re-keyed to the new branch; that
-    // entry is recorded as residual in the W4-FN report, not pinned here.
+    // A navigation destination resolves twice in the write frame. Both
+    // evaluations must see the curve even after the branch identity changes.
     let log = BodyRootLog()
     let seen = BodyRootSeen()
     let view = BodyRootView(log: log) { v in

@@ -160,6 +160,9 @@ package struct FrameResolveInputs {
   package var focusedValues: FocusedValues
   package var transaction: TransactionSnapshot
   package var animationSegments: [AnimationInvalidationSegment]
+  /// The state readers explicitly named by a write, before this pass can
+  /// re-index them at the branch their body now produces (STUI-1351).
+  package private(set) var animationReaderIdentities: [ViewNodeID: Identity] = [:]
   package var resolveWorkMetricsRecorder: ResolveWorkMetricsRecorder?
   package var proposal: ProposedSize
   package var usesSelectiveEvaluation: Bool
@@ -207,6 +210,20 @@ package struct FrameResolveInputs {
     self.selectiveEvaluationDisabledReasons = selectiveEvaluationDisabledReasons
     self.requestedRootEvaluationReasons = requestedRootEvaluationReasons
     self.retainedReuseSuppressionScope = retainedReuseSuppressionScope
+  }
+
+  /// Freeze just the readers named by this frame's segments. A navigation
+  /// destination can resolve twice in a pass, with the first resolve
+  /// changing the reader's index entry before the committed evaluation.
+  @MainActor
+  package mutating func captureAnimationReaders(in graph: ViewGraph) {
+    for segment in animationSegments {
+      for identity in segment.identities {
+        if let node = graph.node(at: identity), graph.stateReaderIdentity(of: node) == identity {
+          animationReaderIdentities[node.viewNodeID] = identity
+        }
+      }
+    }
   }
 
   /// The transaction a resolve context at `identity` carries this frame: the
