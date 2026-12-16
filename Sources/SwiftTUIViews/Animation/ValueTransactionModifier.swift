@@ -56,26 +56,8 @@ package struct ValueTransactionModifier<Value: Equatable & Sendable>:
       }
     }
 
-    // Carry every observable Transaction field IN and write it BACK, exactly
-    // as `TransactionModifier` does (plan 2026-08-04-002 mechanics §5).
-    var transaction = Transaction(
-      request: context.transaction.animationRequest,
-      isContinuous: context.transaction.isContinuous,
-      customValues: context.transaction.customValues,
-      tracksVelocity: context.transaction.tracksVelocity
-    )
-    transform(&transaction)
-
     var childContext = gate.childContext
-    childContext.transaction.animationRequest =
-      ValueGatedTransactionSupport.registeredRequest(
-        for: transaction,
-        reduceMotion: context.environmentValues.renderingReduceMotion
-      )
-    childContext.transaction.isContinuous = transaction.isContinuous
-    childContext.transaction.customValues = transaction.customValues
-    childContext.transaction.tracksVelocity = transaction.tracksVelocity
-    childContext.propagated.authoredTransactionOverride = true
+    TransactionModifier(transform: transform).apply(to: &childContext)
     return content.resolveElementsWork(in: childContext).map { resolved in
       gate.storeFirstAppearanceBaseline(value, in: context)
       return resolved
@@ -146,6 +128,12 @@ package enum ValueGatedTransactionSupport {
     // boundary (the cursor is a direct `ResolveContext` field, so `child` /
     // `replacingIdentity` drop it).
     childContext.valueAnimationOrdinalCursor = context.valueAnimationOrdinalCursor + 1
+
+    if valueChanged {
+      childContext.propagated.authoredTransactionOverride =
+        context.propagated.authoredTransactionOverride.openingGate(
+          pass: context.viewGraph?.resolvePassID, transaction: context.transaction)
+    }
 
     return Gate(
       valueChanged: valueChanged,

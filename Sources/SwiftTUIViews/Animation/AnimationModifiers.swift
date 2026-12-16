@@ -236,11 +236,6 @@ public struct ValueAnimationModifier<Value: Equatable & Sendable>: IterativePrim
         for: animation,
         reduceMotion: context.environmentValues.renderingReduceMotion
       )
-    // The narrowed request survives nested `resolveNode` boundaries through
-    // the authored-transaction override (F137): without it the frame-input
-    // refresh re-stamped the frame-root transaction over every descendant,
-    // and the request reached only the subtree roots.
-    childContext.propagated.authoredTransactionOverride = true
     return content.resolveElementsWork(in: childContext).map { resolved in
       gate.storeFirstAppearanceBaseline(value, in: context)
       return resolved
@@ -263,6 +258,15 @@ public struct TransactionModifier: IterativePrimitiveViewModifier, Sendable {
     content: ModifierResolveInputs<Base>,
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
+    var childContext = context
+    apply(to: &childContext)
+    childContext.propagated.authoredTransactionOverride =
+      context.propagated.authoredTransactionOverride.appending(self)
+    return content.resolveElementsWork(in: childContext)
+  }
+
+  /// Apply the edit's fields. The caller determines the lifetime of the edit.
+  func apply(to context: inout ResolveContext) {
     // Every Transaction field the transform can observe must be carried
     // IN from the context snapshot here and written BACK below, or edits
     // to it silently do nothing (plan 2026-08-04-002 mechanics §5).
@@ -274,22 +278,15 @@ public struct TransactionModifier: IterativePrimitiveViewModifier, Sendable {
     )
     transform(&transaction)
 
-    var childContext = context
-    // Register an assigned curve exactly as the scoped `transaction(_:body:)`
-    // form does: the controller drops an `.animate` request whose box has no
-    // registration, so without it `.transaction { $0.animation = … }`
-    // animated nothing on a plain write (STUI-1326). Reduce motion disables.
-    childContext.transaction.animationRequest =
+    // The controller drops an `.animate` request whose box has no registration.
+    // Register an assigned curve even on a plain write (STUI-1326).
+    context.transaction.animationRequest =
       ValueGatedTransactionSupport.registeredRequest(
         for: transaction,
         reduceMotion: context.environmentValues.renderingReduceMotion
       )
-    childContext.transaction.isContinuous = transaction.isContinuous
-    childContext.transaction.customValues = transaction.customValues
-    childContext.transaction.tracksVelocity = transaction.tracksVelocity
-    // See ValueAnimationModifier: the authored edit must survive nested
-    // `resolveNode` frame-input refreshes below this modifier (F137).
-    childContext.propagated.authoredTransactionOverride = true
-    return content.resolveElementsWork(in: childContext)
+    context.transaction.isContinuous = transaction.isContinuous
+    context.transaction.customValues = transaction.customValues
+    context.transaction.tracksVelocity = transaction.tracksVelocity
   }
 }

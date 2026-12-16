@@ -48,6 +48,99 @@ struct TransactionDescentTests {
     }
   }
 
+  enum ParentTransaction: CaseIterable, Sendable {
+    case animation, transaction, disabled, nestedGates, outerUnconditional, innerUnconditional
+    case innerMetadata, scopedContent
+  }
+
+  @Test(
+    "a child state write gets its own transaction after a value gate fires",
+    arguments: ParentTransaction.allCases)
+  func childWriteAfterValueGate(parent: ParentTransaction) throws {
+    let log = BodyRootLog()
+    let curve = Animation.linear(duration: .milliseconds(800))
+    let probe = try AnimatableValueProbe(named: "value-gated-child", showsSibling: false) {
+      level, _ in
+      let row = VStack {
+        BodyRootView(log: log) { value in
+          Text("Leaf").opacity(value)
+        }
+      }.opacity(1 - level * 0.5)
+      switch parent {
+      case .animation:
+        row.animation(curve, value: level)
+      case .transaction:
+        row.transaction(value: level) {
+          $0.animation = curve
+          $0.isContinuous = true
+          $0.tracksVelocity = true
+        }
+      case .disabled:
+        row.animation(nil, value: level)
+      case .nestedGates:
+        row.animation(curve, value: level).animation(nil, value: level)
+      case .outerUnconditional:
+        row.animation(curve, value: level).transaction { $0.animation = nil }
+      case .innerUnconditional:
+        row.transaction { $0.animation = nil }.animation(curve, value: level)
+      case .innerMetadata:
+        row.transaction { $0.isContinuous = true }.animation(curve, value: level)
+      case .scopedContent:
+        row.animation(nil) { placeholder in
+          VStack { placeholder }
+        }.animation(curve, value: level)
+      }
+    }
+    defer { probe.shutdown() }
+    let graph = probe.harness.runLoop.renderer.viewGraph
+    func leafTransaction() throws -> TransactionSnapshot {
+      let tree = try #require(graph.committedRootSnapshotIfAvailable())
+      return try #require(tree.descendant(withText: "Leaf")).transactionSnapshot
+    }
+    try probe.run { start in
+      try probe.set(1, animation: nil)
+      let changed = try leafTransaction()
+      let disabled = parent == .disabled || parent == .innerUnconditional
+      #expect(changed.animationRequest == (disabled ? .disabled : .animate(curve.animationBox)))
+      #expect(changed.isContinuous == (parent == .transaction || parent == .innerMetadata))
+      #expect(changed.tracksVelocity == (parent == .transaction))
+      #expect(probe.controller.activeAnimationCount == (disabled ? 0 : 1))
+
+      // Keep the parent's curve live while a different state owner writes.
+      probe.clock.now = start.advanced(by: .milliseconds(100))
+      let child = try #require(log.value)
+      if parent == .disabled || parent == .outerUnconditional || parent == .innerUnconditional {
+        withAnimation(bodyRootFourSeconds) { child.wrappedValue = 1 }
+      } else {
+        child.wrappedValue = 1
+      }
+      _ = try probe.harness.render()
+      let later = try leafTransaction()
+      #expect(later.isContinuous == (parent == .innerMetadata))
+      #expect(!later.tracksVelocity)
+      switch parent {
+      case .animation, .transaction, .nestedGates, .innerMetadata, .scopedContent:
+        #expect(later.animationRequest == .inherit)
+        #expect(probe.controller.activeAnimationCount == 1)
+      case .disabled:
+        #expect(later.animationRequest == .animate(bodyRootFourSeconds.animationBox))
+        #expect(probe.controller.activeAnimationCount == 1)
+      case .outerUnconditional, .innerUnconditional:
+        #expect(later.animationRequest == .disabled)
+        #expect(probe.controller.activeAnimationCount == (parent == .outerUnconditional ? 1 : 0))
+      }
+
+      if parent == .innerMetadata {
+        // The inner edit must leave animation selection to each new write.
+        withAnimation(bodyRootFourSeconds) { child.wrappedValue = 0.5 }
+        _ = try probe.harness.render()
+        let explicit = try leafTransaction()
+        #expect(explicit.animationRequest == .animate(bodyRootFourSeconds.animationBox))
+        #expect(explicit.isContinuous)
+      }
+    }
+  }
+
   @Test("an inner transaction edit wins below its own modifier")
   func innerTransactionEditWins() throws {
     let renderer = DefaultRenderer()

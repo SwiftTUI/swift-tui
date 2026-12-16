@@ -72,34 +72,20 @@ package struct ScopedTransactionContent<Base: View, Content: View>: PrimitiveVie
 
   package func makeResolveWork(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
     let outer = context.transaction
-    let placeholder = PlaceholderContentView(base, restoring: outer)
-    let bodyContext = context.child(component: .named("body"))
+    let placeholder = PlaceholderContentView(
+      base, restoring: outer, override: context.propagated.authoredTransactionOverride)
 
-    // Carry every observable Transaction field IN and write it BACK, as
-    // `TransactionModifier` does (plan 2026-08-04-002 mechanics §5).
-    var transaction = Transaction(
-      request: outer.animationRequest,
-      isContinuous: outer.isContinuous,
-      customValues: outer.customValues,
-      tracksVelocity: outer.tracksVelocity
-    )
-    transform(&transaction)
-
-    var childContext = bodyContext
-    childContext.transaction.animationRequest =
-      ValueGatedTransactionSupport.registeredRequest(
-        for: transaction,
-        reduceMotion: context.environmentValues.renderingReduceMotion
-      )
-    childContext.transaction.isContinuous = transaction.isContinuous
-    childContext.transaction.customValues = transaction.customValues
-    childContext.transaction.tracksVelocity = transaction.tracksVelocity
-    childContext.transaction.customValues[ObjectIdentifier(ScopedStyleAnimationContextKey.self)] =
-      AnyHashableSendable(true)
-    // The scoped edit must survive nested `resolveNode` frame-input
-    // refreshes below this node (F137); the placeholder sets the same flag
-    // on its own hop when it restores `outer`.
-    childContext.propagated.authoredTransactionOverride = true
+    // Just like an unconditional edit, the scoped edit wins through nested
+    // resolves. The placeholder restores the outer edit and its lifetime.
+    let modifier = TransactionModifier { [transform] transaction in
+      transform(&transaction)
+      transaction.customValues[ObjectIdentifier(ScopedStyleAnimationContextKey.self)] =
+        AnyHashableSendable(true)
+    }
+    var childContext = context.child(component: .named("body"))
+    modifier.apply(to: &childContext)
+    childContext.propagated.authoredTransactionOverride =
+      context.propagated.authoredTransactionOverride.appending(modifier)
 
     let view = withStateOwnerScope(stateOwnerScope) {
       context.trackingObservableAccess {

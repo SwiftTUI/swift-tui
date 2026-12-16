@@ -105,6 +105,8 @@ package func recordingScopedStyleWrite<Value>(
     ScopedStyleAnimationIntent(
       isScoped: isScoped, request: context.transaction.propertyAnimationRequest,
       batchID: context.transaction.animationBatchID))
-  result.propagated.authoredTransactionOverride = true
+  if !result.propagated.authoredTransactionOverride.isAuthored {
+    result.propagated.authoredTransactionOverride = .persistent
+  }
   return result
 }

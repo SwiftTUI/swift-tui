@@ -196,7 +196,7 @@ struct ResolveContextFrameInputRefreshTests {
     var authoredTransaction = TransactionSnapshot()
     authoredTransaction.animationRequest = .disabled
     var context = ResolveContext(identity: identity, transaction: authoredTransaction)
-    context.propagated.authoredTransactionOverride = true
+    context.propagated.authoredTransactionOverride = .persistent
     context.frameInputs = inputBox(
       focusedIdentity: nil,
       pressedIdentity: nil,
@@ -299,7 +299,7 @@ struct ResolveContextFrameInputRefreshTests {
     var context = ResolveContext(identity: owner.child(.named("false")), transaction: authored)
     context.frameInputs = inputBox(
       focusedIdentity: nil, pressedIdentity: nil, animationSegments: [segment])
-    context.propagated.authoredTransactionOverride = true
+    context.propagated.authoredTransactionOverride = .persistent
     context.propagated.frameTransactionScope = FrameTransactionEvaluationScope(
       root: owner, segment: segment)
 

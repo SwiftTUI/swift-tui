@@ -602,13 +602,32 @@ public struct ResolveContext: Equatable, Sendable {
       for: refreshed.identity
     )
     refreshed.focusedValues = inputs.focusedValues
-    // An authored transaction (a `.animation(_:value:)` / `.transaction(_:)`
-    // modifier above this context) must keep winning below its modifier —
-    // for that subtree the captured transaction IS the current value (F137,
-    // the transaction analog of the authored focus/press exemption above).
-    if !propagated.authoredTransactionOverride {
+    // A value gate wins throughout the pass in which it fires, including
+    // nested resolves. A retained evaluator can run again in a later pass
+    // without visiting the gate. Resume the enclosing transaction there.
+    switch propagated.authoredTransactionOverride {
+    case .none:
       refreshed.transaction = inputs.frameTransaction(
         for: refreshed.identity, within: propagated.frameTransactionScope)
+    case .persistent:
+      break
+    case .valueGated(let pass, let outer, let inner):
+      guard let current = viewGraph?.resolvePassID, pass != current else { break }
+      refreshed.transaction =
+        outer
+        ?? inputs.frameTransaction(
+          for: refreshed.identity, within: propagated.frameTransactionScope)
+      if inner.isEmpty {
+        refreshed.propagated.authoredTransactionOverride = outer == nil ? .none : .persistent
+      } else {
+        // An inner unconditional transform may only edit metadata. Apply it
+        // to this pass's transaction, once, so its other fields stay current.
+        for modifier in inner {
+          modifier.apply(to: &refreshed)
+        }
+        refreshed.propagated.authoredTransactionOverride = .valueGated(
+          pass: current, outer: outer, inner: inner)
+      }
     }
     refreshed.resolveWorkMetricsRecorder = inputs.resolveWorkMetricsRecorder
     return refreshed
@@ -636,7 +655,7 @@ public struct ResolveContext: Equatable, Sendable {
   package func stampingFrameTransaction(
     forEvaluationOf node: SwiftTUICore.ViewNode
   ) -> Self {
-    guard !propagated.authoredTransactionOverride,
+    guard !propagated.authoredTransactionOverride.isAuthored,
       let inputs = effectiveFrameResolveInputs,
       !inputs.animationSegments.isEmpty,
       let viewGraph
@@ -892,14 +911,9 @@ extension ResolveContext {
     /// focus/press into captured contexts; keys marked here are exempt because
     /// the authored value must keep winning below its modifier.
     package var authoredFocusPressOverrides: AuthoredFocusPressOverrides
-    /// True below a transaction-authoring modifier (`.animation(_:value:)`,
-    /// `.transaction(_:)`): the authored transaction must keep winning below
-    /// its modifier, so `applyingCurrentFrameResolveInputs` skips the
-    /// frame-root transaction re-stamp for the subtree (F137) — the skip is
-    /// what lets the authored request survive nested `resolveNode`
-    /// boundaries. Inner authoring modifiers still overwrite the transaction
-    /// below themselves, preserving SwiftUI's inner-edits-win semantics.
-    package var authoredTransactionOverride: Bool = false
+    /// The lifetime of the transaction edit that wins over the frame
+    /// transaction across nested resolve boundaries (F137).
+    package var authoredTransactionOverride: AuthoredTransactionOverride = .none
     /// The node evaluation this context is inside when that evaluation took
     /// the transaction of a write to its node's state
     /// (``ResolveContext/stampingFrameTransaction(forEvaluationOf:)``).
@@ -1006,6 +1020,34 @@ extension ResolveContext {
       self.authoredFocusPressOverrides = authoredFocusPressOverrides
       self.requestDeadline = requestDeadline
       self.makeGestureDeadline = makeGestureDeadline
+    }
+  }
+
+  package enum AuthoredTransactionOverride: Sendable {
+    case none
+    case persistent
+    /// The first gate in a pass remembers the persistent transaction outside
+    /// it, if any. Nested gates expire together. Preserve inner unconditional
+    /// edits as transforms so they do not freeze fields inherited from a gate.
+    indirect case valueGated(
+      pass: UInt64, outer: TransactionSnapshot?, inner: [TransactionModifier])
+
+    var isAuthored: Bool {
+      if case .none = self { return false }
+      return true
+    }
+
+    func openingGate(pass: UInt64?, transaction: TransactionSnapshot) -> Self {
+      // Every gate firing in this pass expires at the same boundary.
+      if case .valueGated = self { return self }
+      // A standalone resolve has no graph or retained evaluators.
+      guard let pass else { return .persistent }
+      return .valueGated(pass: pass, outer: isAuthored ? transaction : nil, inner: [])
+    }
+
+    func appending(_ modifier: TransactionModifier) -> Self {
+      guard case .valueGated(let pass, let outer, let inner) = self else { return .persistent }
+      return .valueGated(pass: pass, outer: outer, inner: inner + [modifier])
     }
   }
 

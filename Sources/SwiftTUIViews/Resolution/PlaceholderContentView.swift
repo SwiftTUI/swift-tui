@@ -17,8 +17,14 @@ public struct PlaceholderContentView<Base: View>: PrimitiveView, IterativeResolv
   /// under the ambient transaction.
   package let restoredTransaction: TransactionSnapshot?
 
-  package init(_ base: Base, restoring restoredTransaction: TransactionSnapshot? = nil) {
+  private let restoredOverride: ResolveContext.AuthoredTransactionOverride
+
+  package init(
+    _ base: Base, restoring restoredTransaction: TransactionSnapshot? = nil,
+    override: ResolveContext.AuthoredTransactionOverride = .none
+  ) {
     self.base = base
+    self.restoredOverride = override
     self.restoredTransaction = restoredTransaction
   }
 
@@ -46,7 +52,8 @@ public struct PlaceholderContentView<Base: View>: PrimitiveView, IterativeResolv
     }
     // The restored transaction must survive nested `resolveNode` frame-input
     // refreshes below this node, exactly like an authored edit (F137).
-    contentContext.propagated.authoredTransactionOverride = true
+    contentContext.propagated.authoredTransactionOverride =
+      restoredOverride.isAuthored ? restoredOverride : .persistent
     return resolveNodeWork(base, in: contentContext).map { contentNode in
 
       var restoreSnapshot = contentContext.transaction

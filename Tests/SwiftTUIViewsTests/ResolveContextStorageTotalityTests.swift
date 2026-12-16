@@ -467,7 +467,7 @@ struct ResolveContextStorageTotalityTests {
     context.collectsRowSources = true
     context.withinChurnedSubtree = true
     context.propagated.authoredFocusPressOverrides = [.focusedIdentity]
-    context.propagated.authoredTransactionOverride = true
+    context.propagated.authoredTransactionOverride = .persistent
     let frameTransactionScope = FrameTransactionEvaluationScope(
       root: scopeIdentity, segment: animationSegment)
     context.propagated.frameTransactionScope = frameTransactionScope
@@ -538,8 +538,12 @@ struct ResolveContextStorageTotalityTests {
           #expect(unwrappedObject(value) === log, "\(name) must survive the draft swap")
         case "imageAssetResolver", "requestDeadline", "makeGestureDeadline":
           #expect(unwrappedOptional(value) != nil, "\(name) must survive the draft swap")
-        case "suppressesStructuralLifecycle", "collectsRowSources", "withinChurnedSubtree",
-          "authoredTransactionOverride":
+        case "authoredTransactionOverride":
+          guard case .persistent = value as? ResolveContext.AuthoredTransactionOverride else {
+            Issue.record("authored transaction override must survive the draft swap")
+            continue
+          }
+        case "suppressesStructuralLifecycle", "collectsRowSources", "withinChurnedSubtree":
           #expect(value as? Bool == true, "\(name) must survive the draft swap")
         case "authoredFocusPressOverrides":
           #expect(
