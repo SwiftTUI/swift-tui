@@ -361,6 +361,14 @@ package func adoptedForEachIdentityArtifacts<ID: Hashable & Sendable>(
   )
 }
 
+/// The data element being resolved by an indexed source. Its stable tag lets
+/// animation distinguish a membership change from a change of viewport.
+package struct IndexedRowContext: Sendable {
+  @TaskLocal package static var current: IndexedRowContext?
+  package let identity: Identity
+  package let tag: SelectionTag
+}
+
 @MainActor
 package final class ForEachIndexedChildSource<Data, ID, Content>: IndexedChildSource
 where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
@@ -554,7 +562,11 @@ where Data: RandomAccessCollection, ID: Hashable & Sendable, Content: View {
         if !rowTagDeclaration.valueTypes.isEmpty, rowTagDeclaration.isReadableFromValue {
           rowTagsCache[index] = SwiftTUIViews.rowTags(of: view, rowCount: rowsPerElement)
         }
-        let normalized = iteration.resolve(view, rebuilding: content)
+        let rowContext = IndexedRowContext(
+          identity: iteration.context.identity, tag: identityArtifacts.selectionTags[index])
+        let normalized = IndexedRowContext.$current.withValue(rowContext) {
+          iteration.resolve(view, rebuilding: content)
+        }
         // The realized element joins no children array — the container's
         // resolved node keeps its lazy source instead of child nodes — so the
         // mint would strand alive in the store when the container departs (the

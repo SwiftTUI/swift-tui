@@ -16,6 +16,12 @@ public protocol VectorArithmetic: AdditiveArithmetic, Sendable {
 /// A type whose properties can be animated.
 ///
 /// Matches SwiftUI's `Animatable` protocol.
+///
+/// A custom view or modifier in a fixed-size lazy stack, list or table row
+/// receives intermediate values while the row stays in the realized window.
+/// Scrolling the row out of that window ends its animation. When the row
+/// returns, it reads the current value. To keep progress across scrolling,
+/// drive it from a view that stays mounted outside the collection.
 public protocol Animatable: Sendable {
   associatedtype AnimatableData: VectorArithmetic
   var animatableData: AnimatableData { get set }

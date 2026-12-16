@@ -4594,6 +4594,10 @@
       "category": "runtime-integration",
       "reason": "Animation of visible lazy rows through the run loop."
     },
+    "Tests/SwiftTUIRuntimeTests/RealizedRowValueAnimationTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Visible row body samples and window eviction through the run loop."
+    },
     "Tests/SwiftTUIRuntimeTests/RendererRootIdentityTests.swift": {
       "category": "runtime-integration",
       "reason": "A root identity change of DefaultRenderer."

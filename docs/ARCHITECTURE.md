@@ -795,6 +795,20 @@ written into the sampled resolved tree before measure. So the baseline placed
 tree of that frame has the geometry of the sample. Eviction drops
 the realized row's curves and completion ownership.
 
+An indexed row can first resolve during layout. `IndexedRowContext` identifies
+the element while its body runs. Placement then associates its `Animatable`
+sites with the collection that owns the window. A surviving fixed-size row
+reads its sampled data on each tick. When the row leaves the window, it gives
+up the sample and reads its current model value on return.
+
+`Lifecycle/RealizedRowTransitions.swift` compares the placed rows with the
+previous window and checks membership in the source's existing ID index.
+Filtering a visible ID can play a requested fade. A change of viewport alone
+does not. A conditional child in a row that stays visible can also enter or
+leave. Its custom transition can supply the initial data before its live body
+runs. Departures use the same draw-only overlay as eager views, so a tap
+reaches the live row underneath.
+
 `Animation/ScopedStyleAnimation.swift` records the authoring transaction for
 foreground and tint writes in scoped modifier bodies. Placeholder restoration
 preserves that per-style provenance while restoring the base transaction;

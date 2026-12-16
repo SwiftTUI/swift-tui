@@ -28,6 +28,7 @@ extension AnimationController {
     /// A surviving owner permits viewport eviction to complete its animations;
     /// a departed owner makes them part of the orphan-completion prune.
     package var realizedSampleOwners: [Identity: Identity] = [:]
+    var rowTransitions = RealizedRowTransitions()
     /// Per-slot rings of values written under `Transaction.tracksVelocity`,
     /// seeding the next `.animate(spring)` on the same slot (plan
     /// 2026-08-25-002 T4). Lives here so the frame-head draft's samples ride
@@ -69,6 +70,7 @@ extension AnimationController {
       snapshots.removeAll(keepingCapacity: true)
       realizedSampleTargets.removeAll(keepingCapacity: true)
       realizedSampleOwners.removeAll(keepingCapacity: true)
+      rowTransitions = .init()
       velocitySamplers.removeAll(keepingCapacity: true)
       treeRoot = nil
       placedRoot = nil
@@ -140,6 +142,10 @@ extension AnimationController {
     /// controller no frame head drives. For such a site, the evaluation of
     /// its owner node says nothing about whether the site resolves.
     package var lateKeys: Set<AnimationKey> = []
+    /// Sites in rows supplied on demand by an indexed child source. Their
+    /// owners are detached from the head tree, so placement determines
+    /// which sites survive in the window.
+    package var indexedKeys: Set<AnimationKey> = []
     /// The sites whose owner node ran while this frame's head was resolving
     /// and did not resolve them. A site resolves whenever the node that
     /// evaluates it runs, so the view at such a site is gone from that
@@ -161,6 +167,7 @@ extension AnimationController {
       headIsResolving = false
       headResolvedKeys.removeAll(keepingCapacity: true)
       lateKeys.removeAll(keepingCapacity: true)
+      indexedKeys.removeAll(keepingCapacity: true)
       unresolvedKeys.removeAll(keepingCapacity: true)
     }
 

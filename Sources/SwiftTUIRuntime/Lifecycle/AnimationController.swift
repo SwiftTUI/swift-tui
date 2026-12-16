@@ -1079,7 +1079,8 @@ package final class AnimationController: Sendable {
     guard !activeAnimations.isEmpty else { return nil }
     guard removingNodes.isEmpty else { return nil }
     guard pendingEmptyBatchCompletions.isEmpty else { return nil }
-    guard transitionsByNodeID.isEmpty,
+    guard previousFrame.rowTransitions.entries.isEmpty,
+      transitionsByNodeID.isEmpty,
       previousTransitionsByNodeID.isEmpty,
       pendingTransitionsByNodeID.isEmpty
     else {
@@ -1646,11 +1647,12 @@ package final class AnimationController: Sendable {
     lastFrameHeadCompletionCount = 0
     lastResolvedTreeProcessedNodeCount = 0
     registerTransactionAnimations(of: transactionPlan)
+    previousFrame.rowTransitions.hosts.removeAll(keepingCapacity: true)
     let diff = diffResolvedTree(
       node, transactionPlan: transactionPlan, timestamp: timestamp,
       evaluatedNodeIDs: evaluatedNodeIDs)
 
-    var superseded = supersedeReinsertedRemovals(in: diff)
+    var superseded = supersedeReinsertedRemovals(in: diff.identities, at: timestamp)
     let matchedDestinationsByKey = startMatchedGeometryAnimations(in: diff)
     playInsertions(in: diff, superseded: &superseded)
     // A removal body whose view came back without replaying its transition
@@ -1837,18 +1839,20 @@ package final class AnimationController: Sendable {
   /// diff already treats mid-removal identities as departed, so the
   /// reinsertion still fires its own insertion transition when one is
   /// registered.)
-  private func supersedeReinsertedRemovals(in diff: ResolvedTreeDiff) -> SupersededRemovals {
+  private func supersedeReinsertedRemovals(
+    in identities: Set<Identity>, at timestamp: MonotonicInstant
+  ) -> SupersededRemovals {
     var superseded = SupersededRemovals()
     guard !removingNodes.isEmpty else {
       return superseded
     }
     let supersededRemovals = removingNodes.filter { _, entry in
-      diff.identities.contains(entry.identity)
+      identities.contains(entry.identity)
     }
     for viewNodeID in supersededRemovals.keys {
       guard let entry = removingNodes.removeValue(forKey: viewNodeID) else { continue }
       if let box = entry.animationBox, let animation = registeredAnimations[box] {
-        let elapsed = entry.startTime.duration(to: diff.timestamp)
+        let elapsed = entry.startTime.duration(to: timestamp)
         var state = entry.customState
         let progress = animation.evaluate(elapsed: elapsed, state: &state) ?? 1
         superseded.effects[entry.identity] = AnimationTransitionOverlay.removalSample(
@@ -2279,6 +2283,12 @@ package final class AnimationController: Sendable {
     let valueSiteIsLive = { [valueSites] (key: AnimationKey) -> Bool in
       valueSites.isLive(key, identities: newIdentities, liveNodeIDs: newLiveNodeIDs)
     }
+    // Layout will decide which rows the new window keeps. Until then, retain
+    // their targets and in-flight samples for as long as the host survives.
+    func hasLiveRealizedOwner(_ key: AnimationKey) -> Bool {
+      previousFrame.realizedSampleTargets[key] != nil
+        && previousFrame.realizedSampleOwners[key.identity].map(newIdentities.contains) == true
+    }
     // So is the data of that body's `Animatable` views and modifiers, by
     // key: such a site need not resolve at an identity the removal froze.
     let removalOwnedValueKeys = removalOwnedValueKeys
@@ -2301,13 +2311,13 @@ package final class AnimationController: Sendable {
       }
       if !isLive
         && !exitOverlayIdentities.contains(key.identity)
+        && !((key.scope == .insertionOffset || key.scope == .insertionScale)
+          && previousFrame.rowTransitions.entries[key.identity].map {
+            newIdentities.contains($0.host)
+          } == true)
         && removalBodyOwners[key.identity] == nil
         && !(key.isValue && (valueSiteIsLive(key) || removalOwnedValueKeys.contains(key)))
-        && !(previousFrame.realizedSampleTargets[key] != nil
-          && previousFrame.realizedSampleOwners[key.identity].map {
-            newIdentities.contains($0)
-          }
-            == true)
+        && !hasLiveRealizedOwner(key)
       {
         return key
       }
@@ -2317,7 +2327,7 @@ package final class AnimationController: Sendable {
     if !slotVelocitySamplers.isEmpty {
       slotVelocitySamplers = slotVelocitySamplers.filter { newIdentities.contains($0.key.identity) }
     }
-    pruneDepartedValueSites(isLive: valueSiteIsLive)
+    pruneDepartedValueSites { valueSiteIsLive($0) || hasLiveRealizedOwner($0) }
   }
 
   /// Removes the animations at `departedKeys` and releases their batches,
@@ -3158,7 +3168,8 @@ package final class AnimationController: Sendable {
     matchedDestinationsByKey: [MatchedGeometryKey: Identity],
     removalTransaction: TransactionSnapshot,
     timestamp: MonotonicInstant,
-    plannedSites: inout [AnimationKey: AnimationTransitionBodyRemoval.LiveSite]
+    plannedSites: inout [AnimationKey: AnimationTransitionBodyRemoval.LiveSite],
+    realizedParent: Identity? = nil
   ) {
     let effects = transition.removalModifiers()
     let registration = transition.bodyRegistration
@@ -3196,12 +3207,16 @@ package final class AnimationController: Sendable {
     // Resolve the injection point: the deepest disappearing ancestor (the
     // subtree to inject) and the first surviving ancestor it attaches to.
     // See `AnimationTransitionRemovalPlanning` for the walk-up rules.
-    let injectionPoint = AnimationTransitionRemovalPlanning.injectionPoint(
-      for: identity,
-      previousRoot: previousRoot,
-      previousParentByIdentity: previousParentByIdentity,
-      newIdentities: newIdentities
-    )
+    let injectionPoint =
+      realizedParent.map {
+        AnimationTransitionRemovalPlanning.InjectionPoint(target: identity, parent: $0)
+      }
+      ?? AnimationTransitionRemovalPlanning.injectionPoint(
+        for: identity,
+        previousRoot: previousRoot,
+        previousParentByIdentity: previousParentByIdentity,
+        newIdentities: newIdentities
+      )
     let injectionTarget = injectionPoint.target
 
     // injectionParent must be a surviving identity in the new tree.
@@ -3479,7 +3494,9 @@ package final class AnimationController: Sendable {
       identity: identity,
       snapshot: subtree,
       parentIdentity: injectionParent,
-      childIndex: previousChildIndexByIdentity[injectionTarget] ?? 0,
+      // A collection may already have filled the vacated slot. Paint the
+      // departing image over that row without adding an interactive child.
+      childIndex: realizedParent == nil ? previousChildIndexByIdentity[injectionTarget] ?? 0 : .max,
       transition: transition,
       animationBox: animationBox,
       startTime: timestamp,
@@ -3815,6 +3832,10 @@ package final class AnimationController: Sendable {
       diff.liveNodeIDs.insert(viewNodeID)
     }
     diff.transactions[node.identity] = effectiveTransaction
+    if let source = node.indexedChildSource {
+      previousFrame.rowTransitions.hosts[node.identity] = .init(
+        source: source, transaction: effectiveTransaction)
+    }
   }
 
   /// The transactions one node of the frame's tree resolves under.
@@ -4511,6 +4532,10 @@ package final class AnimationController: Sendable {
     var samples: [AnimationKey: AnyAnimatable] = [:]
     var baselineTints: [Identity: AnyShapeStyle] = [:]
     var offsetChildren: [Identity: Identity] = [:]
+    var rowNodes: Set<Identity> = []
+    var rowEntries: [Identity: RealizedRowTransitions.Entry] = [:]
+    var indexedHosts: [Identity: Identity] = [:]
+    var indexedNodeHosts: [ViewNodeID: Identity] = [:]
     var pending: [(PlacedNode, Identity?, CellPlacementParent?)] = [(placed, nil, nil)]
     while let (node, inheritedOwner, parent) = pending.popLast() {
       guard !node.isTransient else { continue }
@@ -4522,6 +4547,24 @@ package final class AnimationController: Sendable {
       pending.append(contentsOf: node.children.map { ($0, owner, space) })
       var values: [AnimatableSlot: AnyAnimatable] = [:]
       if !isResolved {
+        if let owner, previousFrame.rowTransitions.hosts[owner] != nil {
+          rowNodes.insert(node.identity)
+          if !valueSites.indexedKeys.isEmpty {
+            indexedHosts[node.identity] = owner
+            if let nodeID = node.viewNodeID { indexedNodeHosts[nodeID] = owner }
+          }
+          if let declaration = previousFrame.rowTransitions.pending[node.identity]
+            ?? previousFrame.rowTransitions.entries[node.identity]?.declaration,
+            let nodeID = node.viewNodeID ?? declaration.nodeID
+          {
+            rowEntries[node.identity] = .init(
+              declaration: declaration, host: owner, nodeID: nodeID,
+              parent: parent?.identity ?? owner)
+            if declaration.transition.insertionModifiers().opacity != nil {
+              values[.opacity] = AnyAnimatable(1.0)
+            }
+          }
+        }
         if let opacity = node.drawMetadata.baseStyle.explicitOpacity {
           values[.opacity] = AnyAnimatable(opacity)
         }
@@ -4614,10 +4657,38 @@ package final class AnimationController: Sendable {
       }
     }
 
+    var completedBoxes: Set<AnimationBox> = []
+    let changes = previousFrame.rowTransitions.reconcile(placed: rowNodes, entries: rowEntries)
+    playRowTransitions(
+      changes, live: rowNodes, transactionPlan: transactionPlan, at: timestamp,
+      completedBoxes: &completedBoxes)
+
+    // A row's body already read its interpolated data while layout was
+    // realizing the row. Enroll its target for lifetime and scheduling only.
+    // A flattened body can be placed under its owner's node stamp alone.
+    for key in valueSites.indexedKeys {
+      if let host = indexedHosts[key.identity]
+        ?? valueSites.ownerNodeIDs[key].flatMap({ indexedNodeHosts[$0] }),
+        let target = valueSites.targets[key]
+      {
+        targets[key] = target
+        owners[key.identity] = host
+      } else {
+        valueSites.indexedKeys.remove(key)
+        valueSites.lateKeys.remove(key)
+        valueSites.targets.removeValue(forKey: key)
+        valueSites.ownerNodeIDs.removeValue(forKey: key)
+        slotVelocitySamplers.removeValue(forKey: key)
+        if !removalOwnsValue(at: key) {
+          if let box = activeAnimations[key]?.animationBox { completedBoxes.insert(box) }
+          endValueAnimation(at: key)
+        }
+      }
+    }
+
     // Leaving the realized window releases both the curve and its completion
     // ownership. Re-entry starts at the current model, without an offscreen sample.
-    var completedBoxes: Set<AnimationBox> = []
-    for key in previousFrame.realizedSampleTargets.keys where targets[key] == nil {
+    for key in previousFrame.realizedSampleTargets.keys where !key.isValue && targets[key] == nil {
       if let entry = activeAnimations.removeValue(forKey: key) {
         completedBoxes.insert(entry.animationBox)
         releaseBatch(entry.batchID, logicalAlreadyReleased: entry.isLogicallyReleased)
@@ -4653,7 +4724,10 @@ package final class AnimationController: Sendable {
     }
     pruneCompletedAnimationRegistrations(completedBoxes)
     lastTickResult.redrawIdentities.formUnion(redraw)
-    if targets.keys.contains(where: { activeAnimations[$0] != nil }) {
+    if targets.keys.contains(where: { activeAnimations[$0] != nil })
+      || (!changes.removed.isEmpty && !removingNodes.isEmpty)
+      || (!changes.inserted.isEmpty && !activeAnimations.isEmpty)
+    {
       lastTickResult.hasPendingWork = true
       let next = timestamp.advanced(by: frameInterval)
       lastTickResult.nextDeadline = min(lastTickResult.nextDeadline ?? next, next)
@@ -5440,6 +5514,23 @@ extension AnimationController: AnimatableValueSink {
       valueSites.ownerNodeIDs.removeValue(forKey: key)
     }
     valueSites.noteResolve(of: key)
+    if IndexedRowContext.current != nil {
+      valueSites.indexedKeys.insert(key)
+      if let origin = previousFrame.rowTransitions.origins.removeValue(forKey: key),
+        !reducesMotion, valueSites.targets[key] == nil, !removalOwnsValue(at: key)
+      {
+        let destination = Self.boxedAnimatableData(target)
+        if origin.value.wrapsSameType(as: destination), origin.value != destination,
+          let box = transitionAnimationBox(
+            override: origin.animation, request: origin.transaction.animationRequest,
+            hasEffect: true)
+        {
+          beginValueAnimation(
+            at: site, from: origin.value, to: destination, animationBox: box,
+            batchID: origin.transaction.animationBatchID)
+        }
+      }
+    }
     if removalOwnsValue(at: key) {
       // A removal is still drawing the view that was at this site, and owns
       // the animation at the key. A view that resolves here now came back
@@ -5491,6 +5582,92 @@ extension AnimationController: TransitionRegistrationSink {
     if let anyTransition = transition as? AnyTransition {
       transitions.registerPending(
         anyTransition, for: identity, viewNodeID: viewNodeID, declaringNodeID: declaringNodeID)
+    }
+  }
+}
+
+extension AnimationController: IndexedRowTransitionSink {
+  /// A body inside an already placed row can start its sites before the
+  /// identity body runs. Unlike a head insertion, the row has no second
+  /// graph evaluation between realization and placement.
+  package func prepareRowInsertion(
+    _ transition: AnyTransition, row: IndexedRowContext, in context: ResolveContext
+  ) {
+    guard previousFrame.rowTransitions.placed.contains(row.identity),
+      !previousFrame.rowTransitions.placed.contains(context.identity),
+      !context.environmentValues.renderingReduceMotion,
+      Self.transitionPlays(
+        override: transition.insertionAnimation, request: context.transaction.animationRequest),
+      let registration = transition.registeringBody(in: context, emitting: []).bodyRegistration
+    else { return }
+    let sink = TransitionBodyValueSink()
+    _ = registration.resolve(phase: .willAppear, valueSink: sink)
+    for (key, value) in sink.phaseData where valueSites.targets[key] == nil {
+      previousFrame.rowTransitions.origins[key] = .init(
+        value: value, animation: transition.insertionAnimation, transaction: context.transaction)
+    }
+  }
+
+  package func registerRowTransition(
+    _ transition: AnyTransition, row: IndexedRowContext, root: ResolvedNode, nodeID: ViewNodeID?
+  ) {
+    previousFrame.rowTransitions.pending[root.identity] = .init(
+      row: row, root: root, nodeID: nodeID, transition: transition)
+  }
+
+  private func playRowTransitions(
+    _ changes: RealizedRowTransitions.Changes, live: Set<Identity>,
+    transactionPlan: FrameAnimationTransactionPlan, at timestamp: MonotonicInstant,
+    completedBoxes: inout Set<AnimationBox>
+  ) {
+    guard !changes.inserted.isEmpty || !changes.evicted.isEmpty || !removingNodes.isEmpty else {
+      return
+    }
+    let superseded = supersedeReinsertedRemovals(in: live, at: timestamp)
+    for body in superseded.bodies.values { endRemovalBodyAnimations(of: body) }
+    for entry in changes.inserted {
+      let declaration = entry.declaration
+      let root = declaration.root
+      guard let host = previousFrame.rowTransitions.hosts[entry.host],
+        !root.environmentSnapshot.style.renderingReduceMotion
+      else { continue }
+      let transaction = Self.effectiveTransaction(
+        of: root.transactionSnapshot, frameSegment: transactionPlan.segment(for: root.identity),
+        inherited: host.transaction)
+      enqueueInsertionAnimation(
+        identity: root.identity, viewNodeID: entry.nodeID, transition: declaration.transition,
+        snapshot: AnimatableSnapshot.extract(from: root),
+        handoff: superseded.effects[root.identity] ?? .init(),
+        transaction: transaction, timestamp: timestamp)
+    }
+
+    var planned: [AnimationKey: AnimationTransitionBodyRemoval.LiveSite] = [:]
+    let surviving =
+      changes.removed.isEmpty ? live : live.union(previousFrame.rowTransitions.hosts.keys)
+    for (entry, parent) in changes.removed {
+      let declaration = entry.declaration
+      let identity = declaration.root.identity
+      guard let host = previousFrame.rowTransitions.hosts[entry.host],
+        !declaration.root.environmentSnapshot.style.renderingReduceMotion,
+        Self.transitionPlays(
+          override: declaration.transition.removalAnimation,
+          request: host.transaction.animationRequest)
+      else { continue }
+      planRemovalOverlay(
+        removedNodeID: entry.nodeID, identity: identity,
+        transition: declaration.transition, previousRoot: declaration.root,
+        newIdentities: surviving, newLiveNodeIDs: [],
+        matchedDestinationsByKey: [:], removalTransaction: host.transaction,
+        timestamp: timestamp, plannedSites: &planned, realizedParent: parent)
+    }
+    for identity in changes.evicted {
+      for scope in [AnimationKey.Scope.insertionOffset, .insertionScale] {
+        if let entry = activeAnimations.removeValue(forKey: .init(identity: identity, scope: scope))
+        {
+          completedBoxes.insert(entry.animationBox)
+          releaseBatch(entry.batchID, logicalAlreadyReleased: entry.isLogicallyReleased)
+        }
+      }
     }
   }
 }

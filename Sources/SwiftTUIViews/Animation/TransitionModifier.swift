@@ -1,5 +1,15 @@
 import SwiftTUICore
 
+/// Indexed rows resolve after the head has collected ordinary transitions.
+/// The layout draft records only declarations in rows it actually realizes.
+@MainActor
+package protocol IndexedRowTransitionSink: AnyObject {
+  func prepareRowInsertion(
+    _ transition: AnyTransition, row: IndexedRowContext, in context: ResolveContext)
+  func registerRowTransition(
+    _ transition: AnyTransition, row: IndexedRowContext, root: ResolvedNode, nodeID: ViewNodeID?)
+}
+
 extension View {
   /// Associates a transition with this view for insertion/removal
   /// animation.
@@ -9,6 +19,11 @@ extension View {
   /// absent from a subsequent resolve.  During the removal animation
   /// the view is rendered as a non-semantic overlay; it does not
   /// participate in layout, focus, semantics, or interaction.
+  ///
+  /// In a data-backed list or table, a visible row with a stable ID can
+  /// fade when a data edit adds or removes that ID. A conditional child
+  /// inside a visible lazy row can also play its own transition. Scrolling
+  /// rows into or out of the window does not trigger a transition.
   public func transition(_ transition: AnyTransition) -> some View {
     modifier(TransitionRegistrationModifier(transition: transition))
   }
@@ -30,8 +45,14 @@ public struct TransitionRegistrationModifier: IterativePrimitiveViewModifier, Se
     // body resolves; the content sits behind the boundary node the body's
     // `content` placement emits. A transition without one resolves the
     // content directly and adds no node.
+    let row = IndexedRowContext.current
+    let rowSink =
+      row == nil ? nil : AnimatableValueStorage.effectiveSink as? any IndexedRowTransitionSink
     let elements: ResolveWork<[ResolvedNode]>
     if let bodyBox = transition.bodyBox {
+      if let row, let rowSink {
+        rowSink.prepareRowInsertion(transition, row: row, in: context)
+      }
       elements = bodyBox.resolveElementsWork(
         content: TransitionContentSource(content),
         phase: .identity,
@@ -51,7 +72,14 @@ public struct TransitionRegistrationModifier: IterativePrimitiveViewModifier, Se
       // the committed tree survives the collection barrier's prune. The
       // registered *identity* is what the adopted-slot removal/insertion
       // channels key conditional-presence detection on.
-      if let sink = TransitionRegistrationStorage.effectiveSink {
+      if let row, let rowSink {
+        let registered = transition.registeringBody(in: context, emitting: nodes)
+        for node in nodes {
+          rowSink.registerRowTransition(
+            registered, row: row, root: node,
+            nodeID: node.viewNodeID ?? ViewNodeContext.current?.viewNodeID)
+        }
+      } else if let sink = TransitionRegistrationStorage.effectiveSink {
         // A transition with a body registers with what the animation engine
         // needs to evaluate another phase of that body after this resolve:
         // this context without its graph, and the boundaries that enclose
