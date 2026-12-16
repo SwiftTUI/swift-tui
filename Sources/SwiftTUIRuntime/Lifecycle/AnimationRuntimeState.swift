@@ -72,8 +72,8 @@ package struct ActiveAnimation: Sendable {
   package var ownerViewNodeID: ViewNodeID? = nil
   /// The owner's identity in the most recently processed canonical tree.
   ///
-  /// Entity-keyed interpolation uses this only to route through the resolved
-  /// tree efficiently. Matching still keys on ``ownerViewNodeID``. A full
+  /// Interpolation and redraw both route to this identity. Matching
+  /// still keys on ``ownerViewNodeID``. A full
   /// resolved-tree pass refreshes the value after an identity-changing move;
   /// deadline-only ticks reuse it because their canonical tree is unchanged.
   package var resolvedIdentity: Identity? = nil

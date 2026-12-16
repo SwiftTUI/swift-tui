@@ -1151,9 +1151,10 @@ struct AnimationPipelineIntegrationTests {
   }
 
   @Test(
-    "an in-flight property animation follows its entity across an identity-changing move (G10a)"
+    "an in-flight property animation follows its entity across an identity-changing move (G10a)",
+    arguments: [false, true]
   )
-  func propertyAnimationFollowsEntityAcrossMove() throws {
+  func propertyAnimationFollowsEntityAcrossMove(ownerLeaves: Bool) throws {
     // G10a: a property animation is keyed by the owning entity (`ViewNodeID`),
     // captured at registration, so when the entity is re-parented to a new
     // structural `Identity` (e.g. an `.id`-keyed view moved between containers,
@@ -1191,6 +1192,10 @@ struct AnimationPipelineIntegrationTests {
     )
     var transaction = TransactionSnapshot()
     transaction.animationRequest = .animate(animation.animationBox)
+    let completion = FireCounter()
+    let batchID = AnimationBatchID(720)
+    controller.registerCompletion(batchID: batchID) { completion.increment() }
+    transaction.animationBatchID = batchID
     controller.processResolvedTree(fading, transaction: transaction, timestamp: t0)
 
     // The entity has now moved to container B: a DIFFERENT `Identity`, the SAME
@@ -1206,10 +1211,10 @@ struct AnimationPipelineIntegrationTests {
       drawMetadata: movedMetadata
     )
 
-    let tick = controller.applyInterpolations(
-      to: &moved,
-      at: t0.advanced(by: .milliseconds(500))
-    )
+    let midpoint = t0.advanced(by: .milliseconds(500))
+    controller.processResolvedTree(moved, transaction: .init(), timestamp: midpoint)
+    try #require(controller.preFrameHeadOffscreenPropertyAnimationRedrawIdentities == [identityInB])
+    let tick = controller.applyInterpolations(to: &moved, at: midpoint)
 
     guard let movedOpacity = moved.drawMetadata.baseStyle.explicitOpacity else {
       Issue.record("moved node lost its opacity slot")
@@ -1222,7 +1227,25 @@ struct AnimationPipelineIntegrationTests {
     #expect(movedOpacity > 0.001, "animation snapped instead of interpolating")
     // The moved node's *current* identity must be in the redraw set so it
     // repaints under the live run loop, even though the animation was keyed at A.
-    #expect(tick.redrawIdentities.contains(identityInB))
+    #expect(tick.redrawIdentities == [identityInB])
+    #expect(completion.count == 0)
+    if ownerLeaves {
+      // The registration address is occupied again, but the original
+      // entity is gone. Its completion must be dropped (F44).
+      var replacement = seed
+      replacement.viewNodeID = ViewNodeID(rawValue: 778)
+      controller.processResolvedTree(
+        replacement, transaction: .init(), timestamp: t0.advanced(by: .milliseconds(750)))
+      #expect(controller.activeAnimationCount == 0)
+      #expect(controller.frameDropEligibilityBlockers.isEmpty)
+      #expect(completion.count == 0)
+      return
+    }
+    let end = controller.advancePreFrameHeadOffscreenPropertyAnimationTick(
+      at: t0.advanced(by: .seconds(1)))
+    #expect(end.redrawIdentities == [identityInB])
+    #expect(!end.hasPendingWork)
+    #expect(completion.count == 1)
   }
 
   @Test(

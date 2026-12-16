@@ -1096,7 +1096,8 @@ package final class AnimationController: Sendable {
       return nil
     }
 
-    return Set(activeAnimations.keys.map(\.identity))
+    return Set(
+      activeAnimations.map { key, animation in animation.resolvedIdentity ?? key.identity })
   }
 
   /// Advances a deadline-only off-screen property-animation tick without
@@ -1214,7 +1215,7 @@ package final class AnimationController: Sendable {
       keysToRemove.append(key)
       completedAnimationBoxes.insert(animation.animationBox)
       if let release { completedBatches.append(release) }
-      redrawIdentities.insert(key.identity)
+      redrawIdentities.insert(animation.resolvedIdentity ?? key.identity)
       return .completed
     }
 
@@ -1230,7 +1231,7 @@ package final class AnimationController: Sendable {
       logicallyCompletedBatches.append(batchID)
     }
 
-    redrawIdentities.insert(key.identity)
+    redrawIdentities.insert(animation.resolvedIdentity ?? key.identity)
     return .progressed(progress)
   }
 
@@ -2281,8 +2282,24 @@ package final class AnimationController: Sendable {
     // So is the data of that body's `Animatable` views and modifiers, by
     // key: such a site need not resolve at an identity the removal froze.
     let removalOwnedValueKeys = removalOwnedValueKeys
-    let departedKeys = activeAnimations.keys.filter { key in
-      !newIdentities.contains(key.identity)
+    let departedKeys = activeAnimations.compactMap { key, animation -> AnimationKey? in
+      // A property follows its owner across a move. Its registration
+      // identity can vanish while the owner lives, or be reused after
+      // the owner leaves. Only unowned animations rely on that identity.
+      let isLive: Bool
+      if let owner = animation.ownerViewNodeID {
+        // A body-root conditional can keep the graph node but replace
+        // its occupant. Use the same distinction as transition planning.
+        let current = animation.resolvedIdentity ?? key.identity
+        isLive =
+          newLiveNodeIDs.contains(owner)
+          && !(previousIdentities.contains(key.identity)
+            && nodeKeptItsPlace(
+              from: key.identity, to: current, in: diff.root, parents: diff.parents))
+      } else {
+        isLive = newIdentities.contains(key.identity)
+      }
+      if !isLive
         && !exitOverlayIdentities.contains(key.identity)
         && removalBodyOwners[key.identity] == nil
         && !(key.isValue && (valueSiteIsLive(key) || removalOwnedValueKeys.contains(key)))
@@ -2291,6 +2308,10 @@ package final class AnimationController: Sendable {
             newIdentities.contains($0)
           }
             == true)
+      {
+        return key
+      }
+      return nil
     }
     releaseDepartedAnimations(departedKeys)
     if !slotVelocitySamplers.isEmpty {
@@ -2512,7 +2533,8 @@ package final class AnimationController: Sendable {
     parents: [Identity: Identity]
   ) -> Bool {
     guard previousIdentity != identity,
-      previousParentByIdentity[previousIdentity] == parents[identity],
+      (previousParentByIdentity[previousIdentity] ?? previousIdentity.parent)
+        == (parents[identity] ?? identity.parent),
       let previousRoot = previousTreeRoot,
       let previousNode = AnimationTreeQueries.findResolvedNode(
         in: previousRoot, identity: previousIdentity),

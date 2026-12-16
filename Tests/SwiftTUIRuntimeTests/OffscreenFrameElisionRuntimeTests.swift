@@ -1,3 +1,4 @@
+@_spi(Testing) import SwiftTUITestSupport
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
@@ -330,6 +331,74 @@ struct OffscreenFrameElisionRuntimeTests {
   }
 
   // MARK: - Pre-frame-head offscreen property animation tick
+
+  private struct MovingFade: View {
+    let completion: FireCounter
+    @State private var dimmed = false
+    @State private var moved = false
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Text("keys")
+          .focusable()
+          .onKeyPress(.character("a")) { _ in
+            withAnimation(.linear(duration: .milliseconds(660))) {
+              dimmed = true
+            } completion: {
+              completion.increment()
+            }
+            return .handled
+          }
+          .onKeyPress(.character("m")) { _ in
+            moved = true
+            return .handled
+          }
+        HStack(spacing: 0) {
+          Text("L")
+          if !moved { leaf }
+        }
+        HStack(spacing: 0) {
+          Text("R")
+          if moved { leaf }
+        }
+      }
+    }
+
+    private var leaf: some View {
+      Text("X").foregroundStyle(Color.white).opacity(dimmed ? 0.2 : 1).id("moved-fade")
+    }
+  }
+
+  @Test("deadline ticks keep painting a visible property when its owner moves")
+  func movedPropertyStaysVisibleToElisionGate() throws {
+    let completion = FireCounter()
+    let harness = try RunLoopTestHarness(size: .init(width: 16, height: 4)) {
+      MovingFade(completion: completion)
+    }
+    defer { harness.shutdown() }
+
+    func brightness() throws -> Double {
+      let cell = try #require(harness.frame.cells.joined().first { $0.character == "X" })
+      return try #require(cell.style?.foregroundColor?.red)
+    }
+
+    try harness.press(KeyPress(.character("a")))
+    try harness.advance(by: .milliseconds(165))
+    let before = try brightness()
+    try #require(harness.lines.contains { $0.contains("LX") })
+    try harness.press(KeyPress(.character("m")))
+    try #require(harness.lines.contains { $0.contains("RX") })
+    #expect(try brightness() == before)
+    let ticks = try harness.advance(by: .milliseconds(165))
+    let middle = try brightness()
+    #expect(ticks > 0)
+    #expect(middle < before)
+    #expect(completion.count == 0)
+    try harness.advance(by: .milliseconds(330))
+    #expect(try brightness() < middle)
+    #expect(completion.count == 1)
+    #expect(harness.nextWake == nil)
+  }
 
   @Test("pre-frame-head offscreen property tick advances live animation state")
   func preFrameHeadOffscreenPropertyTickAdvancesLiveAnimationState() {
