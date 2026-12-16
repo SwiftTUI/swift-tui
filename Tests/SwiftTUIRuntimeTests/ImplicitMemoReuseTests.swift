@@ -72,6 +72,134 @@ struct ImplicitMemoReuseTests {
     #expect(read())
   }
 
+  private struct Decorate: ViewModifier {
+    let phase: Int
+
+    func body(content: Content) -> some View {
+      HStack(spacing: 0) {
+        content
+        Text(" phase \(phase)")
+      }
+    }
+  }
+
+  @Test(
+    "a composed modifier reuses its content only while the hosted value is unchanged",
+    arguments: [true, false])
+  func composedModifierReusesUnchangedContent(invalidateRoot: Bool) {
+    struct Hosted: View {
+      let title: String
+      static var passes = 0
+
+      var body: some View {
+        Hosted.passes += 1
+        return Text(title)
+      }
+    }
+    let renderer = DefaultRenderer()
+    let id = testIdentity("decorated")
+    func frame(_ title: String, _ phase: Int) -> RenderResult {
+      renderer.render(
+        Hosted(title: title).modifier(Decorate(phase: phase)),
+        context: .init(identity: id, invalidatedIdentities: invalidateRoot ? [id] : []))
+    }
+    _ = frame("first", 0)
+    let initial = Hosted.passes
+    #expect(initial > 0)
+    let second = frame("first", 1)
+    #expect(second.rasterSurface.lines.joined().contains("first phase 1"))
+    #expect(Hosted.passes == initial)
+    #expect(second.diagnostics.work.resolvedNodesReused > 0)
+    let third = frame("second", 2)
+    #expect(third.rasterSurface.lines.joined().contains("second phase 2"))
+    #expect(Hosted.passes > initial)
+  }
+
+  @Test("a modifier cannot hide a forwarded dynamic-property update behind value equality")
+  func composedModifierRunsForwardedUpdates() {
+    struct Readout: DynamicProperty {
+      let log: CaptureLog
+      var value = 0
+
+      mutating func update(in context: DynamicPropertyContext) -> DynamicPropertyUpdateResult {
+        value = log.passes
+        return .changed
+      }
+    }
+    struct Hosted: View, @MainActor Equatable {
+      var input: Readout
+      static func == (lhs: Self, rhs: Self) -> Bool { lhs.input.log === rhs.input.log }
+      var body: some View { Text("value \(input.value)") }
+    }
+    let log = CaptureLog()
+    let renderer = DefaultRenderer()
+    let id = testIdentity("decorated")
+    let hosted = Hosted(input: Readout(log: log))
+    _ = renderer.render(hosted.modifier(Decorate(phase: 0)), context: .init(identity: id))
+    log.passes = 7
+    let next = renderer.render(
+      hosted.modifier(Decorate(phase: 1)),
+      context: .init(identity: id, invalidatedIdentities: [id]))
+    #expect(next.rasterSurface.lines.joined().contains("value 7 phase 1"))
+  }
+
+  @Test("a carrier compares the author's structural position and the concrete base")
+  func composedModifierChecksAuthoringScope() {
+    typealias Content = ViewModifierContent<Decorate>
+    func scope(_ row: Int) -> CapturedSubviewScope {
+      CapturedSubviewScope(
+        from: StateOwnerScope(
+          viewIdentity: testIdentity("Author"),
+          structuralIdentity: testIdentity("Author", "Row\(row)"),
+          focusedValues: .init()))
+    }
+    let first = Content(base: Text("same"), authoringScope: scope(1))
+    let same = Content(base: Text("same"), authoringScope: scope(1))
+    let moved = Content(base: Text("same"), authoringScope: scope(2))
+    let replaced = Content(base: EmptyView(), authoringScope: scope(1))
+    let opaque = Content(
+      base: ClosureChrome(title: "same", onSelect: {}), authoringScope: scope(1))
+    #expect(MemoComparisonPlanCache.hasPlan(for: Content.self))
+    #expect(MemoValueComparator.compareForReuse(first, same) == .equal)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(first, same) == .equal)
+    #expect(MemoValueComparator.compareForReuse(first, moved) == .changed)
+    #expect(MemoValueComparator.diagnosticReflectiveCompare(first, moved) == .changed)
+    #expect(MemoValueComparator.compareForReuse(first, replaced) == .changed)
+    #expect(MemoValueComparator.compareForReuse(opaque, opaque) == nil)
+  }
+
+  @Test("a forced render refreshes a reference held inside the modifier's base")
+  func composedModifierRejectsReferenceOnlyWitness() {
+    struct Storage { let log: CaptureLog }
+    struct Hosted: View {
+      let storage: Storage
+      var body: some View { Text("value \(storage.log.passes)") }
+    }
+    let log = CaptureLog()
+    let renderer = DefaultRenderer()
+    let context = ResolveContext(identity: testIdentity("decorated"))
+    let hosted = Hosted(storage: Storage(log: log))
+    _ = renderer.render(hosted.modifier(Decorate(phase: 0)), context: context)
+    log.passes = 7
+    let refreshed = renderer.render(hosted.modifier(Decorate(phase: 1)), context: context)
+    #expect(refreshed.rasterSurface.lines.joined().contains("value 7 phase 1"))
+  }
+
+  @Test("an environment change still reaches a reader beneath unchanged modifier content")
+  func composedModifierRespectsDescendantReads() {
+    struct Reader: View {
+      @Environment(\.isEnabled) var enabled
+      var body: some View { Text(enabled ? "enabled" : "disabled") }
+    }
+    struct Hosted: View {
+      var body: some View { VStack { Reader() } }
+    }
+    let first = Hosted().modifier(Decorate(phase: 0)).disabled(false)
+    let second = Hosted().modifier(Decorate(phase: 1)).disabled(true)
+    let frame = renderTwoFrames(first: first, second: second)
+    #expect(frame.rasterSurface.lines.joined().contains("disabled phase 1"))
+  }
+
   /// Field-tier boundary: a `String` field keeps the type non-POD, and it
   /// deliberately does NOT conform to `Equatable`.
   private struct FieldChrome: View {

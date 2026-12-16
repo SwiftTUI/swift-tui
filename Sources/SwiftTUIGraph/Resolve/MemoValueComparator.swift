@@ -104,6 +104,12 @@ package enum MemoValueComparator {
       return openEquatable(equatable, rhs) ? .equal : .changed
     }
 
+    // A carrier's erased implementation is not its authored input. Use
+    // the same forwarded witness the production plan trusts.
+    if let carrier = lhs as? any ForwardedMemoValue {
+      return carrier.compareMemoInputs(to: rhs) ?? .blocked(.existential)
+    }
+
     // 2. Reference types: identity compare. Mutation of an `@Observable` model
     //    is caught by the dependency gate, not the value compare.
     if type(of: lhs) is AnyClass {

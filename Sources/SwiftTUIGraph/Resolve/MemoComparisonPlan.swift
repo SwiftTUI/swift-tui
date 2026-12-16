@@ -29,6 +29,14 @@
   }
 }
 
+/// A carrier whose stored representation erases the concrete type of a
+/// forwarded value. Compare its actual inputs through their normal plans.
+/// An unverified input must return nil, even when the carrier type matches.
+@MainActor
+package protocol ForwardedMemoValue {
+  func compareMemoInputs(to other: Any) -> MemoComparison?
+}
+
 /// How the memo gate compares a captured view value of one concrete type.
 ///
 /// `@unsafe` because the field tier carries raw-pointer comparators; the
@@ -38,6 +46,9 @@
   /// The type conforms to `Equatable`: compare via its own `==`
   /// (the historical opt-in tier).
   case equatable
+  /// A top-level carrier that compares its forwarded inputs. Its witness
+  /// must reject reference-only plans even when the carrier type matches.
+  case forwarded
   /// `_isPOD` type: whole-value byte compare. False-equal is impossible;
   /// padding can only produce a missed skip.
   case podMemcmp
@@ -97,7 +108,7 @@ package enum MemoComparisonPlanCache {
     switch unsafe plan(for: type) {
     case .equatable: return .equatable
     case .podMemcmp: return .pod
-    case .fields, .referenceFields: return .fields
+    case .fields, .referenceFields, .forwarded: return .fields
     case nil: return .unplannable
     }
   }
@@ -127,6 +138,9 @@ package enum MemoComparisonPlanCache {
   private static func buildPlan(for type: Any.Type, depth: Int) -> MemoComparisonPlan? {
     if type is any Equatable.Type {
       return unsafe .equatable
+    }
+    if depth == 0, type is any ForwardedMemoValue.Type {
+      return unsafe .forwarded
     }
     // Erasing wrappers hide their payload behind a box the comparator must not
     // open (matches the diagnostic comparator's blocked class).
@@ -372,6 +386,8 @@ extension MemoValueComparator {
     switch unsafe cached {
     case .equatable:
       return compareForReuseEquatableTier(lhs, rhs)
+    case .forwarded:
+      return (lhs as? any ForwardedMemoValue)?.compareMemoInputs(to: rhs)
     case .podMemcmp:
       return podBytesEqual(lhs, rhs) ? .equal : .changed
     case .fields(let comparators), .referenceFields(let comparators):

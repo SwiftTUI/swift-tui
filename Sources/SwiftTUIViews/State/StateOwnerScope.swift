@@ -310,6 +310,25 @@ package struct CapturedSubviewScope: Sendable {
   package var stateOwnerScope: StateOwnerScope? {
     snapshot?.stateOwnerScope
   }
+
+  /// Two equal base values can belong to different authors or different
+  /// iterations of one author. Do not substitute a previous owner's scope.
+  /// A captured focus publisher can carry a live binding. Keep that case
+  /// on the evaluation path.
+  func matchesForMemo(_ other: Self) -> Bool {
+    switch (snapshot, other.snapshot) {
+    case (nil, nil): return true
+    case (.some(let lhs), .some(let rhs)):
+      return lhs.authoringNodeID == rhs.authoringNodeID
+        && lhs.stateOwnerHandle == rhs.stateOwnerHandle
+        && lhs.stateGraphScope == rhs.stateGraphScope
+        && lhs.viewIdentity == rhs.viewIdentity
+        && lhs.structuralIdentity == rhs.structuralIdentity
+        && lhs.structuralPath == rhs.structuralPath
+        && lhs.focusedValues.isEmpty && rhs.focusedValues.isEmpty
+    default: return false
+    }
+  }
 }
 
 @MainActor

@@ -344,10 +344,48 @@ extension IterativePrimitiveViewModifier {
   }
 }
 
+/// Keep the base and its scope together across type erasure. A composed
+/// modifier sees the same carrier type for every base it can be applied to.
+@MainActor
+protocol ComposedModifierInputs {
+  func resolveContent(in context: ResolveContext) -> ResolveWork<[ResolvedNode]>
+  func compareInputs(to other: any ComposedModifierInputs) -> MemoComparison?
+}
+
+extension ModifierResolveInputs: ComposedModifierInputs {
+  func resolveContent(in context: ResolveContext) -> ResolveWork<[ResolvedNode]> {
+    _ = prepareDynamicProperties(in: context)
+    return resolveElementsWork(in: context)
+  }
+
+  func compareInputs(to other: any ComposedModifierInputs) -> MemoComparison? {
+    guard let other = other as? Self,
+      baseAnimatableDataIsPresented == other.baseAnimatableDataIsPresented
+    else { return .changed }
+    switch (authoringScope, other.authoringScope) {
+    case (nil, nil): break
+    case (let lhs?, let rhs?) where lhs.matchesForMemo(rhs): break
+    default: return .changed
+    }
+    // The carrier has not prepared its base yet. A value comparison cannot
+    // certify the result of a dynamic-property update that has not run.
+    // A forced render can also reach this carrier. Do not hide a nested
+    // reference-identity plan behind its erased type.
+    guard !hasDynamicPropertyUpdateSurface(base),
+      !hasDynamicPropertyUpdateSurface(other.base),
+      MemoComparisonPlanCache.mayServeUnderUncertifiedEmptyInvalidation(Base.self)
+    else { return nil }
+    return MemoValueComparator.compareForReuse(base, other.base)
+  }
+}
+
 public struct ViewModifierContent<Modifier: ViewModifier>: PrimitiveView, IterativeResolvableView {
-  private let resolveElementsClosure: @MainActor (ResolveContext) -> ResolveWork<[ResolvedNode]>
-  private let updateDynamicPropertiesClosure:
-    @MainActor (ResolveContext) -> DynamicPropertyUpdateResult
+  // Keep the existential behind a concrete field. Dynamic-property discovery
+  // would otherwise walk the erased inputs on every carrier evaluation.
+  private struct Storage {
+    let inputs: any ComposedModifierInputs
+  }
+  private let storage: Storage
 
   package init<Base: View>(
     base: Base,
@@ -359,12 +397,7 @@ public struct ViewModifierContent<Modifier: ViewModifier>: PrimitiveView, Iterat
       authoringScope: authoringScope
     )
     inputs.baseAnimatableDataIsPresented = baseAnimatableDataIsPresented
-    resolveElementsClosure = { [inputs] context in
-      inputs.resolveElementsWork(in: context)
-    }
-    updateDynamicPropertiesClosure = { [inputs] context in
-      inputs.prepareDynamicProperties(in: context)
-    }
+    storage = Storage(inputs: inputs)
   }
 
   public var body: Never {
@@ -388,8 +421,14 @@ public struct ViewModifierContent<Modifier: ViewModifier>: PrimitiveView, Iterat
         context.transaction.animationRequest = .animate(scope.animation)
       }
     }
-    _ = updateDynamicPropertiesClosure(context)
-    return resolveElementsClosure(context)
+    return storage.inputs.resolveContent(in: context)
+  }
+}
+
+extension ViewModifierContent: ForwardedMemoValue {
+  package func compareMemoInputs(to other: Any) -> MemoComparison? {
+    guard let other = other as? Self else { return .changed }
+    return storage.inputs.compareInputs(to: other.storage.inputs)
   }
 }
 
