@@ -87,10 +87,12 @@ struct WebSocketInputReaderTests {
     let attached = await client.channel.consumeObservations()
     #expect(attached.phase == .preCapabilities)
 
-    await client.feed("\u{001E}caps:{\"acceptsDeltaFrames\":true}\n")
+    await client.feed(
+      "\u{001E}caps:{\"acceptsDeltaFrames\":true,\"relativeAccessibilityPaths\":true}\n")
 
     #expect(
-      transport.wireCapabilities == HostWireCapabilities(acceptsDeltaFrames: true)
+      transport.wireCapabilities
+        == HostWireCapabilities(acceptsDeltaFrames: true, relativeAccessibilityPaths: true)
     )
     let declared = await client.channel.consumeObservations()
     #expect(declared.phase == .active)
@@ -102,6 +104,7 @@ struct WebSocketInputReaderTests {
     let repeated = await client.channel.consumeObservations()
     #expect(repeated.capsProcessedCount == 0)
     #expect(repeated.refreshRequestCount == 0)
+    #expect(transport.wireCapabilities.relativeAccessibilityPaths)
   }
 
   @Test("a keyframe resync repairs the retained frame while the app is idle")

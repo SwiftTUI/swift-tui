@@ -83,7 +83,9 @@ extension ResolvedNode {
     var issues: [RuntimeIssue] = []
     var reported: Set<DuplicateEntityIdentityIssueKey> = []
 
-    func visit(_ node: ResolvedNode) {
+    // Report in document order, including an indexed source's own diagnostics
+    // before its realized children. This runs on the browser worker at commit.
+    walkPreorder { node, _ in
       if let entityIdentity = node.entityIdentity,
         entityIdentity.occurrence > 0
       {
@@ -110,12 +112,8 @@ extension ResolvedNode {
       if let source = node.indexedChildSource {
         issues.append(contentsOf: source.duplicateEntityIssues)
       }
-      for child in node.children {
-        visit(child)
-      }
+      return .descend
     }
-
-    visit(self)
     return issues
   }
 }

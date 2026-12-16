@@ -148,7 +148,7 @@ struct HostWireCapabilityIngressTests {
         .capabilities(
           HostWireCapabilities(
             acceptsDeltaFrames: true, styleAppend: true, geometryRevisions: true,
-            sharedViewport: true)
+            sharedViewport: true, relativeAccessibilityPaths: true)
         )
       ]
     )

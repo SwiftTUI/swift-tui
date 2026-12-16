@@ -144,11 +144,10 @@ enum RasterReuseHintResolver {
   /// sibling owns which identity between frames, both of which let a changed
   /// node compare equal to a *different* node and vanish from the damage set.
   ///
-  /// Whole-subtree equality prunes: an unchanged subtree costs one comparison
-  /// and contributes nothing. A node whose own projection is unchanged but
-  /// whose descendants differ is walked into rather than painted over, which is
-  /// what keeps a deep change from damaging every ancestor's slot up to the
-  /// full-surface root.
+  /// Compare each node's own projection once. Checking recursive equality
+  /// here used the worker stack and repeated the same subtree comparison at
+  /// every ancestor of a change. Shared child storage proves all descendants
+  /// are unchanged without visiting them.
   ///
   /// Explicit stack, not recursion: draw trees are as deep as the authored view
   /// hierarchy and the frame tail runs on 512 KiB Dispatch worker stacks.
@@ -162,9 +161,6 @@ enum RasterReuseHintResolver {
     while let entry = stack.popLast() {
       let previous = entry.previous
       let current = entry.current
-      if previous == current {
-        continue
-      }
       if !previous.paintProjectionEquals(current) {
         // Clip/effect context applies to descendants whose commands may be
         // unchanged. A changed mask can expose ink beyond the parent's slot.
@@ -180,6 +176,7 @@ enum RasterReuseHintResolver {
           into: &dirtyRows)
       }
 
+      if previous.children.isTriviallyIdentical(to: current.children) { continue }
       let pairedCount = min(previous.children.count, current.children.count)
       for index in 0..<pairedCount {
         let previousChild = previous.children[index]

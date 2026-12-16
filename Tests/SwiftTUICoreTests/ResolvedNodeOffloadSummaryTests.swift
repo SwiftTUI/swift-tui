@@ -192,6 +192,10 @@ struct ResolvedNodeOffloadSummaryTests {
 
     #expect(target.customLayoutFallbackSummary.layoutRealizedContentCount == 1)
     #expect(target.customLayoutFallbackSummary.mainActorOnlyIndexedChildSourceCount == 0)
+    // Realizations rewrite ordinary children, never an indexed worker snapshot.
+    #expect(
+      target.layoutRealizationWorkerSnapshot(using: [workerChild.identity: [makeNode("new")]])
+        == nil)
   }
 }
 
@@ -203,6 +207,53 @@ struct ResolvedNodeOffloadSummaryTests {
 @MainActor
 @Suite
 struct ResolvedNodeRealizationPreferenceTests {
+  @Test("deep realizations and worker snapshots preserve siblings and refold preferences")
+  func deepRealizationPaths() throws {
+    var boundary = makeNode("boundary")
+    boundary.layoutRealizedContent = makeBoundary(for: boundary.identity)
+    var chain = boundary
+    for index in 0..<1024 {
+      chain = makeNode("wrapper-\(index)", children: [chain])
+    }
+    var root = makeNode("root", children: [makeNode("before"), chain, makeNode("after")])
+    root.preferenceValues[RealizationLocalKey.self] = ["root"]
+    var current = makeNode("current")
+    current.preferenceValues[RealizationContentKey.self] = ["current"]
+    let realizations = [boundary.identity: [current]]
+    var realized = root.applyingLayoutDependentRealizations(realizations)
+    var snapshot = try #require(realized.layoutRealizationWorkerSnapshot(using: realizations))
+    defer {
+      snapshot.flattenForRelease()
+      realized.flattenForRelease()
+      root.flattenForRelease()
+      chain.flattenForRelease()
+    }
+
+    #expect(realized.customLayoutFallbackSummary.layoutRealizedContentCount == 1)
+    #expect(realized.preferenceValues[RealizationContentKey.self] == ["current"])
+    #expect(snapshot.customLayoutFallbackSummary.layoutRealizedContentCount == 0)
+    #expect(snapshot.preferenceValues[RealizationLocalKey.self] == ["root"])
+    #expect(snapshot.preferenceValues[RealizationContentKey.self] == ["current"])
+    #expect(snapshot.children.map(\.identity) == root.children.map(\.identity))
+    #expect(snapshot.layoutRealizationWorkerSnapshot(using: realizations) == nil)
+  }
+
+  @Test("a multi-child boundary keeps its layout but snapshots eligible descendants")
+  func workerSnapshotDescendsThroughIneligibleBoundary() throws {
+    var inner = makeNode("inner")
+    inner.layoutRealizedContent = makeBoundary(for: inner.identity)
+    var outer = makeNode("outer", children: [inner])
+    outer.layoutRealizedContent = makeBoundary(for: outer.identity)
+    let current = makeNode("current")
+    let snapshot = try #require(
+      outer.layoutRealizationWorkerSnapshot(using: [
+        outer.identity: [makeNode("a"), makeNode("b")], inner.identity: [current],
+      ]))
+    #expect(snapshot.layoutRealizedContent != nil)
+    #expect(snapshot.children.first?.layoutRealizedContent == nil)
+    #expect(snapshot.children.first?.children.first?.identity == current.identity)
+  }
+
   @Test("nested realizations replace stale inner content and re-fold its preferences")
   func nestedRealizationsUseCurrentInnerContent() throws {
     var stale = makeNode("stale")

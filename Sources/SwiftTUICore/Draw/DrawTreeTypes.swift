@@ -305,6 +305,9 @@ package struct DrawNode: Equatable, Sendable {
   package var postCommands: [DrawCommand] {
     didSet { recomputeSubtreeAggregates() }
   }
+  #if os(WASI)
+    @SegmentedChildren
+  #endif
   package var children: [DrawNode] {
     didSet {
       recomputeSubtreeAggregates()
@@ -477,8 +480,14 @@ extension DrawNode: DeeplyNestedValueTree {
   /// ~267 B of stack per level, depth (1952, 1984] on a 512 KiB worker stack —
   /// the same cliff class as `MeasuredNode`/`PlacedNode`, and reachable from
   /// the retained previous-frame draw products, not just live frame trees.
-  package var _childrenForRelease: [DrawNode] {
+  package var _treeChildren: [DrawNode] {
     get { children }
     set { children = newValue }
   }
 }
+
+#if os(WASI)
+  extension DrawNode: SegmentedTreeNode {
+    package var unprotectedChildDepth: UInt8 { $children }
+  }
+#endif

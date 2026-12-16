@@ -91,7 +91,8 @@ def main():
                 'contentSHA256': digest, 'files': entries,
                 'runner': 'conformance/run.py', 'bindingGenerator': 'generate.py',
                 'capabilities': {'delta': 'acceptsDeltaFrames', 'styleAppend': 'styleAppend',
-                                 'geometry': 'geometryRevisions', 'viewport': 'geometryRevisions+sharedViewport'}}
+                                 'geometry': 'geometryRevisions', 'viewport': 'geometryRevisions+sharedViewport',
+                                 'relativeAccessibilityPaths': 'relativeAccessibilityPaths'}}
     content = json.dumps(manifest, indent=2) + '\n'
     path = ROOT / 'manifest.json'
     if not path.exists() or path.read_text() != content:

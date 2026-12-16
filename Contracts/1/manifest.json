@@ -4,19 +4,19 @@
   "profile": "swifttui.host-wire/2",
   "minimumReader": "v4",
   "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "contentSHA256": "adf971dede699caeca8f085f0d1a7cc1a9b0631a6e759326b47f924c6daa29a7",
+  "contentSHA256": "a7597d52cb37870c0174cbd5df7ef269b39ba72c081ee1529474ae2bcd101d76",
   "files": {
     "README.md": {
       "sha256": "a16552dc692caec6058ad04aaf53bb92f8b006ed451584682bd0ed0659b85d47",
       "bytes": 4968
     },
     "bindings/HostContract.swift": {
-      "sha256": "46b0897aa11eeb72d41225310edc0d7e2bf51d639816b1c9ab37509fac66a786",
-      "bytes": 5501
+      "sha256": "4d3efda96fa95e9d62398b5ddf8e8698175e8cc4e3a9819ae451737786037ff9",
+      "bytes": 5587
     },
     "bindings/HostContract.ts": {
-      "sha256": "0be1fb7609ae2cd9cf89d19eba762223d5ca6cd7e9ab8213d7034793269ff110",
-      "bytes": 5490
+      "sha256": "6bea95080171e4095df12a8f3061f948b1a98e81403976dc05c140f64b5b2a31",
+      "bytes": 5572
     },
     "conformance/requirements-schema.txt": {
       "sha256": "756cc9e506ae4ee1a6f6c0507088b5cfc0dc8ba350fb2d2d46f1ffa72033adb6",
@@ -35,8 +35,8 @@
       "bytes": 9463
     },
     "fixtures/schema-cases.json": {
-      "sha256": "e097966ced228970bfa49c50ecc516c60dc5bad5ec110ee697476abff80efa44",
-      "bytes": 11637
+      "sha256": "e1622a769b49b222c84d0c65d20fb1481694befdfbc30af94046dd4da85cd565",
+      "bytes": 13440
     },
     "fixtures/trace-admission.json": {
       "sha256": "2fd25b81a3a1ac530c10ead0b30ae842e615ddf847c7331d739d8468b304c089",
@@ -47,8 +47,8 @@
       "bytes": 18415
     },
     "generate.py": {
-      "sha256": "ac84fdc5636ff7b74e08ae826d9a0984c2eb918000510c5f5d3c8d262ffaaf31",
-      "bytes": 5293
+      "sha256": "a9d370bb63c7c2a61fb085b01ae0f9c8505a4f9869d370dc8a7caaef2ac34cc2",
+      "bytes": 5386
     },
     "grammar/attach.abnf": {
       "sha256": "445c6305ffda3d37c123d4a9e82091d6fc7988cf7fbddd0d1526a6ba18c55c27",
@@ -71,12 +71,12 @@
       "bytes": 3829
     },
     "profiles/wasi-command.md": {
-      "sha256": "c18fedb67dda95b4f785ce7d3ee0c9b88742764b6133cca55663343a23249f61",
-      "bytes": 3271
+      "sha256": "7d52d0832c4a4ec9c5a27f57d51f975302aabda4769629f7badb9fecbae09651",
+      "bytes": 3322
     },
     "profiles/wire.md": {
-      "sha256": "5afd8bc896668ce3fd8bc4c770d81b64c6b52ed6077f5a9e9a766def48a9c128",
-      "bytes": 7329
+      "sha256": "88aef6da9936ac813af3ac8f4c0de776fce142fe72b53d8ff0874f39c7349cb2",
+      "bytes": 8640
     },
     "schemas/capabilities.schema.json": {
       "sha256": "f64d70f60be266e0d7e20a4be204c2f9668c4af88d2864a9436ef3086a523b8c",
@@ -91,8 +91,8 @@
       "bytes": 4044
     },
     "schemas/host.schema.json": {
-      "sha256": "8d76a66024c1e65d03f075534ddfd6d2fd82db34f7706eae00cdcad9ee2b99d8",
-      "bytes": 29703
+      "sha256": "3b03c2101e05bdc546972601e58e0604f48276d64a47dc07614366f13ef50c47",
+      "bytes": 30433
     },
     "schemas/records.schema.json": {
       "sha256": "0dfaa528499a02a820c3769533d8aced3f1cd888cc10cc1ee14d42a494dd2cf9",
@@ -113,6 +113,7 @@
     "delta": "acceptsDeltaFrames",
     "styleAppend": "styleAppend",
     "geometry": "geometryRevisions",
-    "viewport": "geometryRevisions+sharedViewport"
+    "viewport": "geometryRevisions+sharedViewport",
+    "relativeAccessibilityPaths": "relativeAccessibilityPaths"
   }
 }

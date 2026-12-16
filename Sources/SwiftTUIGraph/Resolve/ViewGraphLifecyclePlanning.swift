@@ -54,56 +54,6 @@ enum ViewGraphLifecyclePlanner {
     )
   }
 
-  private static func collectViewportLifecycleEvents(
-    from resolved: ResolvedNode,
-    placed: ViewportVisibilitySummary?,
-    viewportLifecycleNodesByKey: inout [ViewportLifecycleKey: LifecycleStateNode],
-    seenKeys: inout Set<ViewportLifecycleKey>,
-    order: inout [ViewportLifecycleKey],
-    nodeIDByIdentity: [Identity: ViewNodeID],
-    previousKeyByIdentity: [Identity: ViewportLifecycleKey],
-    taskTransfers: inout [LifecycleCommitEntry],
-    taskCancels: inout [LifecycleCommitEntry],
-    appears: inout [LifecycleCommitEntry],
-    taskStarts: inout [LifecycleCommitEntry]
-  ) {
-    if resolved.usesIndexedChildSource,
-      let placed
-    {
-      recordViewportLifecycleVisibility(
-        of: placed,
-        viewportLifecycleNodesByKey: &viewportLifecycleNodesByKey,
-        seenKeys: &seenKeys,
-        nodeIDByIdentity: nodeIDByIdentity,
-        order: &order,
-        previousKeyByIdentity: previousKeyByIdentity,
-        taskTransfers: &taskTransfers,
-        taskCancels: &taskCancels,
-        appears: &appears,
-        taskStarts: &taskStarts
-      )
-      return
-    }
-
-    for (index, child) in resolved.children.enumerated() {
-      collectViewportLifecycleEvents(
-        from: child,
-        placed: placed?.children.indices.contains(index) == true
-          ? placed?.children[index]
-          : nil,
-        viewportLifecycleNodesByKey: &viewportLifecycleNodesByKey,
-        seenKeys: &seenKeys,
-        order: &order,
-        nodeIDByIdentity: nodeIDByIdentity,
-        previousKeyByIdentity: previousKeyByIdentity,
-        taskTransfers: &taskTransfers,
-        taskCancels: &taskCancels,
-        appears: &appears,
-        taskStarts: &taskStarts
-      )
-    }
-  }
-
   private static func viewportLifecycleEventPlan(
     from resolved: ResolvedNode,
     placed: ViewportVisibilitySummary?,
@@ -132,19 +82,20 @@ enum ViewGraphLifecyclePlanner {
     var appears: [LifecycleCommitEntry] = []
     var taskStarts: [LifecycleCommitEntry] = []
 
-    collectViewportLifecycleEvents(
-      from: resolved,
-      placed: placed,
-      viewportLifecycleNodesByKey: &nodesByKey,
-      seenKeys: &seenKeys,
-      order: &order,
-      nodeIDByIdentity: nodeIDByIdentity,
-      previousKeyByIdentity: previousKeyByIdentity,
-      taskTransfers: &taskTransfers,
-      taskCancels: &taskCancels,
-      appears: &appears,
-      taskStarts: &taskStarts
-    )
+    placed?.forEachVisibleRow(in: resolved) { row in
+      recordViewportLifecycleVisibility(
+        of: row,
+        viewportLifecycleNodesByKey: &nodesByKey,
+        seenKeys: &seenKeys,
+        nodeIDByIdentity: nodeIDByIdentity,
+        order: &order,
+        previousKeyByIdentity: previousKeyByIdentity,
+        taskTransfers: &taskTransfers,
+        taskCancels: &taskCancels,
+        appears: &appears,
+        taskStarts: &taskStarts
+      )
+    }
 
     for key in previousViewportLifecycleOrder.reversed()
     where !seenKeys.contains(key) {
@@ -223,7 +174,7 @@ enum ViewGraphLifecyclePlanner {
   }
 
   private static func recordViewportLifecycleVisibility(
-    of node: ViewportVisibilitySummary,
+    of node: ViewportVisibilitySummary.Entry,
     viewportLifecycleNodesByKey: inout [ViewportLifecycleKey: LifecycleStateNode],
     seenKeys: inout Set<ViewportLifecycleKey>,
     nodeIDByIdentity: [Identity: ViewNodeID],
@@ -317,21 +268,6 @@ enum ViewGraphLifecyclePlanner {
       }
 
       viewportLifecycleNodesByKey[key] = currentNode
-    }
-
-    for child in node.children {
-      recordViewportLifecycleVisibility(
-        of: child,
-        viewportLifecycleNodesByKey: &viewportLifecycleNodesByKey,
-        seenKeys: &seenKeys,
-        nodeIDByIdentity: nodeIDByIdentity,
-        order: &order,
-        previousKeyByIdentity: previousKeyByIdentity,
-        taskTransfers: &taskTransfers,
-        taskCancels: &taskCancels,
-        appears: &appears,
-        taskStarts: &taskStarts
-      )
     }
   }
 }

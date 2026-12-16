@@ -3,7 +3,15 @@
 package enum JSONStringEncoding {
   package static func quoted(_ text: String) -> String { "\"" + contents(text) + "\"" }
 
+  /// Long identity paths dominate semantic frames for deeply nested views.
+  /// The same conservative test lets admission count bytes and the encoder
+  /// reuse the original string. All other text takes the scalar path below.
+  package static func isUnescapedASCII(_ text: String) -> Bool {
+    text.utf8.allSatisfy { $0 >= 0x20 && $0 < 0x7F && $0 != 0x22 && $0 != 0x5C }
+  }
+
   package static func contents(_ text: String) -> String {
+    if isUnescapedASCII(text) { return text }
     var result = ""
     result.reserveCapacity(text.utf8.count)
     for scalar in text.unicodeScalars {

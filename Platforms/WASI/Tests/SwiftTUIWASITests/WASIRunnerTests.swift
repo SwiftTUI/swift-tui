@@ -52,6 +52,7 @@ struct WASIRunnerTests {
   func environmentIssues() {
     let environment = [
       "SWIFTTUI_HOST_WIRE_DELTA": "maybe", "SWIFTTUI_COLUMNS": "80", "SWIFTTUI_ROWS": "many",
+      "SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS": "maybe",
       "SWIFTTUI_RENDER_STYLE": "%%%", "SWIFTTUI_TRACE": "nonsense", "COLUMNS": "wide",
     ]
     let issues = wasiEnvironmentIssues { environment[$0] }
@@ -59,6 +60,7 @@ struct WASIRunnerTests {
     #expect(
       Set(issues.map(\.reason)) == [
         .init(SwiftTUIEnvironmentVariable.hostWireDelta), .init(SwiftTUIEnvironmentVariable.rows),
+        .init(SwiftTUIEnvironmentVariable.hostWireRelativeAccessibilityPaths),
         .init(SwiftTUIEnvironmentVariable.renderStyle), .init(SwiftTUIEnvironmentVariable.trace),
       ])
     #expect(wasiEnvironmentIssues { _ in nil }.isEmpty)
@@ -121,6 +123,20 @@ struct WASIRunnerTests {
       })
         == HostWireCapabilities(acceptsDeltaFrames: true)
     )
+  }
+
+  @Test("WASI negotiates relative accessibility paths only for a truthy environment value")
+  func relativeAccessibilityPaths() {
+    let key = "SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS"
+    for value in ["1", "true", " YES ", "on"] {
+      let capabilities = wasiHostWireCapabilities { $0 == key ? value : nil }
+      #expect(capabilities == HostWireCapabilities(relativeAccessibilityPaths: true))
+      #expect(wasiEnvironmentIssues { $0 == key ? value : nil }.isEmpty)
+    }
+    for value in ["", "0", "false", "off", "maybe"] {
+      let capabilities = wasiHostWireCapabilities { $0 == key ? value : nil }
+      #expect(capabilities == HostWireCapabilities())
+    }
   }
 
   @Test("the retired version-ceiling key is inert")

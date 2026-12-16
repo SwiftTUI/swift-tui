@@ -1791,25 +1791,12 @@ package final class AnimationController: Sendable {
       },
       by: \.0
     ).mapValues { entries in entries.map(\.1) }
-    processNode(
-      node,
-      parentIdentity: nil,
-      childIndex: 0,
-      evaluatedNodeIDs: evaluatedNodeIDs, parentWasEvaluated: true,
-      transaction: transactionPlan.base,
-      scopeOuterTransaction: nil,
-      transactionPlan: transactionPlan,
-      timestamp: timestamp,
-      snapshotAccumulator: &diff.snapshots,
-      parentAccumulator: &diff.parents,
-      childIndexAccumulator: &diff.childIndices,
-      matchedKeyAccumulator: &diff.matchedConfigs,
-      nodeIDAccumulator: &diff.nodeIDs,
-      transactionAccumulator: &diff.transactions,
-      reducedMotionAccumulator: &diff.reducedMotionIdentities,
-      liveNodeIDAccumulator: &diff.liveNodeIDs,
-      activeKeysByOwnerNodeID: activeKeysByOwnerNodeID
-    )
+    walkResolvedTree(node, transactionPlan: transactionPlan, evaluatedNodeIDs: evaluatedNodeIDs) {
+      node, parentIdentity, childIndex, transactions in
+      processNode(
+        node, parentIdentity: parentIdentity, childIndex: childIndex, transactions: transactions,
+        activeKeysByOwnerNodeID: activeKeysByOwnerNodeID, diff: &diff)
+    }
 
     // Bring the registrations in line with the committed tree: re-home the
     // ones whose node id was aliased away by single-child subtree
@@ -2385,7 +2372,7 @@ package final class AnimationController: Sendable {
   ///
   /// The injection stage fills them while it diffs the tree. The frame head
   /// needs them earlier, before the tree is final, and takes a census of the
-  /// tree for that (``insertionCensus(of:transactionPlan:)``).
+  /// tree for that (``insertionCensus(of:transactionPlan:evaluatedNodeIDs:)``).
   private struct InsertionCensus {
     var root: ResolvedNode
     var identities: Set<Identity> = []
@@ -2396,29 +2383,14 @@ package final class AnimationController: Sendable {
     var transactions: [Identity: TransactionSnapshot] = [:]
   }
 
-  /// Walks `root` as ``processResolvedTree`` walks it and records what
-  /// deciding its insertions reads. It starts no animation and changes
-  /// nothing: the effective transaction of each node comes from the helper
-  /// the diffing walk uses.
+  /// Records what deciding insertions reads, without starting any animation.
   private func insertionCensus(
     of root: ResolvedNode,
     transactionPlan: FrameAnimationTransactionPlan, evaluatedNodeIDs: Set<ViewNodeID>?
   ) -> InsertionCensus {
     var census = InsertionCensus(root: root)
-    func visit(
-      _ node: ResolvedNode,
-      parentIdentity: Identity?,
-      transaction: TransactionSnapshot,
-      scopeOuterTransaction: TransactionSnapshot?, parentWasEvaluated: Bool = true
-    ) {
-      let wasEvaluated =
-        node.viewNodeID.flatMap { evaluatedNodeIDs?.contains($0) } ?? parentWasEvaluated
-      let transactions = nodeTransactions(
-        of: node,
-        inherited: transaction, startsEvaluation: wasEvaluated && !parentWasEvaluated,
-        scopeOuterTransaction: scopeOuterTransaction,
-        transactionPlan: transactionPlan
-      )
+    walkResolvedTree(root, transactionPlan: transactionPlan, evaluatedNodeIDs: evaluatedNodeIDs) {
+      node, parentIdentity, _, transactions in
       census.identities.insert(node.identity)
       if let parentIdentity {
         census.parents[node.identity] = parentIdentity
@@ -2428,16 +2400,7 @@ package final class AnimationController: Sendable {
         census.liveNodeIDs.insert(viewNodeID)
       }
       census.transactions[node.identity] = transactions.effective
-      for child in node.children {
-        visit(
-          child,
-          parentIdentity: node.identity,
-          transaction: transactions.effective,
-          scopeOuterTransaction: transactions.childScopeOuter, parentWasEvaluated: wasEvaluated)
-      }
     }
-    visit(
-      root, parentIdentity: nil, transaction: transactionPlan.base, scopeOuterTransaction: nil)
     return census
   }
 
@@ -3653,24 +3616,68 @@ package final class AnimationController: Sendable {
     return sample(existing, at: timestamp)
   }
 
+  /// The diff and insertion census visit nodes in the same parent-first order.
+  /// Keep the parent's transaction and scope with its remaining children so a
+  /// deep path does not hold a native animation frame open for each wrapper.
+  private func walkResolvedTree(
+    _ root: ResolvedNode,
+    transactionPlan: FrameAnimationTransactionPlan,
+    evaluatedNodeIDs: Set<ViewNodeID>?,
+    _ body: (ResolvedNode, Identity?, Int, NodeTransactions) -> Void
+  ) {
+    struct Siblings {
+      let children: [ResolvedNode]
+      var nextIndex = 0
+      let parentIdentity: Identity
+      let parentWasEvaluated: Bool
+      let inherited: TransactionSnapshot
+      let scopeOuter: TransactionSnapshot?
+    }
+    var pending: [Siblings] = []
+    func visit(
+      _ node: ResolvedNode, parentIdentity: Identity?, childIndex: Int,
+      parentWasEvaluated: Bool, inherited: TransactionSnapshot, scopeOuter: TransactionSnapshot?
+    ) {
+      let wasEvaluated =
+        node.viewNodeID.flatMap { evaluatedNodeIDs?.contains($0) } ?? parentWasEvaluated
+      let transactions = nodeTransactions(
+        of: node, inherited: inherited, startsEvaluation: wasEvaluated && !parentWasEvaluated,
+        scopeOuterTransaction: scopeOuter, transactionPlan: transactionPlan)
+      body(node, parentIdentity, childIndex, transactions)
+      if !node.children.isEmpty {
+        pending.append(
+          Siblings(
+            children: node.children, parentIdentity: node.identity,
+            parentWasEvaluated: wasEvaluated,
+            inherited: transactions.effective, scopeOuter: transactions.childScopeOuter))
+      }
+    }
+
+    visit(
+      root, parentIdentity: nil, childIndex: 0, parentWasEvaluated: true,
+      inherited: transactionPlan.base, scopeOuter: nil)
+    while var siblings = pending.popLast() {
+      let index = siblings.nextIndex
+      // A single-child chain uses one cursor. A wide group shares its child
+      // array and saves only the position to resume after this subtree.
+      if index + 1 < siblings.children.count {
+        siblings.nextIndex = index + 1
+        pending.append(siblings)
+      }
+      visit(
+        siblings.children[index], parentIdentity: siblings.parentIdentity, childIndex: index,
+        parentWasEvaluated: siblings.parentWasEvaluated, inherited: siblings.inherited,
+        scopeOuter: siblings.scopeOuter)
+    }
+  }
+
   private func processNode(
     _ node: ResolvedNode,
     parentIdentity: Identity?,
     childIndex: Int,
-    evaluatedNodeIDs: Set<ViewNodeID>?, parentWasEvaluated: Bool,
-    transaction: TransactionSnapshot,
-    scopeOuterTransaction: TransactionSnapshot?,
-    transactionPlan: FrameAnimationTransactionPlan,
-    timestamp: MonotonicInstant,
-    snapshotAccumulator: inout [Identity: AnimatableSnapshot],
-    parentAccumulator: inout [Identity: Identity],
-    childIndexAccumulator: inout [Identity: Int],
-    matchedKeyAccumulator: inout [Identity: MatchedGeometryConfig],
-    nodeIDAccumulator: inout [Identity: ViewNodeID],
-    transactionAccumulator: inout [Identity: TransactionSnapshot],
-    reducedMotionAccumulator: inout Set<Identity>,
-    liveNodeIDAccumulator: inout Set<ViewNodeID>,
-    activeKeysByOwnerNodeID: [ViewNodeID: [AnimationKey]]
+    transactions: NodeTransactions,
+    activeKeysByOwnerNodeID: [ViewNodeID: [AnimationKey]],
+    diff: inout ResolvedTreeDiff
   ) {
     lastResolvedTreeProcessedNodeCount += 1
     if let viewNodeID = node.viewNodeID,
@@ -3683,22 +3690,12 @@ package final class AnimationController: Sendable {
     var snapshot = AnimatableSnapshot.extract(from: node)
     let previous = previousSnapshots[node.identity]
 
-    // The transactions this node resolves under
-    // (``nodeTransactions(of:inherited:scopeOuterTransaction:transactionPlan:)``).
-    let wasEvaluated =
-      node.viewNodeID.flatMap { evaluatedNodeIDs?.contains($0) } ?? parentWasEvaluated
-    let resolvedTransactions = nodeTransactions(
-      of: node,
-      inherited: transaction,
-      startsEvaluation: wasEvaluated && !parentWasEvaluated,
-      scopeOuterTransaction: scopeOuterTransaction,
-      transactionPlan: transactionPlan)
-    let frameSegment = resolvedTransactions.frameSegment
-    let transaction = resolvedTransactions.inherited
-    let effectiveTransaction = resolvedTransactions.effective
-    let reducesMotion = resolvedTransactions.reducesMotion
+    let frameSegment = transactions.frameSegment
+    let transaction = transactions.inherited
+    let effectiveTransaction = transactions.effective
+    let reducesMotion = transactions.reducesMotion
     if reducesMotion {
-      reducedMotionAccumulator.insert(node.identity)
+      diff.reducedMotionIdentities.insert(node.identity)
     }
     var styleIntents: [AnimatableSlot: ScopedStyleAnimationIntent] = [:]
     if !reducesMotion, !effectiveTransaction.customValues.isEmpty {
@@ -3777,46 +3774,24 @@ package final class AnimationController: Sendable {
         batchID: effectiveTransaction.animationBatchID,
         tracksVelocity: effectiveTransaction.tracksVelocity,
         styleIntents: styleIntents,
-        timestamp: timestamp
+        timestamp: diff.timestamp
       )
     }
     // First time we see an identity: no animation, just record the snapshot.
 
-    snapshotAccumulator[node.identity] = snapshot
+    diff.snapshots[node.identity] = snapshot
     if let parentIdentity {
-      parentAccumulator[node.identity] = parentIdentity
+      diff.parents[node.identity] = parentIdentity
     }
-    childIndexAccumulator[node.identity] = childIndex
+    diff.childIndices[node.identity] = childIndex
     if let config = node.matchedGeometry {
-      matchedKeyAccumulator[node.identity] = config
+      diff.matchedConfigs[node.identity] = config
     }
     if let viewNodeID = node.viewNodeID {
-      nodeIDAccumulator[node.identity] = viewNodeID
-      liveNodeIDAccumulator.insert(viewNodeID)
+      diff.nodeIDs[node.identity] = viewNodeID
+      diff.liveNodeIDs.insert(viewNodeID)
     }
-    transactionAccumulator[node.identity] = effectiveTransaction
-
-    for (index, child) in node.children.enumerated() {
-      processNode(
-        child,
-        parentIdentity: node.identity,
-        childIndex: index,
-        evaluatedNodeIDs: evaluatedNodeIDs, parentWasEvaluated: wasEvaluated,
-        transaction: effectiveTransaction,
-        scopeOuterTransaction: resolvedTransactions.childScopeOuter,
-        transactionPlan: transactionPlan,
-        timestamp: timestamp,
-        snapshotAccumulator: &snapshotAccumulator,
-        parentAccumulator: &parentAccumulator,
-        childIndexAccumulator: &childIndexAccumulator,
-        matchedKeyAccumulator: &matchedKeyAccumulator,
-        nodeIDAccumulator: &nodeIDAccumulator,
-        transactionAccumulator: &transactionAccumulator,
-        reducedMotionAccumulator: &reducedMotionAccumulator,
-        liveNodeIDAccumulator: &liveNodeIDAccumulator,
-        activeKeysByOwnerNodeID: activeKeysByOwnerNodeID
-      )
-    }
+    diff.transactions[node.identity] = effectiveTransaction
   }
 
   /// The transactions one node of the frame's tree resolves under.
@@ -3833,9 +3808,8 @@ package final class AnimationController: Sendable {
   }
 
   /// Determines the transactions of `node`, given what its parent passes
-  /// down. The walk that diffs the tree and the walk that only takes its
-  /// census (``insertionCensus(of:transactionPlan:)``) both call this, so a
-  /// node has one effective transaction whoever asks.
+  /// down. The shared walk gives the diff and the census the same effective
+  /// transaction for a node.
   ///
   /// A resolved node normally already carries its frame-selected segment.
   /// Consulting the plan here also covers controller-direct inputs and

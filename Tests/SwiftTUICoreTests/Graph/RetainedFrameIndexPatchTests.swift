@@ -142,6 +142,25 @@ struct RetainedFrameIndexPatchTests {
     #expect(!patched.derivedByPatching)
   }
 
+  @Test(
+    "duplicate identities introduced only by layout keep the later row", arguments: [true, false])
+  func duplicateLayoutIdentitiesFallBack(measured: Bool) {
+    var original = frame(resolvedTree: twoRowTree())
+    let identity = testIdentity("Root", "A")
+    if measured {
+      original.measuredTree.childMeasurements[1].identity = identity
+    } else {
+      original.placedTree.children[1].identity = identity
+    }
+    let previous = RetainedFrameIndex(frame: original)
+    var next = original
+    next.measuredTree.childMeasurements[0].measuredSize = .init(width: 3, height: 1)
+    next.placedTree.children[0].bounds.size = .init(width: 3, height: 1)
+    let patched = RetainedFrameIndex(patching: previous, with: next)
+    #expect(!patched.derivedByPatching)
+    #expect(patched.isByteEquivalent(to: RetainedFrameIndex(frame: next)))
+  }
+
   @Test("a ViewNodeID reassignment under a stable shape rekeys the node tables")
   func viewNodeIDReassignmentRekeys() throws {
     var initialTree = twoRowTree()
@@ -159,6 +178,45 @@ struct RetainedFrameIndexPatchTests {
     #expect(patched.isByteEquivalent(to: RetainedFrameIndex(frame: updatedFrame)))
     #expect(patched.resolvedByNodeID[ViewNodeID(rawValue: 1)] == nil)
     #expect(patched.resolvedByNodeID[ViewNodeID(rawValue: 2)] != nil)
+  }
+
+  @Test("a node-ID-only edit refreshes the entire retained path after a shared subtree")
+  func idOnlyPatchPreservesSiblingOffsets() throws {
+    var tree = twoRowTree()
+    try #require(tree.children.count == 2)
+    tree.children[0].children = [
+      ResolvedNode(identity: testIdentity("Hidden"), kind: .view(.text))
+    ]
+    let leaf = testIdentity("Root", "B", "Leaf")
+    tree.children[1].children = [ResolvedNode(identity: leaf, kind: .view(.text))]
+    let initial = frame(resolvedTree: tree)
+    let previous = RetainedFrameIndex(frame: initial)
+    var next = initial
+    let id = ViewNodeID(rawValue: 43)
+    try #require(
+      next.resolvedTree.children.count == 2 && next.resolvedTree.children.last?.children.count == 1)
+    try #require(
+      next.measuredTree.childMeasurements.count == 2
+        && next.measuredTree.childMeasurements.last?.childMeasurements.count == 1)
+    try #require(
+      next.placedTree.children.count == 2 && next.placedTree.children.last?.children.count == 1)
+    next.resolvedTree.children[1].children[0].viewNodeID = id
+    next.measuredTree.childMeasurements[1].childMeasurements[0].viewNodeID = id
+    next.placedTree.children[1].children[0].viewNodeID = id
+
+    let patched = RetainedFrameIndex(patching: previous, with: next)
+
+    #expect(patched.derivedByPatching)
+    #expect(patched.isByteEquivalent(to: RetainedFrameIndex(frame: next)))
+    let root = tree.identity
+    #expect(patched.resolvedNode(for: root)?.children.last?.children.first?.viewNodeID == id)
+    #expect(
+      patched.measuredNode(for: root)?.childMeasurements.last?.childMeasurements.first?.viewNodeID
+        == id)
+    #expect(patched.placedNode(for: root)?.children.last?.children.first?.viewNodeID == id)
+    let fragment = try #require(patched.placedFrameFragment(for: leaf))
+    #expect(fragment.entries.first?.viewNodeID == id)
+    #expect(previous.resolvedNode(for: leaf)?.viewNodeID == nil)
   }
 
   @Test("nested nodes sharing a ViewNodeID keep the rebuild's collapse winners")

@@ -108,9 +108,14 @@ package struct HostWireFrameModel {
 
   // MARK: - Semantic projections
 
+  enum AccessibilityPath {
+    case literal(id: String, parentID: String?)
+    case relative(parentIndex: Int, suffix: String)
+  }
+
   package struct WireAccessibilityNode {
-    package let idPath: String
-    package let parentIDPath: String?
+    let identity: Identity
+    let parentIdentity: Identity?
     package let rect: CellRect
     package let roleToken: String
     package let label: String?
@@ -132,8 +137,8 @@ package struct HostWireFrameModel {
       _ node: AccessibilityNode,
       focusedIdentity: Identity?
     ) {
-      idPath = node.identity.path
-      parentIDPath = node.parentIdentity?.path
+      identity = node.identity
+      parentIdentity = node.parentIdentity
       rect = node.rect
       roleToken = node.role.wireToken
       label = node.label
@@ -159,6 +164,27 @@ package struct HostWireFrameModel {
           return [anchor, head]
         }
       isEnabled = node.isEnabled
+    }
+    /// Only factor out an exact prefix. Swift String equality admits
+    /// canonically equivalent Unicode spellings, while wire IDs must round
+    /// trip byte for byte. An accessibility parent can also be a non-ancestor.
+    func suffix(relativeTo earlier: Identity) -> String? {
+      func sameBytes(_ a: IdentityComponent, _ b: IdentityComponent) -> Bool {
+        a.rawValue.isTriviallyIdentical(to: b.rawValue)
+          || a.rawValue.utf8.elementsEqual(b.rawValue.utf8)
+      }
+      let prefix = earlier.typedComponents
+      guard !prefix.isEmpty, let parent = parentIdentity?.typedComponents,
+        parent.count == prefix.count, identity.typedComponents.count > prefix.count,
+        parent.isTriviallyIdentical(to: prefix) || parent.elementsEqual(prefix, by: sameBytes),
+        identity.typedComponents.starts(with: prefix, by: sameBytes)
+      else { return nil }
+      var suffix = ""
+      for component in identity.typedComponents.dropFirst(prefix.count) {
+        suffix += "/"
+        suffix += component.rawValue
+      }
+      return suffix
     }
   }
 
@@ -417,6 +443,7 @@ package struct HostWireEncodingState: Sendable {
   package var recordsEncoded: UInt64
   package var geometryRevisionsEnabled: Bool
   package var sharedViewportEnabled: Bool
+  package var relativeAccessibilityPathsEnabled: Bool
   package var deltaEnabled: Bool
   /// Whether deltas may carry only the styles appended since their baseline,
   /// keyed by `stylesBase`. Negotiated, because the shape mis-indexes on a
@@ -436,6 +463,7 @@ package struct HostWireEncodingState: Sendable {
     deltaEnabled: Bool,
     geometryRevisionsEnabled: Bool = false,
     sharedViewportEnabled: Bool = false,
+    relativeAccessibilityPathsEnabled: Bool = false,
     styleAppendEnabled: Bool = false,
     announcesDebugBuild: Bool = false,
     knownImageIDs: Set<ImageWireID> = [],
@@ -448,6 +476,7 @@ package struct HostWireEncodingState: Sendable {
     self.deltaEnabled = deltaEnabled
     self.geometryRevisionsEnabled = geometryRevisionsEnabled
     self.sharedViewportEnabled = sharedViewportEnabled
+    self.relativeAccessibilityPathsEnabled = relativeAccessibilityPathsEnabled
     self.styleAppendEnabled = styleAppendEnabled
     self.announcesDebugBuild = announcesDebugBuild
     self.knownImageIDs = knownImageIDs

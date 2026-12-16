@@ -1,14 +1,17 @@
 extension PlacedNode {
-  /// Projects the placed subtree to the identity / lifecycle-metadata facts the
-  /// viewport-lifecycle planner consumes, dropping all geometry. This is the
-  /// render→graph seam: the graph engine receives this value instead of naming
-  /// `PlacedNode`. See ``ViewportVisibilitySummary``.
+  /// Preserve the positions of ordinary containers, including those without
+  /// handlers. A transient removal overlay never occupies a lifecycle slot.
   package var viewportVisibilitySummary: ViewportVisibilitySummary? {
     guard !isTransient else { return nil }
-    return ViewportVisibilitySummary(
-      identity: identity,
-      lifecycleMetadata: lifecycleMetadata,
-      children: children.compactMap(\.viewportVisibilitySummary)
-    )
+    var entries: [ViewportVisibilitySummary.Entry] = []
+    entries.reserveCapacity(subtreeNodeCount)
+    walkPreorder { node, depth in
+      guard !node.isTransient else { return .skipChildren }
+      entries.append(
+        .init(depth: depth, identity: node.identity, lifecycleMetadata: node.lifecycleMetadata)
+      )
+      return .descend
+    }
+    return ViewportVisibilitySummary(entries: entries)
   }
 }

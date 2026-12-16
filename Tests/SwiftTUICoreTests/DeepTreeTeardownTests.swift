@@ -79,6 +79,13 @@ struct DeepTreeTeardownTests {
     }
   }
 
+  @Test("WASI storage releases shared phase trees and erased captures on a worker stack")
+  func automaticTeardownOnWorkerStack() async {
+    await #expect(processExitsWith: .success) {
+      await drainSegmentedChainOnWorkerStack()
+    }
+  }
+
   // MARK: - Drain semantics
 
   @Test("flattening leaves the value childless")
@@ -191,6 +198,48 @@ private func drainDrawChainOnWorkerStack() async {
   await runOnWorkerSizedStack {
     var tree = teardownDrawChain(depth: teardownDeepChainDepth)
     tree.flattenForRelease()
+  }
+}
+
+// Exercise the browser storage on native CI without changing native node
+// layouts. Both the array and a closure capture can be the last owner.
+private final class TeardownMarker: Sendable {}
+
+private struct SegmentedFixture: SegmentedTreeNode {
+  @SegmentedChildren var children: [Self] = []
+  var unprotectedChildDepth: UInt8 { $children }
+  var marker: TeardownMarker?
+  var capture: IterativeRelease<@Sendable () -> TeardownMarker>?
+}
+
+private func drainSegmentedChainOnWorkerStack() async {
+  await runOnWorkerSizedStack {
+    weak var leaf: TeardownMarker?
+    weak var captured: TeardownMarker?
+    do {
+      let marker = TeardownMarker()
+      captured = marker
+      var closure = IterativeRelease<@Sendable () -> TeardownMarker> { marker }
+      var tree = SegmentedFixture(marker: TeardownMarker())
+      leaf = tree.marker
+      var checkpoints: [Int: SegmentedFixture] = [:]
+      for i in 1...teardownDeepChainDepth {
+        closure = IterativeRelease { [closure] in closure.value() }
+        var parent = SegmentedFixture()
+        parent.children.append(tree)
+        precondition(parent.unprotectedChildDepth == UInt8(i % 8))
+        tree = parent
+        if i.isMultiple(of: 113) { checkpoints[i] = tree }
+      }
+      tree.capture = closure
+      checkpoints[0] = tree
+      tree.children.removeAll()
+      precondition(tree.unprotectedChildDepth == 0 && checkpoints[0]?.children.count == 1)
+      withExtendedLifetime(checkpoints) {
+        precondition(leaf != nil && captured != nil)
+      }
+    }
+    precondition(leaf == nil && captured == nil)
   }
 }
 

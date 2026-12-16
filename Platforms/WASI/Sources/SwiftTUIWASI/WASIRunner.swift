@@ -64,7 +64,10 @@ package func wasiHostWireCapabilities(
     styleAppend: FeatureFlags.booleanValue(
       environmentValue(SwiftTUIEnvironmentVariable.hostWireStyleAppend.rawValue)) ?? false,
     geometryRevisions: FeatureFlags.booleanValue(
-      environmentValue(SwiftTUIEnvironmentVariable.geometryRevisions.rawValue)) ?? false
+      environmentValue(SwiftTUIEnvironmentVariable.geometryRevisions.rawValue)) ?? false,
+    relativeAccessibilityPaths: FeatureFlags.booleanValue(
+      environmentValue(SwiftTUIEnvironmentVariable.hostWireRelativeAccessibilityPaths.rawValue))
+      ?? false
   )
 }
 
@@ -75,7 +78,7 @@ package func wasiEnvironmentIssues(
 ) -> [RuntimeIssue] {
   var reader = EnvironmentValueReader(environmentValue: environmentValue)
   let switches: [SwiftTUIEnvironmentVariable] = [
-    .hostWireDelta, .hostWireStyleAppend, .geometryRevisions,
+    .hostWireDelta, .hostWireStyleAppend, .geometryRevisions, .hostWireRelativeAccessibilityPaths,
   ]
   for key in switches { _ = reader.preference(key) }
   for key in [SwiftTUIEnvironmentVariable.columns, .rows] {

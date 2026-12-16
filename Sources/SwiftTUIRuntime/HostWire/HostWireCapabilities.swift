@@ -26,17 +26,21 @@ package struct HostWireCapabilities: Equatable, Sendable {
   package var geometryRevisions: Bool
   /// Host accepts a producer-constrained grid and correlates pointer input with its revision.
   package var sharedViewport: Bool
+  /// Host can reconstruct accessibility identities from relative paths.
+  package var relativeAccessibilityPaths: Bool
 
   package init(
     acceptsDeltaFrames: Bool = false,
     styleAppend: Bool = false,
     geometryRevisions: Bool = false,
-    sharedViewport: Bool = false
+    sharedViewport: Bool = false,
+    relativeAccessibilityPaths: Bool = false
   ) {
     self.acceptsDeltaFrames = acceptsDeltaFrames
     self.styleAppend = styleAppend
     self.geometryRevisions = geometryRevisions
     self.sharedViewport = sharedViewport
+    self.relativeAccessibilityPaths = relativeAccessibilityPaths
   }
 
   /// The encoding state a host with these capabilities receives.
@@ -57,6 +61,7 @@ package struct HostWireCapabilities: Equatable, Sendable {
       deltaEnabled: acceptsDeltaFrames,
       geometryRevisionsEnabled: geometryRevisions,
       sharedViewportEnabled: geometryRevisions && sharedViewport,
+      relativeAccessibilityPathsEnabled: relativeAccessibilityPaths,
       styleAppendEnabled: styleAppend,
       announcesDebugBuild: announcesDebugBuild
     )
@@ -77,6 +82,7 @@ package struct HostWireCapabilities: Equatable, Sendable {
       deltaEnabled: acceptsDeltaFrames,
       geometryRevisionsEnabled: geometryRevisions,
       sharedViewportEnabled: geometryRevisions && sharedViewport,
+      relativeAccessibilityPathsEnabled: relativeAccessibilityPaths,
       styleAppendEnabled: styleAppend,
       epochID: epochID
     )
@@ -87,7 +93,7 @@ package struct HostWireCapabilities: Equatable, Sendable {
   /// Tolerant by policy: unknown keys are skipped (including nested
   /// containers, so future declarations can carry structured values without
   /// breaking older parsers), known keys with mistyped values are ignored,
-  /// and any malformed payload returns `nil` — the caller keeps the
+  /// and a repeated known key or malformed payload returns `nil`. The caller keeps the
   /// defaults, which is exactly the absence-means-today contract. Hand
   /// parsed because this type ships in the WASI-compiled runtime, which
   /// carries no JSON dependency.
@@ -108,6 +114,9 @@ package struct HostWireCapabilities: Equatable, Sendable {
     }
 
     var capabilities = HostWireCapabilities()
+    // Track only the small, fixed vocabulary. Unknown extensions can contain
+    // arbitrarily many names within the record budget.
+    var declared: Set<String> = []
     scanner.skipWhitespace()
     if scanner.consume("}") {
       scanner.skipWhitespace()
@@ -125,6 +134,7 @@ package struct HostWireCapabilities: Equatable, Sendable {
       }
       scanner.skipWhitespace()
 
+      var recognized = true
       switch key {
       case "acceptsDeltaFrames":
         if let value = scanner.consumeBool() {
@@ -137,6 +147,12 @@ package struct HostWireCapabilities: Equatable, Sendable {
           capabilities.sharedViewport = value
         } else if !scanner.skipValue() {
           return nil
+        }
+      case "relativeAccessibilityPaths":
+        if let value = scanner.consumeBool() {
+          capabilities.relativeAccessibilityPaths = value
+        } else {
+          guard scanner.skipValue() else { return nil }
         }
       case "geometryRevisions":
         if let value = scanner.consumeBool() {
@@ -151,10 +167,12 @@ package struct HostWireCapabilities: Equatable, Sendable {
           guard scanner.skipValue() else { return nil }
         }
       default:
+        recognized = false
         guard scanner.skipValue() else {
           return nil
         }
       }
+      if recognized && !declared.insert(key).inserted { return nil }
 
       scanner.skipWhitespace()
       if scanner.consume(",") {

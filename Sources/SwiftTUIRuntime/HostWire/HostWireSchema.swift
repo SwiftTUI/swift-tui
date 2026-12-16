@@ -96,6 +96,9 @@ package enum HostWireSchema {
       .init("recordsEncoded", wire: .derived("gen/baselineGen")),
       .init("geometryRevisionsEnabled", wire: .derived("gates geometryRevision")),
       .init("sharedViewportEnabled", wire: .derived("gates viewportRevision")),
+      .init(
+        "relativeAccessibilityPathsEnabled",
+        wire: .derived("permits [parentIndex, suffix] in accessibilityTree[].id")),
       .init("deltaEnabled", wire: .derived("selects a full record or a delta, which has encoding")),
       .init("styleAppendEnabled", wire: .derived("gates stylesBase and appended styles")),
       .init("announcesDebugBuild", wire: .key("debugBuild")),
@@ -299,7 +302,7 @@ package enum HostWireSchema {
       .init("identity", wire: .key("id")),
       .init(
         "parentIdentity",
-        wire: .key("parentId")),
+        wire: .derived("parentId or the parent row index in id[0]")),
       .init("rect", wire: .key("rect")),
       .init("role", wire: .key("role")),
       .init("label", wire: .key("label")),
@@ -481,6 +484,12 @@ package enum HostWireSchema {
       "sharedViewport", defaultValue: "false",
       wasi: "not applied; WASI owns its requested grid",
       webSocket: "caps record key sharedViewport"
+    ),
+    .init(
+      "relativeAccessibilityPaths",
+      defaultValue: "false",
+      wasi: "env SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS",
+      webSocket: "caps record key relativeAccessibilityPaths"
     ),
     .init(
       "geometryRevisions",

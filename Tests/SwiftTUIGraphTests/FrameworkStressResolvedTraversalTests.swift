@@ -15,6 +15,24 @@ struct FrameworkStressResolvedTraversalTests {
       ])
 
     #expect(root.collectIdentities().map(\.path) == ["Root", "A", "A1", "A2", "B", "C", "C1"])
+
+    var visited: [String] = []
+    root.walkPreorder { node, depth in
+      visited.append("\(node.identity.path)@\(depth)")
+      return .descend
+    }
+    #expect(visited == ["Root@0", "A@1", "A1@2", "A2@2", "B@1", "C@1", "C1@2"])
+
+    visited.removeAll()
+    root.walkPreorder { node, depth in
+      visited.append("\(node.identity.path)@\(depth)")
+      switch node.identity.path {
+      case "A": return .skipChildren
+      case "B": return .stop
+      default: return .descend
+      }
+    }
+    #expect(visited == ["Root@0", "A@1", "B@1"])
   }
 
   @Test("stress resolved traversal 002 collection appends after a caller prefix")
@@ -84,6 +102,12 @@ struct FrameworkStressResolvedTraversalTests {
     let identities = root.collectIdentities()
     let path = try #require(root.path(to: testIdentity("Depth", "1024")))
 
+    var depths: [Int] = []
+    root.walkPreorder { _, depth in
+      depths.append(depth)
+      return .descend
+    }
+    #expect(depths == Array(0...1024))
     #expect(identities.count == 1025)
     #expect(path.count == 1025)
     #expect(path.first == testIdentity("Depth", "0"))

@@ -574,6 +574,112 @@
     "valid": true
   },
   {
+    "id": "relative-accessibility-child",
+    "schema": "host.schema.json",
+    "definition": "accessibilityNode",
+    "value": {
+      "id": [
+        0,
+        "/Content"
+      ],
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "role": "text"
+    },
+    "valid": true
+  },
+  {
+    "id": "relative-accessibility-literal-parent",
+    "schema": "host.schema.json",
+    "definition": "accessibilityNode",
+    "value": {
+      "id": [
+        0,
+        "/Content"
+      ],
+      "parentId": "Root",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "role": "text"
+    },
+    "valid": false
+  },
+  {
+    "id": "relative-accessibility-missing-separator",
+    "schema": "host.schema.json",
+    "definition": "accessibilityNode",
+    "value": {
+      "id": [
+        0,
+        "Content"
+      ],
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "role": "text"
+    },
+    "valid": false
+  },
+  {
+    "id": "relative-accessibility-negative-index",
+    "schema": "host.schema.json",
+    "definition": "accessibilityNode",
+    "value": {
+      "id": [
+        -1,
+        "/Child"
+      ],
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "role": "text"
+    },
+    "valid": false
+  },
+  {
+    "id": "relative-accessibility-extra-item",
+    "schema": "host.schema.json",
+    "definition": "accessibilityNode",
+    "value": {
+      "id": [
+        0,
+        "/Child",
+        0
+      ],
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "role": "text"
+    },
+    "valid": false
+  },
+  {
+    "id": "relative-accessibility-opt-in",
+    "schema": "host.schema.json",
+    "definition": "capabilities",
+    "value": {
+      "relativeAccessibilityPaths": true
+    },
+    "valid": true
+  },
+  {
     "id": "invalid-capability",
     "schema": "host.schema.json",
     "definition": "capabilities",

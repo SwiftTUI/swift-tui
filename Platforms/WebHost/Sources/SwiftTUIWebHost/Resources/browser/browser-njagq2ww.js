@@ -403,6 +403,14 @@ function createWebHostAccessibilitySettings(document2, initial, changed) {
   };
 }
 
+// dist/src/DiagnosticText.js
+var maximumDiagnosticText = 16384;
+function diagnosticText(value, limit = 16384) {
+  if (typeof value !== "string")
+    return "";
+  return value.slice(0, limit).replace(/\b(?:https?|wss?|file|blob|data|ftp):\S*/gi, "<url>").replace(/(^|[^:])\/\/\S+/g, "$1<url>").replace(/[?#]\S*/g, "").slice(0, limit);
+}
+
 // dist/src/WebHostSceneManifest.js
 function normalizeWebHostSceneManifest(source) {
   let scenes = normalizeSceneDescriptors(source);
@@ -512,10 +520,10 @@ function normalizeWireUInt64(value) {
 
 // dist/src/HostWireBudget.js
 var HOST_WIRE_MAX_RECORD_BYTES = RECORD_BYTES, HOST_WIRE_MAX_GRID_DIMENSION = GRID_DIMENSION, HOST_WIRE_MAX_GRID_CELLS = GRID_CELLS, HOST_WIRE_MAX_IMAGES = IMAGES, HOST_WIRE_MAX_METADATA_ENTRIES = METADATA_ENTRIES, HOST_WIRE_MAX_CELL_TEXT_BYTES = 256, HOST_WIRE_MAX_STYLE_BYTES = STYLE_BYTES, HOST_WIRE_MAX_JSON_DEPTH = 32;
-function fitsUTF8(text, limit) {
+function utf8ByteLength(text, limit) {
   let bytes = text.length;
   if (bytes > limit)
-    return !1;
+    return 1 / 0;
   for (let index = 0;index < text.length; index++) {
     let code = text.charCodeAt(index);
     if (code <= 127)
@@ -531,9 +539,12 @@ function fitsUTF8(text, limit) {
       bytes += 2;
     }
     if (bytes > limit)
-      return !1;
+      return 1 / 0;
   }
-  return !0;
+  return bytes;
+}
+function fitsUTF8(text, limit) {
+  return utf8ByteLength(text, limit) <= limit;
 }
 function fitsWireGrid(width, height) {
   return Number.isInteger(width) && Number.isInteger(height) && width >= 0 && height >= 0 && width <= HOST_WIRE_MAX_GRID_DIMENSION && height <= HOST_WIRE_MAX_GRID_DIMENSION && width * height <= HOST_WIRE_MAX_GRID_CELLS;
@@ -1095,6 +1106,11 @@ var WebHostOutputDecoder = class {
             description: `The app emitted a surface record with version ${frame.version}, but this @swifttui/web runtime understands version 4 only. Use a SwiftTUI release and an @swifttui/web release that share a version.`
           }
         };
+      let paths = expandRelativeAccessibilityPaths(frame?.accessibilityTree);
+      if (paths === "budgetExceeded")
+        return this.refuseBudget();
+      if (paths === "invalid")
+        return this.refuseInvalidRecord(line);
       if (frame && typeof frame === "object" && "accessibilityActionResponse" in frame)
         if (!isAccessibilityActionResponse(frame.accessibilityActionResponse))
           delete frame.accessibilityActionResponse;
@@ -1275,7 +1291,7 @@ function encodeRenderStyleControlMessage(style) {
 `);
 }
 function encodeCapabilitiesControlMessage() {
-  return textEncoder.encode(`${recordPrefix}caps:{"acceptsDeltaFrames":true,"styleAppend":true,"geometryRevisions":true,"sharedViewport":true}
+  return textEncoder.encode(`${recordPrefix}caps:{"acceptsDeltaFrames":true,"styleAppend":true,"geometryRevisions":true,"sharedViewport":true,"relativeAccessibilityPaths":true}
 `);
 }
 function encodePointerCapabilitiesControlMessage(supportsScrollPanning) {
@@ -1382,6 +1398,42 @@ function isHostWireRow(value) {
 }
 function isHostWireCell(value) {
   return Array.isArray(value) && value.length === 4 && Number.isSafeInteger(value[0]) && value[0] >= 0 && typeof value[1] === "string" && Number.isSafeInteger(value[2]) && value[2] >= 1 && Number.isSafeInteger(value[3]) && value[3] >= 0;
+}
+function expandRelativeAccessibilityPaths(tree) {
+  if (!Array.isArray(tree) || !tree.some((node) => Array.isArray(node?.id)))
+    return "admitted";
+  if (tree.length > HOST_WIRE_MAX_METADATA_ENTRIES)
+    return "budgetExceeded";
+  let idBytes = [], remaining = HOST_WIRE_MAX_RECORD_BYTES;
+  for (let node of tree) {
+    let id = node?.id, length;
+    if (typeof id === "string") {
+      if (node.parentId !== void 0) {
+        if (typeof node.parentId !== "string")
+          return "invalid";
+        remaining -= utf8ByteLength(node.parentId, remaining);
+      }
+      length = utf8ByteLength(id, remaining);
+    } else {
+      if (!Array.isArray(id) || id.length !== 2 || node.parentId !== void 0)
+        return "invalid";
+      let [parentIndex, suffix] = id;
+      if (!Number.isSafeInteger(parentIndex) || parentIndex < 0 || parentIndex >= idBytes.length || typeof suffix !== "string" || !suffix.startsWith("/"))
+        return "invalid";
+      let parentBytes = idBytes[parentIndex];
+      remaining -= parentBytes, length = parentBytes + utf8ByteLength(suffix, remaining);
+    }
+    if (remaining -= length, remaining < 0)
+      return "budgetExceeded";
+    idBytes.push(length);
+  }
+  for (let node of tree) {
+    if (!Array.isArray(node.id))
+      continue;
+    let [parentIndex, suffix] = node.id;
+    node.parentId = tree[parentIndex].id, node.id = node.parentId + suffix;
+  }
+  return "admitted";
 }
 function isHostWireAccessibilityNodes(value) {
   return Array.isArray(value) && value.every(isHostWireAccessibilityNode);
@@ -1974,7 +2026,7 @@ var AccessibilityTreeMounter = class {
   }
   createElement(node, tag) {
     let element = document.createElement(tag);
-    if (!node.actionTarget || !this.sendAction)
+    if (element.id = `swifttui-a11y-${this.domIdentity}-${stableDOMId(node.id)}`, !node.actionTarget || !this.sendAction)
       return element;
     let control = {
       id: node.id,
@@ -2245,7 +2297,7 @@ var AccessibilityTreeMounter = class {
     });
   }
   applyNodeAttributes(element, node, metrics, parent) {
-    if (element.id = `swifttui-a11y-${this.domIdentity}-${stableDOMId(node.id)}`, element.dataset.accessibilityId = node.wireId, this.keysByElement.set(element, node.id), element.tabIndex = this.isTabStop(node) ? 0 : -1, element.tagName === "A") {
+    if (element.dataset.accessibilityId = node.wireId, this.keysByElement.set(element, node.id), element.tabIndex = this.isTabStop(node) ? 0 : -1, element.tagName === "A") {
       element.setAttribute("target", "_blank"), element.setAttribute("rel", "noopener noreferrer");
       let destination = node.value?.type === "text" ? node.value.value : void 0;
       setOrRemoveAttribute(element, "href", node.isEnabled !== !1 ? safeLinkDestination(destination) : void 0), element.style.pointerEvents = "auto";
@@ -5136,6 +5188,10 @@ var WebHostSceneRuntime = class {
     }, this.onFrameDiagnostic = options.onFrameDiagnostic, this.onSurfacePainted = options.onSurfacePainted, this.synchronizeAccessibilityFocus = options.synchronizeAccessibilityFocus ?? !0, this.wheelMode = options.wheelMode ?? legacyWheelMode(options.captureWheelInput), this.sceneFrame = options.sceneFrame ?? "fill", this.painter = new CanvasSurfacePainter({ onImagePayloadMiss: (ids) => this.bridge?.requestImagePayloads?.(ids) });
     let paintScheduling = options.paintScheduling ?? defaultAnimationFrameScheduler();
     this.paintScheduler = new SurfacePaintScheduler(paintScheduling === "synchronous" ? void 0 : paintScheduling, (request) => this.paint(request), (frame) => !this.geometry || this.geometrySession.canPresent(frame), (message) => {
+      if (options.onSceneFailure) {
+        options.onSceneFailure(message, this.displayedOutput);
+        return;
+      }
       this.writeOutput(`${message}
 `), this.bridge?.dispose();
     }), this.onOpenHyperlink = options.onOpenHyperlink, this.suspendWhenHidden = options.suspendWhenHidden ?? !0, this.element = document.createElement("section"), this.element.className = "webhost-scene", this.element.dataset.sceneId = options.descriptor.id, this.element.hidden = !0;
@@ -5202,12 +5258,15 @@ var WebHostSceneRuntime = class {
   resize(columns, rows) {
     this.columns = Math.max(1, Math.round(columns)), this.rows = Math.max(1, Math.round(rows)), this.paintScheduler.repaintNow();
   }
+  get displayedOutput() {
+    return diagnosticText(this.diagnosticText?.textContent);
+  }
   writeOutput(text) {
     if (this.disposed)
       return;
     if (!this.diagnosticText) {
-      let diagnosticText = document.createElement("pre");
-      diagnosticText.className = "webhost-scene__diagnostic", diagnosticText.setAttribute("role", "status"), Object.assign(diagnosticText.style, {
+      let diagnosticText2 = document.createElement("pre");
+      diagnosticText2.className = "webhost-scene__diagnostic", diagnosticText2.setAttribute("role", "status"), Object.assign(diagnosticText2.style, {
         position: "absolute",
         inset: "auto 0 0",
         zIndex: "5",
@@ -5220,9 +5279,9 @@ var WebHostSceneRuntime = class {
         font: "12px/1.4 system-ui, sans-serif",
         color: "#fff",
         background: "#402020"
-      }), this.diagnosticText = diagnosticText, this.terminalMount.appendChild(diagnosticText);
+      }), this.diagnosticText = diagnosticText2, this.terminalMount.appendChild(diagnosticText2);
     }
-    this.diagnosticText.textContent = `${this.diagnosticText.textContent ?? ""}${text}`.slice(-16384);
+    this.diagnosticText.textContent = `${this.diagnosticText.textContent ?? ""}${text}`.slice(-maximumDiagnosticText);
   }
   notifyRuntimeIssue(issue, raisedByPage) {
     if (this.disposed)
@@ -5242,7 +5301,7 @@ var WebHostSceneRuntime = class {
     if (this.debugBuild)
       this.writeOutput(text);
     else if (this.debugBuild === void 0)
-      this.issuesBeforeFirstFrame = (this.issuesBeforeFirstFrame + text).slice(-16384);
+      this.issuesBeforeFirstFrame = (this.issuesBeforeFirstFrame + text).slice(-maximumDiagnosticText);
   }
   learnBuild(frame) {
     if (this.debugBuild !== void 0)
@@ -6289,6 +6348,7 @@ var maximumWASIResyncControlBytes = sharedInputQueueDefaultCapacity - 1, Browser
       SWIFTTUI_MODE: "browser",
       SWIFTTUI_TRANSPORT: "surface",
       SWIFTTUI_HOST_WIRE_DELTA: "1",
+      SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS: "1",
       SWIFTTUI_GEOMETRY_REVISIONS: "1",
       SWIFTTUI_SCENE: options.sceneId,
       SWIFTTUI_COLUMNS: String(Math.max(1, options.columns)),
@@ -6393,9 +6453,15 @@ async function createWebHostApp(options) {
     visibilityDocument: options.visibilityDocument ?? defaultVisibilityDocument(),
     sceneFrame: options.sceneFrame,
     paintScheduling: options.paintScheduling,
-    accessibilitySettings: options.accessibilitySettings
+    accessibilitySettings: options.accessibilitySettings,
+    sceneNavigation: options.sceneNavigation
   });
-  return await controller.initialize(), controller;
+  try {
+    await controller.initialize();
+  } catch (error) {
+    throw await controller.dispose(), error;
+  }
+  return controller;
 }
 var InternalWebHostAppController = class {
   scenes;
@@ -6407,8 +6473,10 @@ var InternalWebHostAppController = class {
   embeddedHost;
   bridgeFactory;
   sceneRuntimeFactory;
-  runtimes = /* @__PURE__ */ new Map;
-  bridges = /* @__PURE__ */ new Map;
+  sessions = /* @__PURE__ */ new Map;
+  failures = /* @__PURE__ */ new Map;
+  failurePanel;
+  selection = 0;
   suspendHiddenScenes;
   sceneFrame;
   paintScheduling;
@@ -6427,8 +6495,8 @@ var InternalWebHostAppController = class {
       this.sceneRoot.style.display = "flex", this.sceneRoot.style.justifyContent = "center", this.sceneRoot.style.alignItems = "flex-start";
     else
       this.sceneRoot.style.display = "block";
-    let document2 = this.mount.ownerDocument;
-    if (document2 && (settingsEnabled || this.scenes.length > 1)) {
+    let document2 = this.mount.ownerDocument, showNavigation = this.scenes.length > 1 && (options.sceneNavigation ?? !0);
+    if (document2 && (settingsEnabled || showNavigation)) {
       let appRoot = document2.createElement("div");
       if (appRoot.className = "webhost-app", Object.assign(appRoot.style, {
         display: "flex",
@@ -6436,7 +6504,7 @@ var InternalWebHostAppController = class {
         width: "100%",
         height: "100%",
         minHeight: "0"
-      }), this.scenes.length > 1) {
+      }), showNavigation) {
         let label = document2.createElement("label");
         label.textContent = "Scene ";
         let select = document2.createElement("select");
@@ -6452,9 +6520,10 @@ var InternalWebHostAppController = class {
           try {
             await this.switchScene(select.value);
           } catch {
-            status.textContent = "Unable to open this scene. Try selecting it again.";
+            select.value = this.selectedSceneId, status.textContent = "Unable to open this scene. Try selecting it again.";
           } finally {
-            select.disabled = !1, select.focus({ preventScroll: !0 });
+            if (select.disabled = !1, !this.disposed)
+              select.focus({ preventScroll: !0 });
           }
         }), this.sceneNavigation = select, label.append(select, status), appRoot.append(label);
       }
@@ -6466,39 +6535,64 @@ var InternalWebHostAppController = class {
     this.applyHostFrameStyle();
   }
   async initialize() {
-    this.installVisibilityListener(), await this.ensureRuntime(this.selectedSceneId), await this.switchScene(this.selectedSceneId);
+    this.installVisibilityListener(), await this.switchScene(this.selectedSceneId);
   }
   async switchScene(id) {
     if (this.disposed)
       throw Error("SwiftTUI host is disposed");
-    if (!this.scenes.find((scene) => scene.id === id))
+    let descriptor = this.scenes.find((scene) => scene.id === id);
+    if (!descriptor)
       throw Error(`Unknown scene: ${id}`);
-    for (let [sceneId, runtime2] of this.runtimes)
-      runtime2.setVisible(sceneId === id);
-    let runtime = await this.ensureRuntime(id);
-    if (this.disposed)
+    let selection = ++this.selection;
+    if (!this.failures.has(id))
+      await this.ensureRuntime(descriptor);
+    if (this.disposed || selection !== this.selection)
       return;
-    if (runtime.setVisible(!0), this.selectedSceneId = id, this.sceneNavigation)
+    if (this.selectedSceneId = id, this.sceneNavigation)
       this.sceneNavigation.value = id;
+    for (let [sceneId, { runtime }] of this.sessions)
+      runtime?.setVisible(sceneId === id);
+    this.showFailure();
+  }
+  async retryScene() {
+    if (this.disposed)
+      throw Error("SwiftTUI host is disposed");
+    let id = this.selectedSceneId, failure = this.failures.get(id);
+    if (!failure)
+      return;
+    this.failures.delete(id), this.showFailure();
+    try {
+      await this.switchScene(id);
+    } catch (error) {
+      if (!this.disposed && !this.failures.has(id)) {
+        if (this.failures.set(id, failure), this.selectedSceneId === id)
+          this.showFailure();
+      }
+      throw error;
+    }
   }
   setStyle(style) {
     if (this.disposed)
       return;
     let merged = mergeWebHostTerminalStyle(this.style, style);
     this.style = merged, this.accessibilitySettings?.update(this.style);
-    for (let runtime of this.runtimes.values())
-      runtime.setStyle(this.style);
+    for (let { runtime } of this.sessions.values())
+      runtime?.setStyle(this.style);
     this.applyHostFrameStyle();
   }
   async dispose() {
     if (this.disposed)
       return;
     this.disposed = !0, this.detachVisibilityListener?.(), this.detachVisibilityListener = void 0;
-    for (let runtime of this.runtimes.values())
-      runtime.dispose();
-    for (let bridge of this.bridges.values())
-      bridge.dispose();
-    this.runtimes.clear(), this.bridges.clear(), this.mount.replaceChildren();
+    let errors = [];
+    for (let id of this.sessions.keys())
+      try {
+        this.releaseSession(id);
+      } catch (error) {
+        errors.push(error);
+      }
+    if (this.failures.clear(), this.failurePanel = void 0, this.mount.replaceChildren(), errors.length)
+      throw AggregateError(errors, "Scene disposal failed");
   }
   installVisibilityListener() {
     let visibilityDocument = this.visibilityDocument;
@@ -6506,35 +6600,109 @@ var InternalWebHostAppController = class {
       return;
     let listener = () => {
       let visible = !visibilityDocument.hidden;
-      for (let runtime of this.runtimes.values())
-        runtime.setDocumentVisible(visible);
+      for (let { runtime } of this.sessions.values())
+        runtime?.setDocumentVisible(visible);
     };
     visibilityDocument.addEventListener("visibilitychange", listener), this.detachVisibilityListener = () => {
       visibilityDocument.removeEventListener("visibilitychange", listener);
     };
   }
-  async ensureRuntime(id) {
-    if (this.disposed)
-      throw Error("SwiftTUI host is disposed");
-    let existing = this.runtimes.get(id);
+  ensureRuntime(descriptor) {
+    let id = descriptor.id, existing = this.sessions.get(id);
     if (existing)
-      return existing;
-    let descriptor = this.scenes.find((scene) => scene.id === id);
-    if (!descriptor)
-      throw Error(`Unknown scene: ${id}`);
-    let bridge = this.makeBridge(id, descriptor), runtime = this.sceneRuntimeFactory({
-      mount: this.sceneRoot,
-      descriptor,
-      style: this.style,
-      bridge,
-      onInput: (chunk) => bridge.sendInput(chunk),
-      suspendWhenHidden: this.suspendHiddenScenes,
-      sceneFrame: this.sceneFrame,
-      paintScheduling: this.paintScheduling
+      return existing.ready;
+    let session = { ready: Promise.resolve().then(() => this.mountSession(descriptor, session)) };
+    return this.sessions.set(id, session), session.ready;
+  }
+  async mountSession(descriptor, session) {
+    let id = descriptor.id, current = () => this.sessions.get(id) === session;
+    if (!current())
+      return;
+    try {
+      let bridge = this.makeBridge(id, descriptor);
+      if (!current()) {
+        bridge.dispose();
+        return;
+      }
+      session.bridge = bridge;
+      let runtime = this.sceneRuntimeFactory({
+        mount: this.sceneRoot,
+        descriptor,
+        style: this.style,
+        bridge,
+        onInput: (chunk) => bridge.sendInput(chunk),
+        onSceneFailure: (summary, previousOutput) => {
+          if (this.disposed || !current())
+            return;
+          this.failures.set(id, {
+            summary: summary.slice(0, 1024),
+            previousOutput: previousOutput?.slice(-maximumDiagnosticText)
+          });
+          try {
+            this.releaseSession(id);
+          } finally {
+            if (!this.disposed && this.selectedSceneId === id)
+              this.showFailure();
+          }
+        },
+        suspendWhenHidden: this.suspendHiddenScenes,
+        sceneFrame: this.sceneFrame,
+        paintScheduling: this.paintScheduling
+      });
+      if (!current()) {
+        runtime.dispose();
+        return;
+      }
+      if (session.runtime = runtime, await runtime.mount(), !current())
+        return;
+      if (runtime.setVisible(id === this.selectedSceneId), current() && this.visibilityDocument)
+        runtime.setDocumentVisible(!this.visibilityDocument.hidden);
+    } catch (error) {
+      if (current())
+        this.releaseSession(id);
+      throw error;
+    }
+  }
+  releaseSession(id) {
+    let session = this.sessions.get(id);
+    if (!session)
+      return;
+    this.sessions.delete(id);
+    try {
+      session.runtime?.dispose();
+    } finally {
+      session.bridge?.dispose();
+    }
+  }
+  showFailure() {
+    this.failurePanel?.remove(), this.failurePanel = void 0;
+    let id = this.selectedSceneId, failure = this.failures.get(id), document2 = this.mount.ownerDocument;
+    if (!failure || !document2)
+      return;
+    let panel = document2.createElement("section");
+    panel.className = "webhost-scene webhost-scene--failed", panel.dataset.sceneId = id, Object.assign(panel.style, {
+      overflow: "auto",
+      color: "#fff",
+      background: "#402020",
+      padding: "8px"
     });
-    if (this.bridges.set(id, bridge), this.runtimes.set(id, runtime), await runtime.mount(), runtime.setVisible(id === this.selectedSceneId), this.visibilityDocument)
-      runtime.setDocumentVisible(!this.visibilityDocument.hidden);
-    return runtime;
+    let diagnostic = document2.createElement("p");
+    diagnostic.className = "webhost-scene__diagnostic", diagnostic.setAttribute("role", "status"), diagnostic.textContent = failure.summary;
+    let retry = document2.createElement("button");
+    if (retry.type = "button", retry.textContent = "Retry scene", retry.addEventListener("click", async () => {
+      if (this.failurePanel !== panel)
+        return;
+      retry.disabled = !0;
+      try {
+        await this.retryScene();
+      } catch {}
+    }), panel.append(diagnostic, retry), failure.previousOutput?.trim()) {
+      let details = document2.createElement("details"), label = document2.createElement("summary");
+      label.textContent = "Application output";
+      let output = document2.createElement("pre");
+      output.textContent = failure.previousOutput, output.style.whiteSpace = "pre-wrap", output.style.overflowWrap = "anywhere", details.append(label, output), panel.append(details);
+    }
+    this.sceneRoot.appendChild(panel), this.failurePanel = panel;
   }
   makeBridge(sceneId, descriptor) {
     if (this.bridgeFactory)

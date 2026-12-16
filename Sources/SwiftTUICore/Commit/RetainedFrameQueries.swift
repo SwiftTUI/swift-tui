@@ -73,15 +73,17 @@ package struct RetainedFrameIndex: Sendable {
 
     var resolvedByNodeID: [ViewNodeID: ResolvedNode] = [:]
     var resolvedStructuralIndex: [Identity: ResolvedNode] = [:]
-    Self.index(
-      frame.resolvedTree, into: &resolvedByNodeID, structuralIndex: &resolvedStructuralIndex)
+    Self.index(frame.resolvedTree, into: &resolvedByNodeID) { node in
+      resolvedStructuralIndex[node.identity] = node
+    }
     self.resolvedByNodeID = resolvedByNodeID
     self.resolvedStructuralIndex = resolvedStructuralIndex
 
     var measuredByNodeID: [ViewNodeID: MeasuredNode] = [:]
     var measuredStructuralIndex: [Identity: MeasuredNode] = [:]
-    Self.index(
-      frame.measuredTree, into: &measuredByNodeID, structuralIndex: &measuredStructuralIndex)
+    Self.index(frame.measuredTree, into: &measuredByNodeID) { node in
+      measuredStructuralIndex[node.identity] = node
+    }
     self.measuredByNodeID = measuredByNodeID
     self.measuredStructuralIndex = measuredStructuralIndex
 
@@ -92,14 +94,15 @@ package struct RetainedFrameIndex: Sendable {
     var placedFrameEntryRangesByNodeID: [ViewNodeID: Range<Int>] = [:]
     var placedFrameEntryRangesByStructuralIdentity: [Identity: Range<Int>] = [:]
     Self.index(
-      frame.placedTree,
-      parent: nil,
-      into: &placedByNodeID,
-      structuralIndex: &placedStructuralIndex,
-      parentStructuralIndex: &placedParentByStructuralIdentity,
-      placedFrameEntries: &placedFrameEntries,
-      placedFrameEntryRangesByNodeID: &placedFrameEntryRangesByNodeID,
-      placedFrameEntryRangesByStructuralIdentity: &placedFrameEntryRangesByStructuralIdentity
+      frame.placedTree, into: &placedByNodeID, ranges: &placedFrameEntryRangesByNodeID,
+      enter: { node, parent in
+        placedStructuralIndex[node.identity] = node
+        if let parent { placedParentByStructuralIdentity[node.identity] = parent }
+        placedFrameEntries.append(PlacedFrameTableEntry(node))
+      },
+      exit: { identity, range in
+        placedFrameEntryRangesByStructuralIdentity[identity] = range
+      }
     )
     self.placedByNodeID = placedByNodeID
     self.placedStructuralIndex = placedStructuralIndex
@@ -153,8 +156,8 @@ package struct RetainedFrameIndex: Sendable {
   /// value-only class (state flips, animation ticks) — patch incrementally:
   /// the structural tables carry over wholesale (walk-order key minting is a
   /// pure function of the resolved tree's shape) and only changed nodes'
-  /// phase entries are rewritten, with descent pruned wherever a paired
-  /// subtree compares equal. Structural changes fall back to a full rebuild
+  /// phase entries are rewritten, with descent pruned at shared child
+  /// storage. Structural changes fall back to a full rebuild
   /// by design: `StructuralNodeKey`s are minted in per-frame walk order, so
   /// a shape change renumbers the key space and the rebuild *is* the patch.
   /// Duplicate runtime identities also force the rebuild arm — positional
@@ -334,76 +337,69 @@ package struct RetainedFrameIndex: Sendable {
     return .init(entries: placedFrameEntries[range])
   }
 
-  private static func index(
-    _ node: ResolvedNode,
+  // Both a cold index and a shape-stable patch rebuild the node-ID tables.
+  // Visit in document order. Transparent wrappers can share an ID, so the last
+  // preorder write wins for the value and the last postorder write for its range.
+  static func index(
+    _ root: ResolvedNode,
     into storage: inout [ViewNodeID: ResolvedNode],
-    structuralIndex: inout [Identity: ResolvedNode]
+    visit: (ResolvedNode) -> Void = { _ in }
   ) {
-    if let viewNodeID = node.viewNodeID {
-      storage[viewNodeID] = node
-    }
-    structuralIndex[node.identity] = node
-    for child in node.children {
-      index(child, into: &storage, structuralIndex: &structuralIndex)
+    root.walkPreorder { node, _ in
+      if let id = node.viewNodeID { storage[id] = node }
+      visit(node)
+      return .descend
     }
   }
 
-  private static func index(
-    _ node: MeasuredNode,
+  static func index(
+    _ root: MeasuredNode,
     into storage: inout [ViewNodeID: MeasuredNode],
-    structuralIndex: inout [Identity: MeasuredNode]
+    visit: (MeasuredNode) -> Void = { _ in }
   ) {
-    if let viewNodeID = node.viewNodeID {
-      storage[viewNodeID] = node
-    }
-    structuralIndex[node.identity] = node
-    for child in node.childMeasurements {
-      index(child, into: &storage, structuralIndex: &structuralIndex)
+    root.walkPreorder { node, _ in
+      if let id = node.viewNodeID { storage[id] = node }
+      visit(node)
+      return .descend
     }
   }
 
-  private static func index(
-    _ node: PlacedNode,
-    parent: Identity?,
+  static func index(
+    _ root: PlacedNode,
     into storage: inout [ViewNodeID: PlacedNode],
-    structuralIndex: inout [Identity: PlacedNode],
-    parentStructuralIndex: inout [Identity: Identity],
-    placedFrameEntries: inout [PlacedFrameTableEntry],
-    placedFrameEntryRangesByNodeID: inout [ViewNodeID: Range<Int>],
-    placedFrameEntryRangesByStructuralIdentity: inout [Identity: Range<Int>]
+    ranges: inout [ViewNodeID: Range<Int>],
+    enter: (PlacedNode, Identity?) -> Void = { _, _ in },
+    exit: (Identity, Range<Int>) -> Void = { _, _ in }
   ) {
-    let start = placedFrameEntries.count
-    if let viewNodeID = node.viewNodeID {
-      storage[viewNodeID] = node
+    var ancestors: [(identity: Identity, id: ViewNodeID?, start: Int)] = []
+    var offset = 0
+
+    func closeSubtrees(to depth: Int) {
+      while ancestors.count > depth {
+        let frame = ancestors.removeLast()
+        let range = frame.start..<offset
+        if let id = frame.id { ranges[id] = range }
+        exit(frame.identity, range)
+      }
     }
-    structuralIndex[node.identity] = node
-    if let parent {
-      parentStructuralIndex[node.identity] = parent
+
+    root.walkPreorder { node, depth in
+      closeSubtrees(to: depth)
+      if let id = node.viewNodeID { storage[id] = node }
+      enter(node, ancestors.last?.identity)
+      ancestors.append((node.identity, node.viewNodeID, offset))
+      offset += 1
+      return .descend
     }
-    placedFrameEntries.append(
-      .init(
-        viewNodeID: node.viewNodeID,
-        identity: node.identity,
-        bounds: node.bounds,
-        namedCoordinateSpace: node.semanticMetadata.namedCoordinateSpace
-      )
-    )
-    for child in node.children {
-      index(
-        child,
-        parent: node.identity,
-        into: &storage,
-        structuralIndex: &structuralIndex,
-        parentStructuralIndex: &parentStructuralIndex,
-        placedFrameEntries: &placedFrameEntries,
-        placedFrameEntryRangesByNodeID: &placedFrameEntryRangesByNodeID,
-        placedFrameEntryRangesByStructuralIdentity: &placedFrameEntryRangesByStructuralIdentity
-      )
-    }
-    if let viewNodeID = node.viewNodeID {
-      placedFrameEntryRangesByNodeID[viewNodeID] = start..<placedFrameEntries.count
-    }
-    placedFrameEntryRangesByStructuralIdentity[node.identity] = start..<placedFrameEntries.count
+    closeSubtrees(to: 0)
+  }
+}
+
+extension PlacedFrameTableEntry {
+  init(_ node: PlacedNode) {
+    self.init(
+      viewNodeID: node.viewNodeID, identity: node.identity, bounds: node.bounds,
+      namedCoordinateSpace: node.semanticMetadata.namedCoordinateSpace)
   }
 }
 

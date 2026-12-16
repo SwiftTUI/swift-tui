@@ -8,13 +8,24 @@ import SwiftTUICore
 /// are practical. See the ``AnyView`` article for usage examples and identity
 /// behavior.
 public struct AnyView: PrimitiveView, IterativeResolvableView {
-  private let storage: AnyViewStorage
+  // Each erased closure can capture another erased view. A checkpoint may
+  // drop the entire chain in one release, independently of frame-tree owners.
+  #if os(WASI)
+    private let box: IterativeRelease<AnyViewStorage>
+    private var storage: AnyViewStorage { box.value }
+  #else
+    private let storage: AnyViewStorage
+  #endif
 
   package init<V: View>(
     scoped view: V,
     stateOwnerScope: StateOwnerScope?
   ) {
-    storage = Self.makeStorage(view, stateOwnerScope: stateOwnerScope)
+    #if os(WASI)
+      box = IterativeRelease(Self.makeStorage(view, stateOwnerScope: stateOwnerScope))
+    #else
+      storage = Self.makeStorage(view, stateOwnerScope: stateOwnerScope)
+    #endif
   }
 
   /// Erases the concrete type of `view`.
@@ -23,7 +34,7 @@ public struct AnyView: PrimitiveView, IterativeResolvableView {
   /// the erased result; see the ``AnyView`` article for identity and state
   /// behavior.
   public init<V: View>(_ view: V) {
-    storage = Self.makeStorage(view, stateOwnerScope: nil)
+    self.init(scoped: view, stateOwnerScope: nil)
   }
 
   public var body: Never {

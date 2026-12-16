@@ -93,6 +93,31 @@ the failed connection. Teardown retires its token and fragments/backlog. A repla
 new session even if it selects the same scene. `sharedViewport` requires
 `geometryRevisions`; pointer events echo the presented geometry/viewport.
 
+## Relative accessibility paths
+
+The optional capability `relativeAccessibilityPaths` defaults to false.
+A browser declares it in WebSocket `caps` or sets
+`SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS=1` at WASI startup.
+Without the capability, each accessibility node has a string `id` and an
+optional string `parentId`.
+
+With the capability, a writer may replace those two fields with a single
+`id: [parentIndex, suffix]`. The index is a nonnegative integer strictly
+less than the current row's zero-based position in this frame's
+`accessibilityTree`. The suffix is a string that starts with `/`, including
+that separator. Omit `parentId` on this row. A tree may mix both forms.
+
+Read in array order. Set `parentId` to the referenced row's expanded ID and
+`id` to that string followed by the exact suffix. Apply no decoding or
+normalization to the paths. Both full and delta frames start with an empty
+index. References never cross a frame boundary. Action targets and other
+identity fields keep their original spelling.
+
+A reader rejects the frame before committing any state if a reference is
+invalid or if a tree using this form would exceed 4 MiB of expanded UTF-8
+`id` and `parentId` strings in total. Count the inherited bytes before
+concatenation. The ordinary record and entry limits still apply.
+
 ## Ordered scene catalogs
 
 Canonical JSON uses `defaultSceneId`. Readers accept the historical

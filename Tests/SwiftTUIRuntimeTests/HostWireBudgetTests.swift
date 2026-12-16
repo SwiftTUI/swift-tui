@@ -56,6 +56,109 @@ import Testing
     #expect(encoded.contains("\"required\":true"))
   }
 
+  @Test func relativePathsAreFrameLocalAndLossless() throws {
+    let root = Identity(components: ["Root"])
+    let group = Identity(components: ["Root", "a/b", "g"])
+    let leaf = Identity(components: ["Root", "a/b", "g", "é", "x\n\""])
+    let other = Identity(components: ["Other"])
+    func row(_ id: Identity, _ parent: Identity? = nil) -> AccessibilityNode {
+      AccessibilityNode(identity: id, parentIdentity: parent, rect: .zero, role: .group)
+    }
+    let first = [row(root), row(group, root), row(leaf, group), row(other, root)]
+    let next = [row(group, root), row(leaf, group), row(root)]
+    var state = HostWireCapabilities(
+      acceptsDeltaFrames: true, relativeAccessibilityPaths: true
+    ).negotiatedEncodingState(epochID: 1)
+
+    for (index, nodes) in [first, next].enumerated() {
+      let frame = SemanticFrame(
+        sequence: 1, raster: .init(size: .init(width: 1, height: 1), lines: ["X"]),
+        semantics: .init(accessibilityNodes: nodes), focusedIdentity: nil, rasterDamage: .init()
+      )
+      let record = HostWireFrameEncoder.encode(frame, state: &state)
+      #expect(record.contains("\"encoding\":\"delta\"") == (index == 1))
+      let json = Data(record.dropFirst("\u{1E}surface:".count).utf8)
+      let object = try #require(JSONSerialization.jsonObject(with: json) as? [String: Any])
+      let tree = try #require(object["accessibilityTree"] as? [[String: Any]])
+      try #require(tree.count == nodes.count)
+      // A reference can only point into the current record. The group at the
+      // head of the delta retains its literal parent even after a full frame.
+      #expect(tree.first?["id"] as? String == nodes.first?.identity.path)
+      var expanded: [String] = []
+      var references = 0
+      for (node, encoded) in zip(nodes, tree) {
+        let id: String
+        let parent: String?
+        if let tuple = encoded["id"] as? [Any] {
+          try #require(tuple.count == 2)
+          let offset = try #require(tuple.first as? Int)
+          let suffix = try #require(tuple.last as? String)
+          try #require(expanded.indices.contains(offset))
+          let prefix = expanded[offset]
+          #expect(encoded["parentId"] == nil)
+          #expect(suffix.hasPrefix("/"))
+          references += 1
+          parent = prefix
+          id = prefix + suffix
+        } else {
+          id = try #require(encoded["id"] as? String)
+          parent = encoded["parentId"] as? String
+        }
+        #expect(id.utf8.elementsEqual(node.identity.path.utf8))
+        #expect(parent == node.parentIdentity?.path)
+        expanded.append(id)
+      }
+      #expect(references == (index == 0 ? 2 : 1))
+      let undeclared = HostWireFrameEncoder.encode(frame)
+      #expect(!undeclared.contains("\"id\":["))
+    }
+  }
+
+  @Test func canonicalUnicodeEqualityCannotChangeWireBytes() throws {
+    let composed = Identity(components: ["é"])
+    let decomposed = Identity(components: ["e\u{301}"])
+    let leaf = Identity(components: ["e\u{301}", "x"])
+    let nodes = [
+      AccessibilityNode(identity: composed, rect: .zero, role: .group),
+      AccessibilityNode(identity: leaf, parentIdentity: composed, rect: .zero, role: .button),
+      AccessibilityNode(identity: leaf, parentIdentity: decomposed, rect: .zero, role: .button),
+    ]
+    let frame = SemanticFrame(
+      sequence: 1, raster: .init(size: .init(width: 1, height: 1), lines: ["X"]),
+      semantics: .init(accessibilityNodes: nodes), focusedIdentity: nil)
+    var compact = HostWireCapabilities(relativeAccessibilityPaths: true).negotiatedEncodingState(
+      epochID: 7)
+    var literal = HostWireCapabilities().negotiatedEncodingState(epochID: 7)
+    let first = HostWireFrameEncoder.encode(frame, state: &compact)
+    let second = HostWireFrameEncoder.encode(frame, state: &literal)
+    #expect(first.utf8.elementsEqual(second.utf8))
+  }
+
+  @Test func compactPathsStillChargeExpandedStringsAndRecoverOnTheNextFrame() {
+    let prefix = String(repeating: "a", count: HostWireBudget.recordBytes / 2)
+    let parent = Identity(components: [prefix])
+    let leaf = Identity(components: [prefix, "x"])
+    let nodes = [
+      AccessibilityNode(identity: parent, rect: .zero, role: .group),
+      AccessibilityNode(identity: leaf, parentIdentity: parent, rect: .zero, role: .button),
+    ]
+    var state = HostWireCapabilities(relativeAccessibilityPaths: true).negotiatedEncodingState()
+    var frame = SemanticFrame(
+      sequence: 1, raster: .init(size: .init(width: 1, height: 1), lines: ["X"]),
+      semantics: .init(accessibilityNodes: nodes), focusedIdentity: nil)
+    let fallback = HostWireFrameEncoder.encodeReportingFailure(
+      .init(frame.hostProjection), fallbackBackground: .black, state: &state)
+    #expect(fallback.runtimeIssue?.code == "accessibility.budgetExceeded")
+    #expect(!fallback.record.contains("accessibilityTree"))
+    #expect(fallback.record.contains("\"rows\""))
+    #expect(state.recordsEncoded == 1)
+    frame.semantics = .init(accessibilityNodes: [
+      AccessibilityNode(identity: Identity(components: ["visible"]), rect: .zero, role: .button)
+    ])
+    #expect(HostWireFrameEncoder.encode(frame, state: &state).contains("\"id\":\"visible\""))
+    #expect(!state.omitsAccessibility)
+  }
+
   @Test func diagnosticBudgetIncludesHeaderAndEscaping() {
     let baseline = FrameDiagnosticRecord(frameNumber: 1, causeSummary: "")
     let baselineBytes = HostWireFrameEncoder.encodeFrameDiagnostic(baseline).utf8.count - 1

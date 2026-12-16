@@ -1733,6 +1733,106 @@ struct AnimationPipelineIntegrationTests {
 @MainActor
 @Suite("AnimationController property animations")
 struct AnimationControllerPropertyTests {
+  @Test("the animation diff reaches a deep leaf and resumes its ancestors' siblings")
+  func deepResolvedTreeDiff() {
+    let depth = 1_024
+    let leaf = testIdentity("Deep", "Leaf")
+    let sibling = testIdentity("Deep", "Sibling")
+    let root = testIdentity("Deep", "Root")
+    let controller = AnimationController()
+    func tree(opacity: Double) -> ResolvedNode {
+      var metadata = DrawMetadata()
+      metadata.baseStyle.explicitOpacity = opacity
+      var chain = ResolvedNode(identity: leaf, kind: .view(.text), drawMetadata: metadata)
+      for index in 0..<depth {
+        chain = ResolvedNode(
+          identity: testIdentity("Deep", "\(index)"), kind: .view(.padding), children: [chain])
+      }
+      return ResolvedNode(
+        identity: root, kind: .root,
+        children: [chain, ResolvedNode(identity: sibling, kind: .view(.text))])
+    }
+    var initial = tree(opacity: 1)
+    var updated = tree(opacity: 0.25)
+    defer {
+      // Isolate the diff's stack cost from recursive destruction of [ResolvedNode].
+      controller.reset()
+      initial.flattenForRelease()
+      updated.flattenForRelease()
+    }
+    let time = MonotonicInstant.now()
+    controller.processResolvedTree(initial, transaction: .init(), timestamp: time)
+    #expect(controller.lastResolvedTreeProcessedNodeCount == depth + 3)
+
+    let animation = Animation.linear(duration: .seconds(1))
+    var transaction = TransactionSnapshot()
+    transaction.animationRequest = .animate(animation.animationBox)
+    controller.processResolvedTree(updated, transaction: transaction, timestamp: time)
+    let state = controller.debugStateSnapshot()
+    #expect(controller.lastResolvedTreeProcessedNodeCount == depth + 3)
+    #expect(state.previousParentByIdentity[leaf] == testIdentity("Deep", "0"))
+    #expect(state.previousParentByIdentity[sibling] == root)
+    #expect(state.previousChildIndexByIdentity[sibling] == 1)
+    #expect(
+      state.activeAnimationBoxesByKey[.init(identity: leaf, slot: .opacity)]
+        == animation.animationBox)
+  }
+
+  @Test("siblings resume the parent's animation scope and evaluation state")
+  func siblingTransactionInheritance() {
+    let controller = AnimationController()
+    let frame = Animation.linear(duration: .seconds(1))
+    let outer = Animation.easeIn(duration: .milliseconds(250))
+    let freshID = ViewNodeID(rawValue: 2)
+    let fresh = testIdentity("Fresh")
+    let restored = testIdentity("Restored")
+    let disabled = testIdentity("Disabled")
+    let sibling = testIdentity("Sibling")
+    func tree(opacity: Double) -> ResolvedNode {
+      var metadata = DrawMetadata()
+      metadata.baseStyle.explicitOpacity = opacity
+      var scope = TransactionSnapshot()
+      scope.scopeRole = .scopeRoot
+      scope.animationRequest = .animate(outer.animationBox)
+      var suppressed = TransactionSnapshot()
+      suppressed.animationRequest = .disabled
+      var placeholder = TransactionSnapshot()
+      placeholder.scopeRole = .restoresOuter
+      let branch = ResolvedNode(
+        viewNodeID: .init(rawValue: 1), identity: testIdentity("Branch"), kind: .view(.group),
+        children: [
+          ResolvedNode(
+            viewNodeID: freshID, identity: fresh, kind: .view(.text),
+            transactionSnapshot: placeholder, drawMetadata: metadata),
+          ResolvedNode(
+            identity: restored, kind: .view(.text),
+            transactionSnapshot: placeholder, drawMetadata: metadata),
+          ResolvedNode(identity: disabled, kind: .view(.text), drawMetadata: metadata),
+        ], transactionSnapshot: suppressed)
+      return ResolvedNode(
+        identity: testIdentity("Root"), kind: .root,
+        children: [
+          branch, ResolvedNode(identity: sibling, kind: .view(.text), drawMetadata: metadata),
+        ],
+        transactionSnapshot: scope)
+    }
+    let time = MonotonicInstant.now()
+    controller.processResolvedTree(tree(opacity: 1), transaction: .init(), timestamp: time)
+    var transaction = TransactionSnapshot()
+    transaction.animationRequest = .animate(frame.animationBox)
+    controller.processResolvedTree(
+      tree(opacity: 0.25), transactionPlan: .init(base: transaction), timestamp: time,
+      evaluatedNodeIDs: [freshID])
+
+    // Only the newly evaluated child starts from the frame's transaction.
+    // Its siblings respectively restore the outer scope and inherit the disabled branch.
+    let boxes = controller.debugStateSnapshot().activeAnimationBoxesByKey
+    #expect(boxes[.init(identity: fresh, slot: .opacity)] == frame.animationBox)
+    #expect(boxes[.init(identity: restored, slot: .opacity)] == outer.animationBox)
+    #expect(boxes[.init(identity: disabled, slot: .opacity)] == nil)
+    #expect(boxes[.init(identity: sibling, slot: .opacity)] == outer.animationBox)
+  }
+
   @Test(
     "flexibleFrame maxWidth animates via frameWidth + preserves other dimensions"
   )

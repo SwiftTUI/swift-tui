@@ -188,8 +188,7 @@ package enum HostWireFrameEncoder {
   ) -> EncodingOutcome {
     var candidate = state
     do {
-      try HostWireBudget.validate(model)
-      let output = try encodeAdmitted(
+      let output = try encodeWithinBudget(
         model, fallbackBackground: fallbackBackground, state: &candidate)
       candidate.omitsAccessibility = false
       state = candidate
@@ -202,8 +201,7 @@ package enum HostWireFrameEncoder {
         // generation. Retry from the last delivered state, not that candidate.
         var retry = state
         do {
-          try HostWireBudget.validate(fallback)
-          let output = try encodeAdmitted(
+          let output = try encodeWithinBudget(
             fallback, fallbackBackground: fallbackBackground, state: &retry)
           let issue = state.omitsAccessibility ? nil : HostWireBudget.accessibilityOmissionIssue
           retry.omitsAccessibility = true
@@ -221,15 +219,19 @@ package enum HostWireFrameEncoder {
     }
   }
 
-  private static func encodeAdmitted(
+  private static func encodeWithinBudget(
     _ model: HostWireFrameModel,
     fallbackBackground: Color,
     state: inout HostWireEncodingState
   ) throws -> String {
+    let paths = try HostWireBudget.validate(
+      model, relativeAccessibilityPaths: state.relativeAccessibilityPathsEnabled)
+    let accessibilityTree = try encodeAccessibilityTree(model.accessibilityNodes, paths: paths)
     guard state.deltaEnabled else {
       let generation = state.nextGen()
       return try encodeFull(
         model,
+        accessibilityTree: accessibilityTree,
         fallbackBackground: fallbackBackground,
         epochID: state.epochID,
         generation: generation,
@@ -245,6 +247,7 @@ package enum HostWireFrameEncoder {
       let generation = state.nextGen()
       let full = try encodeFull(
         model,
+        accessibilityTree: accessibilityTree,
         fallbackBackground: fallbackBackground,
         epochID: state.epochID,
         generation: generation,
@@ -258,6 +261,7 @@ package enum HostWireFrameEncoder {
     case .delta(let damage):
       if let output = try encodeDelta(
         model,
+        accessibilityTree: accessibilityTree,
         damage: damage,
         fallbackBackground: fallbackBackground,
         state: &state
@@ -268,6 +272,7 @@ package enum HostWireFrameEncoder {
       let generation = state.nextGen()
       let full = try encodeFull(
         model,
+        accessibilityTree: accessibilityTree,
         fallbackBackground: fallbackBackground,
         epochID: state.epochID,
         generation: generation,
@@ -283,6 +288,7 @@ package enum HostWireFrameEncoder {
 
   private static func encodeFull(
     _ model: HostWireFrameModel,
+    accessibilityTree: [String],
     fallbackBackground: Color,
     epochID: HostWireEpochID,
     generation: HostWireGeneration,
@@ -303,7 +309,6 @@ package enum HostWireFrameEncoder {
       guard rowBytes <= HostWireBudget.recordBytes else { throw HostWireBudget.Exceeded.limit }
       rows.append(encoded)
     }
-    let accessibilityTree = try encodeAccessibilityTree(model.accessibilityNodes)
     let accessibilityAnnouncements = try encodeAccessibilityAnnouncements(
       model.accessibilityAnnouncements
     )
@@ -365,6 +370,7 @@ package enum HostWireFrameEncoder {
 
   private static func encodeDelta(
     _ model: HostWireFrameModel,
+    accessibilityTree: [String],
     damage: HostDamage,
     fallbackBackground: Color,
     state: inout HostWireEncodingState
@@ -389,7 +395,6 @@ package enum HostWireFrameEncoder {
       guard rowBytes <= HostWireBudget.recordBytes else { throw HostWireBudget.Exceeded.limit }
       deltaRows.append("[\(rowIndex),\(encodedRow)]")
     }
-    let accessibilityTree = try encodeAccessibilityTree(model.accessibilityNodes)
     let accessibilityAnnouncements = try encodeAccessibilityAnnouncements(
       model.accessibilityAnnouncements
     )
@@ -701,12 +706,18 @@ package enum HostWireFrameEncoder {
   }
 
   private static func encodeAccessibilityTree(
-    _ nodes: [HostWireFrameModel.WireAccessibilityNode]
+    _ nodes: [HostWireFrameModel.WireAccessibilityNode],
+    paths: [HostWireFrameModel.AccessibilityPath]
   ) throws -> [String] {
     try HostWireBudget.collect(
-      nodes.lazy.map { node in
+      zip(nodes, paths).lazy.map { node, path in
+        let id: String
+        switch path {
+        case .literal(let value, _): id = jsonString(value)
+        case .relative(let parent, let suffix): id = "[\(parent),\(jsonString(suffix))]"
+        }
         var fields = [
-          "\"id\":\(jsonString(node.idPath))",
+          "\"id\":\(id)",
           "\"rect\":\(encodeRect(node.rect))",
           "\"role\":\(jsonString(node.roleToken))",
           "\"isFocused\":\(node.isFocused ? "true" : "false")",
@@ -719,7 +730,7 @@ package enum HostWireFrameEncoder {
         if node.isAccessibilityFocused {
           fields.append("\"isAccessibilityFocused\":true")
         }
-        if let parentIDPath = node.parentIDPath {
+        if case .literal(_, let parentIDPath?) = path {
           fields.append("\"parentId\":\(jsonString(parentIDPath))")
         }
         if let label = node.label {

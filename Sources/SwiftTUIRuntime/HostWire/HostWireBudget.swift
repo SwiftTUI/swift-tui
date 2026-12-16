@@ -100,7 +100,12 @@ package enum HostWireBudget {
     )
   }
 
-  package static func validate(_ model: HostWireFrameModel) throws {
+  /// Admit the expanded paths even when the transport can send a reference.
+  /// Carry their wire forms into the encoder, so a chain never builds the
+  /// same long prefix again at each descendant.
+  static func validate(
+    _ model: HostWireFrameModel, relativeAccessibilityPaths: Bool
+  ) throws -> [HostWireFrameModel.AccessibilityPath] {
     guard admits(model.gridSize), model.surface.cells.count <= model.gridSize.height,
       model.imageAttachments.count <= images,
       model.accessibilityNodes.count <= metadataEntries,
@@ -121,11 +126,13 @@ package enum HostWireBudget {
       throw Exceeded.limit
     }
     var stringBytes = 0
-    func charge(_ text: String?) throws {
-      guard let text else { return }
-      let bytes = try jsonStringBytes(text)
+    func chargeBytes(_ bytes: Int) throws {
       guard bytes <= recordBytes - stringBytes else { throw Exceeded.limit }
       stringBytes += bytes
+    }
+    func charge(_ text: String?) throws {
+      guard let text else { return }
+      try chargeBytes(jsonStringBytes(text))
     }
     var links: Set<String> = []
     for row in model.surface.cells {
@@ -135,9 +142,28 @@ package enum HostWireBudget {
         if let link = cell.hyperlink, links.insert(link).inserted { try charge(link) }
       }
     }
-    for node in model.accessibilityNodes {
-      try charge(node.idPath)
-      try charge(node.parentIDPath)
+    var paths: [HostWireFrameModel.AccessibilityPath] = []
+    paths.reserveCapacity(model.accessibilityNodes.count)
+    var prior: [Identity: (row: Int, bytes: Int)] = [:]
+    for (row, node) in model.accessibilityNodes.enumerated() {
+      let idBytes: Int
+      if relativeAccessibilityPaths,
+        let parent = node.parentIdentity, let match = prior[parent],
+        let suffix = node.suffix(relativeTo: model.accessibilityNodes[match.row].identity)
+      {
+        // Both counts include JSON quotes. The concatenation needs one pair.
+        idBytes = try match.bytes + jsonStringBytes(suffix) - 2
+        try chargeBytes(idBytes + match.bytes)
+        paths.append(.relative(parentIndex: match.row, suffix: suffix))
+      } else {
+        let id = node.identity.path
+        let parentID = node.parentIdentity?.path
+        idBytes = try jsonStringBytes(id)
+        try chargeBytes(idBytes)
+        try charge(parentID)
+        paths.append(.literal(id: id, parentID: parentID))
+      }
+      if relativeAccessibilityPaths { prior[node.identity] = (row, idBytes) }
       try charge(node.roleToken)
       try charge(node.label)
       try charge(node.hint)
@@ -199,10 +225,13 @@ package enum HostWireBudget {
         else { throw Exceeded.limit }
       }
     }
+    return paths
   }
 
   /// Checks JSON escaping before constructing the escaped copy.
   package static func jsonStringBytes(_ text: String) throws(Exceeded) -> Int {
+    guard text.utf8.count <= recordBytes - 2 else { throw Exceeded.limit }
+    if JSONStringEncoding.isUnescapedASCII(text) { return text.utf8.count + 2 }
     var count = 2
     for scalar in text.unicodeScalars {
       count += JSONStringEncoding.byteCount(of: scalar)

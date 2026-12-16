@@ -621,11 +621,32 @@
       "required": [],
       "additionalProperties": true
     },
+    "relativeAccessibilityPath": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/safeInteger"
+        },
+        {
+          "type": "string",
+          "pattern": "^/"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
     "accessibilityNode": {
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/relativeAccessibilityPath"
+            }
+          ]
         },
         "parentId": {
           "type": "string"
@@ -722,6 +743,20 @@
             "type": "string",
             "minLength": 1
           }
+        }
+      },
+      "if": {
+        "properties": {
+          "id": {
+            "type": "array"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "parentId"
+          ]
         }
       },
       "required": [
@@ -1125,6 +1160,9 @@
           "type": "boolean"
         },
         "sharedViewport": {
+          "type": "boolean"
+        },
+        "relativeAccessibilityPaths": {
           "type": "boolean"
         }
       },

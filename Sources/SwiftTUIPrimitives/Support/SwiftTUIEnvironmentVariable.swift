@@ -26,6 +26,8 @@ package struct SwiftTUIEnvironmentVariable: RawRepresentable, Hashable, Sendable
   package static let focusMoveNarrowing = Self(rawValue: "SWIFTTUI_FOCUS_MOVE_NARROWING")
   package static let geometryRevisions = Self(rawValue: "SWIFTTUI_GEOMETRY_REVISIONS")
   package static let hostWireDelta = Self(rawValue: "SWIFTTUI_HOST_WIRE_DELTA")
+  package static let hostWireRelativeAccessibilityPaths = Self(
+    rawValue: "SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS")
   package static let hostWireStyleAppend = Self(rawValue: "SWIFTTUI_HOST_WIRE_STYLE_APPEND")
   package static let hotReloadModule = Self(rawValue: "SWIFTTUI_HOT_RELOAD_MODULE")
   package static let hotReloadSpool = Self(rawValue: "SWIFTTUI_HOT_RELOAD_SPOOL")

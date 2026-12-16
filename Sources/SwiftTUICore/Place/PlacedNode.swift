@@ -189,6 +189,9 @@ package struct PlacedNode: Equatable, Sendable {
     semanticMetadata.scrollRole == nil ? contentBounds : bounds
   }
   package var clipBounds: CellRect?
+  #if os(WASI)
+    @SegmentedChildren
+  #endif
   package var children: [PlacedNode] {
     didSet {
       recomputeSubtreeAggregates()
@@ -562,40 +565,47 @@ extension PlacedNode {
   package static func == (lhs: Self, rhs: Self) -> Bool {
     var pending: [(Self, Self)] = [(lhs, rhs)]
     while let (lhs, rhs) = pending.popLast() {
-      guard
-        lhs.subtreeNodeCount == rhs.subtreeNodeCount,
-        lhs.identity == rhs.identity,
-        lhs.kind == rhs.kind,
-        lhs.environmentSnapshot == rhs.environmentSnapshot,
-        lhs.bounds == rhs.bounds,
-        lhs.contentBounds == rhs.contentBounds,
-        lhs.clipBounds == rhs.clipBounds,
-        lhs.children.count == rhs.children.count,
-        lhs.semanticRole == rhs.semanticRole,
-        lhs.layoutMetadata == rhs.layoutMetadata,
-        lhs.drawMetadata == rhs.drawMetadata,
-        lhs.drawEffects == rhs.drawEffects,
-        lhs.surfaceComposition == rhs.surfaceComposition,
-        lhs.semanticMetadata == rhs.semanticMetadata,
-        lhs.lifecycleMetadata == rhs.lifecycleMetadata,
-        lhs.drawPayload == rhs.drawPayload,
-        lhs.layoutBehavior == rhs.layoutBehavior,
-        lhs.isTransient == rhs.isTransient,
-        lhs.matchedGeometry == rhs.matchedGeometry,
-        lhs.placementMetadata == rhs.placementMetadata
-      else {
-        return false
-      }
+      guard Self.haveEqualNodeFields(lhs, rhs) else { return false }
       for index in lhs.children.indices.reversed() {
         pending.append((lhs.children[index], rhs.children[index]))
       }
     }
     return true
   }
+
+  /// The retained index compares children separately so it can propagate a
+  /// changed leaf to its ancestors without re-comparing the entire subtree.
+  static func haveEqualNodeFields(_ lhs: Self, _ rhs: Self) -> Bool {
+    guard
+      lhs.subtreeNodeCount == rhs.subtreeNodeCount,
+      lhs.identity == rhs.identity,
+      lhs.kind == rhs.kind,
+      lhs.environmentSnapshot == rhs.environmentSnapshot,
+      lhs.bounds == rhs.bounds,
+      lhs.contentBounds == rhs.contentBounds,
+      lhs.clipBounds == rhs.clipBounds,
+      lhs.children.count == rhs.children.count,
+      lhs.semanticRole == rhs.semanticRole,
+      lhs.layoutMetadata == rhs.layoutMetadata,
+      lhs.drawMetadata == rhs.drawMetadata,
+      lhs.drawEffects == rhs.drawEffects,
+      lhs.surfaceComposition == rhs.surfaceComposition,
+      lhs.semanticMetadata == rhs.semanticMetadata,
+      lhs.lifecycleMetadata == rhs.lifecycleMetadata,
+      lhs.drawPayload == rhs.drawPayload,
+      lhs.layoutBehavior == rhs.layoutBehavior,
+      lhs.isTransient == rhs.isTransient,
+      lhs.matchedGeometry == rhs.matchedGeometry,
+      lhs.placementMetadata == rhs.placementMetadata
+    else {
+      return false
+    }
+    return true
+  }
 }
 
 extension PlacedNode: DeeplyNestedValueTree {
-  package var _childrenForRelease: [PlacedNode] {
+  package var _treeChildren: [PlacedNode] {
     get { children }
     set { children = newValue }
   }
@@ -606,3 +616,9 @@ extension PlacedNode: DeeplyNestedValueTree {
 private let defaultSemanticMetadata = SemanticMetadata()
 private let intrinsicLayoutBehavior = LayoutBehavior.intrinsic
 private let emptyPlacementMetadata = PlacedNodePlacementMetadata()
+
+#if os(WASI)
+  extension PlacedNode: SegmentedTreeNode {
+    package var unprotectedChildDepth: UInt8 { $children }
+  }
+#endif

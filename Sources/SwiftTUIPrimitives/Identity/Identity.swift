@@ -385,6 +385,12 @@ package struct StructuralPath: Hashable, Sendable, Codable, CustomStringConverti
     )
   }
 
+  /// A negative filter for subtree comparisons. Equal hashes still require
+  /// exact component equality before a cached result can be used.
+  package func definitelyDiffers(from other: Self) -> Bool {
+    precomputedHash != other.precomputedHash || components.count != other.components.count
+  }
+
   package static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.precomputedHash == rhs.precomputedHash && lhs.components == rhs.components
   }

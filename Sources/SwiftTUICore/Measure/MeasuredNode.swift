@@ -326,6 +326,9 @@ package struct MeasuredNode: Equatable, Sendable {
   /// the layout's `sizeThatFits`, so these are not its inputs, and the probes
   /// that `sizeThatFits` makes are not here. Placement measures each child
   /// again at the proposal that the layout gives it in `placeSubviews`.
+  #if os(WASI)
+    @SegmentedChildren
+  #endif
   package var childMeasurements: [MeasuredNode] {
     didSet {
       isEstimateDerived = isEstimateDerived || childMeasurements.contains { $0.isEstimateDerived }
@@ -440,31 +443,44 @@ package struct MeasuredNode: Equatable, Sendable {
     var pending: [(Self, Self)] = [(lhs, rhs)]
     while let (lhs, rhs) = pending.popLast() {
       if Mode.isEnabled { work.measuredEqualityNodes += 1 }
-      guard
-        lhs.subtreeNodeCount == rhs.subtreeNodeCount,
-        lhs.isEstimateDerived == rhs.isEstimateDerived,
-        lhs.viewNodeID == rhs.viewNodeID,
-        lhs.identity == rhs.identity,
-        lhs.proposal == rhs.proposal,
-        lhs.measuredSize == rhs.measuredSize,
-        lhs.containerAllocationSnapshot == rhs.containerAllocationSnapshot,
-        lhs.childMeasurements.count == rhs.childMeasurements.count
-      else {
-        return false
-      }
+      guard Self.haveEqualNodeFields(lhs, rhs) else { return false }
       for index in lhs.childMeasurements.indices.reversed() {
         pending.append((lhs.childMeasurements[index], rhs.childMeasurements[index]))
       }
     }
     return true
   }
+
+  /// The retained index compares children separately so it can propagate a
+  /// changed leaf to its ancestors without re-comparing the entire subtree.
+  static func haveEqualNodeFields(_ lhs: Self, _ rhs: Self) -> Bool {
+    guard
+      lhs.subtreeNodeCount == rhs.subtreeNodeCount,
+      lhs.isEstimateDerived == rhs.isEstimateDerived,
+      lhs.viewNodeID == rhs.viewNodeID,
+      lhs.identity == rhs.identity,
+      lhs.proposal == rhs.proposal,
+      lhs.measuredSize == rhs.measuredSize,
+      lhs.containerAllocationSnapshot == rhs.containerAllocationSnapshot,
+      lhs.childMeasurements.count == rhs.childMeasurements.count
+    else {
+      return false
+    }
+    return true
+  }
 }
 
 extension MeasuredNode: DeeplyNestedValueTree {
-  package var _childrenForRelease: [MeasuredNode] {
+  package var _treeChildren: [MeasuredNode] {
     get { childMeasurements }
     set { childMeasurements = newValue }
   }
 }
 
 /// Interface implemented by low-level custom layouts.
+
+#if os(WASI)
+  extension MeasuredNode: SegmentedTreeNode {
+    package var unprotectedChildDepth: UInt8 { $childMeasurements }
+  }
+#endif

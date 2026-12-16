@@ -6,8 +6,8 @@
 // index whose structural tables are byte-identical to the previous frame's.
 // That is the patch window: carry the structural frame, parent map, and both
 // identity-keyed range tables forward untouched, pair the new trees against
-// the previous ones positionally, prune descent wherever a paired subtree
-// compares equal, and rewrite only the changed nodes' identity-keyed entries
+// the previous ones positionally, prune shared child storage, and rewrite
+// only the changed nodes' identity-keyed entries
 // plus their flat placed-entry slots.
 //
 // Two table families deliberately do NOT patch surgically:
@@ -59,6 +59,10 @@ extension RetainedFrameIndex {
         previous.resolvedStructuralIndex[previousResolvedRootIdentity],
       let previousMeasuredRoot =
         previous.measuredStructuralIndex[frame.measuredTree.identity],
+      // Indexed rows can appear only during layout. If two rows share
+      // an identity, patching just the earlier one would change the winner.
+      previous.measuredStructuralIndex.count == previousMeasuredRoot.subtreeNodeCount,
+      previous.placedStructuralIndex.count == previous.placedFrameEntries.count,
       previous.placedRoot.identity == frame.placedTree.identity,
       previous.placedFrameEntries.count == frame.placedTree.subtreeNodeCount
     else {
@@ -101,16 +105,16 @@ extension RetainedFrameIndex {
     }
 
     var resolvedByNodeID: [ViewNodeID: ResolvedNode] = [:]
-    Self.rebuildNodeIDTable(root: frame.resolvedTree, into: &resolvedByNodeID)
+    Self.index(frame.resolvedTree, into: &resolvedByNodeID)
 
     var measuredByNodeID: [ViewNodeID: MeasuredNode] = [:]
-    Self.rebuildNodeIDTable(root: frame.measuredTree, into: &measuredByNodeID)
+    Self.index(frame.measuredTree, into: &measuredByNodeID)
 
     var placedByNodeID: [ViewNodeID: PlacedNode] = [:]
     var placedRangesByNodeID: [ViewNodeID: Range<Int>] = [:]
-    Self.rebuildPlacedNodeIDTables(
-      root: frame.placedTree,
-      storage: &placedByNodeID,
+    Self.index(
+      frame.placedTree,
+      into: &placedByNodeID,
       ranges: &placedRangesByNodeID
     )
 
@@ -132,206 +136,100 @@ extension RetainedFrameIndex {
     )
   }
 
-  // Each walk below is an explicit-stack pairing (never native recursion —
-  // this runs on the small-stack frame-tail worker) that returns `false` on
-  // any shape mismatch. Children push reversed so siblings pop in document
-  // order, matching the rebuild's depth-first write order.
-  //
-  // Resolved and placed descent prunes on `==` PLUS a paired `viewNodeID`
-  // walk: `ResolvedNode` and `PlacedNode` deliberately exclude `viewNodeID`
-  // from `==` (their equivalence currency is content), but the retained
-  // node values and the flat placed-entry table carry ids a consumer can
-  // read, so a subtree that is content-equal yet re-stamped must still be
-  // visited. `MeasuredNode.==` includes `viewNodeID`, so its prune needs no
-  // second walk.
-
-  private static func patchResolvedIdentityTable(
-    new newRoot: ResolvedNode,
-    previous previousRoot: ResolvedNode,
-    byIdentity: inout [Identity: ResolvedNode]
+  // Compare each pair once. Tree equality at every ancestor used to re-read
+  // a changed leaf (and every long identity leading to it) once per level.
+  // A retained entry owns its descendants, so a change also replaces all
+  // enclosing entries. Delay those writes until the first difference, then
+  // flush the path in preorder. An equal branch drops out at its end offset.
+  // Each ancestor is added and removed at most once.
+  private static func patch<Node>(
+    _ root: Node,
+    against previousRoot: Node,
+    children: (Node) -> [Node],
+    size: (Node) -> Int,
+    sameShape: (Node, Node) -> Bool,
+    sameFields: (Node, Node) -> Bool,
+    replace: (Node, Int) -> Void
   ) -> Bool {
-    var pending: [(ResolvedNode, ResolvedNode)] = [(newRoot, previousRoot)]
+    var pending = [(root, previousRoot)]
+    var ancestors: [(node: Node, start: Int, end: Int)] = []
+    var offset = 0
     while let (new, previous) = pending.popLast() {
-      guard
-        new.identity == previous.identity,
-        new.kind == previous.kind,
-        new.structuralPath == previous.structuralPath,
-        new.children.count == previous.children.count
-      else {
-        return false
+      let count = size(new)
+      let current = children(new)
+      let old = children(previous)
+      guard count == size(previous), current.count == old.count,
+        sameShape(new, previous)
+      else { return false }
+
+      while let last = ancestors.last, last.end <= offset {
+        ancestors.removeLast()
       }
-      if new == previous, pairedViewNodeIDsEqual(new, previous) {
-        continue
+      // Identical child storage also proves that every descendant's node ID
+      // is unchanged. Ordinary resolved and placed equality omits those IDs.
+      let shared = current.isTriviallyIdentical(to: old)
+      if !sameFields(new, previous) {
+        for ancestor in ancestors { replace(ancestor.node, ancestor.start) }
+        ancestors.removeAll(keepingCapacity: true)
+        replace(new, offset)
+      } else if !shared && !current.isEmpty {
+        ancestors.append((new, offset, offset + count))
       }
-      byIdentity[new.identity] = new
-      for index in new.children.indices.reversed() {
-        pending.append((new.children[index], previous.children[index]))
+      if shared {
+        offset += count
+      } else {
+        offset += 1
+        for index in current.indices.reversed() {
+          pending.append((current[index], old[index]))
+        }
       }
     }
     return true
+  }
+
+  private static func patchResolvedIdentityTable(
+    new: ResolvedNode,
+    previous: ResolvedNode,
+    byIdentity: inout [Identity: ResolvedNode]
+  ) -> Bool {
+    patch(
+      new, against: previous, children: { $0.children }, size: { $0.subtreeNodeCount },
+      sameShape: {
+        $0.identity == $1.identity && $0.kind == $1.kind
+          && $0.structuralPath == $1.structuralPath
+      },
+      sameFields: { $0.viewNodeID == $1.viewNodeID && ResolvedNode.haveEqualNodeFields($0, $1) },
+      replace: { node, _ in byIdentity[node.identity] = node }
+    )
   }
 
   private static func patchMeasuredIdentityTable(
-    new newRoot: MeasuredNode,
-    previous previousRoot: MeasuredNode,
+    new: MeasuredNode,
+    previous: MeasuredNode,
     byIdentity: inout [Identity: MeasuredNode]
   ) -> Bool {
-    var pending: [(MeasuredNode, MeasuredNode)] = [(newRoot, previousRoot)]
-    while let (new, previous) = pending.popLast() {
-      guard
-        new.identity == previous.identity,
-        new.childMeasurements.count == previous.childMeasurements.count
-      else {
-        return false
-      }
-      if new == previous {
-        continue
-      }
-      byIdentity[new.identity] = new
-      for index in new.childMeasurements.indices.reversed() {
-        pending.append((new.childMeasurements[index], previous.childMeasurements[index]))
-      }
-    }
-    return true
+    patch(
+      new, against: previous, children: { $0.childMeasurements }, size: { $0.subtreeNodeCount },
+      sameShape: { $0.identity == $1.identity },
+      sameFields: MeasuredNode.haveEqualNodeFields,
+      replace: { node, _ in byIdentity[node.identity] = node }
+    )
   }
 
   private static func patchPlacedIdentityTables(
-    new newRoot: PlacedNode,
-    previous previousRoot: PlacedNode,
+    new: PlacedNode,
+    previous: PlacedNode,
     byIdentity: inout [Identity: PlacedNode],
     entries: inout [PlacedFrameTableEntry]
   ) -> Bool {
-    var pending: [(PlacedNode, PlacedNode)] = [(newRoot, previousRoot)]
-    var nextEntryIndex = 0
-    while let (new, previous) = pending.popLast() {
-      guard
-        new.identity == previous.identity,
-        new.children.count == previous.children.count,
-        new.subtreeNodeCount == previous.subtreeNodeCount
-      else {
-        return false
+    patch(
+      new, against: previous, children: { $0.children }, size: { $0.subtreeNodeCount },
+      sameShape: { $0.identity == $1.identity },
+      sameFields: { $0.viewNodeID == $1.viewNodeID && PlacedNode.haveEqualNodeFields($0, $1) },
+      replace: { node, offset in
+        entries[offset] = PlacedFrameTableEntry(node)
+        byIdentity[node.identity] = node
       }
-      let entryIndex = nextEntryIndex
-      nextEntryIndex += 1
-      if new == previous, pairedViewNodeIDsEqual(new, previous) {
-        nextEntryIndex += new.subtreeNodeCount - 1
-        continue
-      }
-      guard entryIndex < entries.count else {
-        return false
-      }
-      entries[entryIndex] = .init(
-        viewNodeID: new.viewNodeID,
-        identity: new.identity,
-        bounds: new.bounds,
-        namedCoordinateSpace: new.semanticMetadata.namedCoordinateSpace
-      )
-      byIdentity[new.identity] = new
-      for index in new.children.indices.reversed() {
-        pending.append((new.children[index], previous.children[index]))
-      }
-    }
-    return true
-  }
-
-  /// Paired `viewNodeID` equality over two subtrees already proven
-  /// shape-equal by `==` — the strict-fidelity check `ResolvedNode.==` and
-  /// `PlacedNode.==` deliberately omit.
-  private static func pairedViewNodeIDsEqual(
-    _ lhs: ResolvedNode,
-    _ rhs: ResolvedNode
-  ) -> Bool {
-    var pending: [(ResolvedNode, ResolvedNode)] = [(lhs, rhs)]
-    while let (lhs, rhs) = pending.popLast() {
-      guard lhs.viewNodeID == rhs.viewNodeID else {
-        return false
-      }
-      for index in lhs.children.indices {
-        pending.append((lhs.children[index], rhs.children[index]))
-      }
-    }
-    return true
-  }
-
-  private static func pairedViewNodeIDsEqual(
-    _ lhs: PlacedNode,
-    _ rhs: PlacedNode
-  ) -> Bool {
-    var pending: [(PlacedNode, PlacedNode)] = [(lhs, rhs)]
-    while let (lhs, rhs) = pending.popLast() {
-      guard lhs.viewNodeID == rhs.viewNodeID else {
-        return false
-      }
-      for index in lhs.children.indices {
-        pending.append((lhs.children[index], rhs.children[index]))
-      }
-    }
-    return true
-  }
-
-  // The `ViewNodeID` table rebuilds. Write order is the contract here:
-  // storage tables collapse colliding ids by LAST PREORDER writer and the
-  // placed range table by LAST POSTORDER writer, exactly as `init(frame:)`'s
-  // recursive walks do.
-
-  private static func rebuildNodeIDTable(
-    root: ResolvedNode,
-    into storage: inout [ViewNodeID: ResolvedNode]
-  ) {
-    var pending: [ResolvedNode] = [root]
-    while let node = pending.popLast() {
-      if let viewNodeID = node.viewNodeID {
-        storage[viewNodeID] = node
-      }
-      for index in node.children.indices.reversed() {
-        pending.append(node.children[index])
-      }
-    }
-  }
-
-  private static func rebuildNodeIDTable(
-    root: MeasuredNode,
-    into storage: inout [ViewNodeID: MeasuredNode]
-  ) {
-    var pending: [MeasuredNode] = [root]
-    while let node = pending.popLast() {
-      if let viewNodeID = node.viewNodeID {
-        storage[viewNodeID] = node
-      }
-      for index in node.childMeasurements.indices.reversed() {
-        pending.append(node.childMeasurements[index])
-      }
-    }
-  }
-
-  private static func rebuildPlacedNodeIDTables(
-    root: PlacedNode,
-    storage: inout [ViewNodeID: PlacedNode],
-    ranges: inout [ViewNodeID: Range<Int>]
-  ) {
-    enum Phase {
-      case enter
-      case exit
-    }
-    var pending: [(PlacedNode, Int, Phase)] = [(root, 0, .enter)]
-    var preorderCursor = 0
-    while let (node, start, phase) = pending.popLast() {
-      switch phase {
-      case .enter:
-        let entryStart = preorderCursor
-        preorderCursor += 1
-        if let viewNodeID = node.viewNodeID {
-          storage[viewNodeID] = node
-        }
-        pending.append((node, entryStart, .exit))
-        for index in node.children.indices.reversed() {
-          pending.append((node.children[index], 0, .enter))
-        }
-      case .exit:
-        if let viewNodeID = node.viewNodeID {
-          ranges[viewNodeID] = start..<(start + node.subtreeNodeCount)
-        }
-      }
-    }
+    )
   }
 }

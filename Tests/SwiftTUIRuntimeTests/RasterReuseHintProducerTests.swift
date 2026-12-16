@@ -174,15 +174,21 @@ struct RasterReuseHintProducerTests {
       tree.children[0].children[0].commands = [
         .fill(
           bounds: bounds, geometry: .rectangle, insetAmount: -3,
-          style: .color(clipChanges ? .red : color), mode: .full)
+          style: .color(color), mode: .full)
       ]
       if clipChanges {
-        tree.children[0].clipBounds = color == .red ? bounds : shapeInsetBounds(bounds, by: -3)
+        tree.children[0].clipBounds = bounds
       }
       return tree
     }
     let previous = draw(.red)
-    let current = draw(.blue)
+    var current = clipChanges ? previous : draw(.blue)
+    if clipChanges {
+      // The wrapper's unchanged child buffer is shared. Context damage must
+      // still include both paint extents before pruning that branch.
+      let bounds = current.children[0].children[0].bounds
+      current.children[0].clipBounds = shapeInsetBounds(bounds, by: -3)
+    }
     let plan = RasterReuseHintResolver.resolve(
       rootIdentity: root, placed: placed, draw: current,
       layoutReuse: LayoutReuseSession(

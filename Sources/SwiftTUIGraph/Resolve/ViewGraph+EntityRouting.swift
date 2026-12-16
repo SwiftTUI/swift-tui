@@ -294,15 +294,12 @@ extension ViewGraph {
     in resolved: ResolvedNode
   ) -> Set<EntityIdentity> {
     var entities: Set<EntityIdentity> = []
-    func visit(_ node: ResolvedNode) {
+    resolved.walkPreorder { node, _ in
       if let entityIdentity = node.entityIdentity {
         entities.insert(entityIdentity)
       }
-      for child in node.children {
-        visit(child)
-      }
+      return .descend
     }
-    visit(resolved)
     return entities
   }
 

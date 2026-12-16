@@ -149,82 +149,86 @@ extension ResolvedNode {
   package func applyingLayoutDependentRealizations(
     _ realizations: [Identity: [ResolvedNode]]
   ) -> ResolvedNode {
-    realizationApplication(realizations).node
-  }
-
-  /// The realized tree, and the preference keys the rewrite re-folded on the
-  /// way up: those the replaced and the realized children carry.
-  private func realizationApplication(
-    _ realizations: [Identity: [ResolvedNode]]
-  ) -> (node: ResolvedNode, refoldedKeys: Set<ObjectIdentifier>) {
-    var copy = self
-    if copy.layoutRealizedContent != nil {
-      let realized = realizations[copy.identity] ?? []
-      var keys = Self.preferenceKeys(of: copy.children).union(Self.preferenceKeys(of: realized))
-      // An outer reader's result can contain an inner reader's previous
-      // children: the inner boundary realizes later in the same layout pass.
-      // Apply those nested results too, so lifecycle/entity reconciliation
-      // consumes the content that layout actually accepted.
-      let children = realized.map { child in
-        let applied = child.realizationApplication(realizations)
-        keys.formUnion(applied.refoldedKeys)
-        return applied.node
-      }
-      copy.replaceChildren(children, refoldingPreferenceKeys: keys)
-      return (copy, keys)
-    }
-    guard copy.children.contains(where: { $0.containsLayoutRealizedContent }) else {
-      return (copy, [])
-    }
-    var keys: Set<ObjectIdentifier> = []
-    let children = copy.children.map { child in
-      let applied = child.realizationApplication(realizations)
-      keys.formUnion(applied.refoldedKeys)
-      return applied.node
-    }
-    copy.replaceChildren(children, refoldingPreferenceKeys: keys)
-    return (copy, keys)
+    rewritingLayoutRealizations(using: realizations, forWorker: false) ?? self
   }
 
   package func layoutRealizationWorkerSnapshot(
     using realizations: [Identity: [ResolvedNode]]
   ) -> ResolvedNode? {
-    let snapshot = layoutRealizationWorkerSnapshotResult(using: realizations)
-    return snapshot.changed ? snapshot.node : nil
+    rewritingLayoutRealizations(using: realizations, forWorker: true)
   }
 
-  private func layoutRealizationWorkerSnapshotResult(
-    using realizations: [Identity: [ResolvedNode]]
-  ) -> (node: ResolvedNode, changed: Bool, refoldedKeys: Set<ObjectIdentifier>) {
-    var copy = self
+  /// Descend into the selected children, then rebuild only changed paths.
+  /// An outer reader's result can still contain the previous children of an
+  /// inner reader that realized later in the same layout pass.
+  private func rewritingLayoutRealizations(
+    using realizations: [Identity: [ResolvedNode]], forWorker: Bool
+  ) -> ResolvedNode? {
+    // The summary also counts indexed worker children. Zero rules out a
+    // rewrite, but a positive count still requires checking ordinary children.
+    guard customLayoutFallbackSummary.layoutRealizedContentCount > 0 else { return nil }
 
-    if let boundary = copy.layoutRealizedContent,
-      let realizedChildren = realizations[copy.identity],
-      realizedChildren.count == 1
-    {
-      let snapshotChildren = realizedChildren.map {
-        $0.layoutRealizationWorkerSnapshotResult(using: realizations).node
+    struct Frame {
+      var children: [ResolvedNode]
+      var nextIndex = 0
+      var changed = false
+      var workerBoundary = false
+      var keys: Set<ObjectIdentifier> = []
+    }
+
+    func start(_ node: ResolvedNode) -> Frame {
+      guard node.layoutRealizedContent != nil else { return Frame(children: node.children) }
+      let realized = realizations[node.identity] ?? []
+      if forWorker {
+        // A worker can replace only a single-child boundary. Still inspect
+        // the existing children of other boundaries for nested snapshots.
+        guard realized.count == 1 else { return Frame(children: node.children) }
+        return Frame(children: realized, changed: true, workerBoundary: true)
       }
-      let keys = Self.preferenceKeys(of: copy.children).union(
-        Self.preferenceKeys(of: snapshotChildren))
-      copy.layoutRealizedContent = nil
-      copy.layoutBehavior = boundary.sizingPolicy.workerSnapshotLayoutBehavior
-      copy.replaceChildren(snapshotChildren, refoldingPreferenceKeys: keys)
-      return (copy, true, keys)
+      return Frame(
+        children: realized, changed: true,
+        keys: Self.preferenceKeys(of: node.children).union(Self.preferenceKeys(of: realized)))
     }
 
-    var changed = false
-    var keys: Set<ObjectIdentifier> = []
-    let snapshotChildren = copy.children.map { child in
-      let snapshot = child.layoutRealizationWorkerSnapshotResult(using: realizations)
-      changed = changed || snapshot.changed
-      keys.formUnion(snapshot.refoldedKeys)
-      return snapshot.node
+    func finish(_ node: ResolvedNode, _ frame: inout Frame) -> ResolvedNode {
+      var copy = node
+      if frame.workerBoundary, let boundary = node.layoutRealizedContent {
+        // For a snapshot the replacement's keys are those of its final
+        // children, after any nested boundaries have been rewritten.
+        frame.keys = Self.preferenceKeys(of: node.children).union(
+          Self.preferenceKeys(of: frame.children))
+        copy.layoutRealizedContent = nil
+        copy.layoutBehavior = boundary.sizingPolicy.workerSnapshotLayoutBehavior
+      }
+      copy.replaceChildren(frame.children, refoldingPreferenceKeys: frame.keys)
+      return copy
     }
-    if changed {
-      copy.replaceChildren(snapshotChildren, refoldingPreferenceKeys: keys)
+
+    // Keep the node itself in its parent's array. Only the first changed
+    // child of each parent needs to copy that array.
+    var parents: [Frame] = []
+    var frame = start(self)
+    while true {
+      if frame.nextIndex < frame.children.count {
+        let index = frame.nextIndex
+        frame.nextIndex += 1
+        guard frame.children[index].customLayoutFallbackSummary.layoutRealizedContentCount > 0
+        else { continue }
+        parents.append(frame)
+        frame = start(frame.children[index])
+        continue
+      }
+      guard var parent = parents.popLast() else {
+        return frame.changed ? finish(self, &frame) : nil
+      }
+      if frame.changed {
+        let index = parent.nextIndex - 1
+        parent.children[index] = finish(parent.children[index], &frame)
+        parent.changed = true
+        if !parent.workerBoundary { parent.keys.formUnion(frame.keys) }
+      }
+      frame = parent
     }
-    return (copy, changed, keys)
   }
 
   /// Replaces `children` with a frame-tail rewrite of them (a realization or
@@ -252,12 +256,6 @@ extension ResolvedNode {
     nodes.reduce(into: Set<ObjectIdentifier>()) { $0.formUnion($1.preferenceValues.keyIdentifiers) }
   }
 
-  private var containsLayoutRealizedContent: Bool {
-    if layoutRealizedContent != nil {
-      return true
-    }
-    return children.contains { $0.containsLayoutRealizedContent }
-  }
 }
 
 extension LayoutDependentContentSizingPolicy {

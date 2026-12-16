@@ -22,17 +22,14 @@
 /// `DrawNode`'s smaller inline size lands in the same bracket as `MeasuredNode`
 /// and `PlacedNode`.
 ///
-/// 512 KiB is the number that matters: it is the Dispatch worker stack class
-/// the frame tail runs on, and after the D72 walker conversions teardown is the
-/// *only* depth-limited operation left on that thread.
-///
-/// Conforming types get ``flattenForRelease()``, which converts the release
-/// into a heap-bounded loop. It is deliberately opt-in rather than automatic:
-/// making it automatic needs a mutable class interposed on the child storage,
-/// and this package's `Sendable` policy would force that class's reads through
-/// a `Mutex` — an unacceptable cost on the hottest accessor in the engine.
+/// Native frame-tail workers have a 512 KiB stack. They opt in to
+/// ``flattenForRelease()`` when dropping the last owner, keeping ordinary
+/// child access as a direct array read. A browser worker also has an engine
+/// call stack. On WASI, a checkpoint or retained index can become the last
+/// owner, so the four phase trees use ``SegmentedChildren`` at every eighth
+/// level to bound implicit ARC teardown from any owner.
 package protocol DeeplyNestedValueTree {
-  /// Direct access to the inline child storage.
+  /// Child storage shared by the preorder walker and teardown worklist.
   ///
   /// Where the type keeps a separate backing store, expose that rather than the
   /// public children setter: the drain replaces the array wholesale on a value
@@ -40,7 +37,7 @@ package protocol DeeplyNestedValueTree {
   /// waste. `ResolvedNode` does this. Types whose children property *is* the
   /// storage, with `didSet` observers on it, pay one recompute on the root and
   /// nothing more — the drain never writes to any other node.
-  var _childrenForRelease: [Self] { get set }
+  var _treeChildren: [Self] { get set }
 }
 
 extension DeeplyNestedValueTree {
@@ -62,8 +59,8 @@ extension DeeplyNestedValueTree {
     // Take the children, then clear the field. Whole-array replacement never
     // triggers a copy-on-write copy — it just drops this value's reference —
     // so a subtree shared with a live tree is never duplicated here.
-    var worklist = _childrenForRelease
-    _childrenForRelease = []
+    var worklist = _treeChildren
+    _treeChildren = []
 
     while let node = worklist.popLast() {
       // Copying the grandchildren into the worklist retains each one's own
@@ -71,7 +68,7 @@ extension DeeplyNestedValueTree {
       // storage is destroyed, but every element's children are now held by the
       // worklist copy as well, so those releases are plain decrements. The
       // recursion is bounded at two levels regardless of tree depth.
-      worklist.append(contentsOf: node._childrenForRelease)
+      worklist.append(contentsOf: node._treeChildren)
     }
   }
 }

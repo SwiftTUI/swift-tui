@@ -253,13 +253,16 @@ private func toolbarItemsForNearestHost(
 
 extension ResolvedNode {
   fileprivate var containsToolbarLatePreferenceHost: Bool {
-    if layoutMetadata.layoutValue(
-      for: toolbarLatePreferenceHostMetadataKey,
-      as: ToolbarLatePreferenceHostDescriptor.self
-    ) != nil {
-      return true
+    var found = false
+    walkPreorder { node, _ in
+      found =
+        node.layoutMetadata.layoutValue(
+          for: toolbarLatePreferenceHostMetadataKey,
+          as: ToolbarLatePreferenceHostDescriptor.self
+        ) != nil
+      return found ? .stop : .descend
     }
-    return children.contains { $0.containsToolbarLatePreferenceHost }
+    return found
   }
 
   @MainActor

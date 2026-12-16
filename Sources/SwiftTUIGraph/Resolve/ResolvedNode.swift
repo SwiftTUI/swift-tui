@@ -82,6 +82,9 @@ package struct ResolvedNode: Equatable, Sendable {
   /// without paying for preference/node-count/reuse recomputes on
   /// every frame.  All external writes must go through the public
   /// ``children`` setter, which keeps the derived state correct.
+  #if os(WASI)
+    @SegmentedChildren
+  #endif
   package var _storedChildren: [ResolvedNode]
   package var children: [ResolvedNode] {
     get { _storedChildren }
@@ -647,7 +650,7 @@ extension ResolvedNode: DeeplyNestedValueTree {
   /// the public ``children`` setter: the drain runs on a value that is about to
   /// be destroyed, so the derived preference/node-count/reuse recomputes that
   /// setter fires would be pure waste.
-  package var _childrenForRelease: [ResolvedNode] {
+  package var _treeChildren: [ResolvedNode] {
     get { _storedChildren }
     set { _storedChildren = newValue }
   }
@@ -662,3 +665,9 @@ extension ResolvedNode {
     self.entityStructuralPath = entityStructuralPath
   }
 }
+
+#if os(WASI)
+  extension ResolvedNode: SegmentedTreeNode {
+    package var unprotectedChildDepth: UInt8 { $_storedChildren }
+  }
+#endif

@@ -9,12 +9,12 @@ enum AnimationTreeQueries {
     _ node: PlacedNode,
     into entries: inout [MatchedGeometryPlacedEntry]
   ) {
-    if node.isTransient { return }
-    if let config = node.matchedGeometry {
-      entries.append(.init(identity: node.identity, bounds: node.bounds, config: config))
-    }
-    for child in node.children {
-      collectMatchedGeometryEntries(child, into: &entries)
+    node.walkPreorder { node, _ in
+      if node.isTransient { return .skipChildren }
+      if let config = node.matchedGeometry {
+        entries.append(.init(identity: node.identity, bounds: node.bounds, config: config))
+      }
+      return .descend
     }
   }
 

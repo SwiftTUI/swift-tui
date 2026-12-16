@@ -41,6 +41,14 @@ extension ResolvedNode {
       let i = pending[top].nextIndex
       let lhs = pending[top].lhs
       let rhs = pending[top].rhs
+      // Returning to this run closes the preceding sibling, including the
+      // last sibling before popping the run. Reject unequal hashes on entry
+      // but pay for exact path equality only after the subtree matches. A
+      // changed leaf otherwise compares every component of every ancestor
+      // again for each cache miss along the path.
+      if i > 0, lhs[i - 1].structuralPath != rhs[i - 1].structuralPath {
+        return .init(isCompatible: false, canRefreshWitness: false)
+      }
       guard i < lhs.count else {
         pending.removeLast()
         continue
@@ -56,7 +64,7 @@ extension ResolvedNode {
         return .init(isCompatible: false, canRefreshWitness: false)
       }
       guard
-        lhs[i].structuralPath == rhs[i].structuralPath,
+        !lhs[i].structuralPath.definitelyDiffers(from: rhs[i].structuralPath),
         lhs[i].kind == rhs[i].kind,
         Self.typeDiscriminatorsCompatible(lhs[i].typeDiscriminator, rhs[i].typeDiscriminator),
         environments.areEqual(
@@ -479,9 +487,9 @@ extension ResolvedNode {
     return true
   }
 
-  /// Compares one node, including its child count. Exact tree equality and
-  /// checkpoint snapshots both use this field list.
-  static func haveEqualNodeFields(_ lhs: Self, _ rhs: Self) -> Bool {
+  /// Compares one node, including its child count. Exact tree equality, checkpoint
+  /// snapshots and retained frame patching use the same field list.
+  package static func haveEqualNodeFields(_ lhs: Self, _ rhs: Self) -> Bool {
     guard
       lhs.identity == rhs.identity,
       lhs.structuralPath == rhs.structuralPath,

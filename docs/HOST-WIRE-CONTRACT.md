@@ -470,8 +470,7 @@ asynchronous send, or a consumer eviction does not roll the encoder state back.
 
 ## Capability ingress
 
-`HostWireSchema.capabilityMappings` is the canonical mapping. There are
-currently four named bits:
+`HostWireSchema.capabilityMappings` defines the following five capabilities.
 
 | Capability | Default | Effect |
 | --- | --- | --- |
@@ -479,6 +478,7 @@ currently four named bits:
 | `styleAppend` | `false` | A delta carries `stylesBase` plus only the styles it added, instead of the whole accumulated table. |
 | `geometryRevisions` | `false` | Full and delta frames acknowledge geometry support with revision zero, then echo the positive revision captured before layout. |
 | `sharedViewport` | `false` | With `geometryRevisions`, permit a producer-bounded common grid and optional `viewportRevision`; used by terminal companions. |
+| `relativeAccessibilityPaths` | `false` | Permit a node to refer to a parent earlier in the same accessibility tree. |
 
 Absence begins with full-frame output. A rejected declaration leaves the
 existing state unchanged. Each accepted declaration constructs the whole
@@ -491,7 +491,9 @@ The ingress lifecycle differs by transport:
   ignored because reload creates a new in-process transport.
 - **Localhost WebHost: once per connection, before any surface record.** The
   browser client sends one `caps` object declaring the named bits after
-  opening a socket. Unknown keys and mistyped known values are ignored. The channel accepts a
+  opening a socket. A repeated known key rejects the entire declaration,
+  including when one spelling uses a JSON escape. Unknown keys and mistyped
+  known values are ignored. The channel accepts a
   declaration from the current connection only while the connection is in the
   pre-capabilities phase. A second declaration on the same connection does not
   start a new epoch. An accepted declaration clears the delta baseline and transmitted-image
@@ -499,6 +501,25 @@ The ingress lifecycle differs by transport:
 
 `SWIFTTUI_SURFACE_MAX_VERSION` is retired and inert. Versions are decoder
 shape guards, not negotiated ceilings.
+
+## Relative accessibility paths
+
+The browser declares `relativeAccessibilityPaths` in WebSocket `caps` or sets
+`SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS=1` at WASI startup. Without
+the declaration, the producer sends literal string IDs as before.
+
+On a negotiated stream, a full frame or delta can mix literal IDs with
+`"id":[parentIndex,"/suffix"]`. The index addresses a strictly earlier row
+in **this record's** `accessibilityTree`, starting at zero. The compact row
+omits `parentId`. The reader restores it from the indexed row's expanded ID
+and appends the suffix verbatim to form the child's ID. Neither Unicode
+normalization nor splitting on slashes is part of this operation. Unrelated
+paths and parents that have yet to appear stay literal.
+
+The producer charges both expanded strings to its usual metadata budget.
+The browser checks the decoded IDs and parent IDs against a combined 4 MiB
+UTF-8 limit before building the expanded paths. The
+[wire profile](../Contracts/1/profiles/wire.md) specifies the rejection rules.
 
 ## Captured browser geometry
 

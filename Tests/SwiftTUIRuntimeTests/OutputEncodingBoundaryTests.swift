@@ -16,6 +16,16 @@ import Testing
     }
   }
 
+  @Test func longIdentityPathsPreserveWireSpellingAndAccounting() throws {
+    let path = String(repeating: "AnyView/Content/Padding[0]/", count: 96)
+    for suffix in ["", " ~", "\"", "\\", "\u{1F}", "\u{9F}", "é", "界", "🐈"] {
+      let text = path + suffix
+      let encoded = HostWireFrameEncoder.jsonString(text)
+      #expect(try HostWireBudget.jsonStringBytes(text) == encoded.utf8.count)
+      #expect(try JSONDecoder().decode(String.self, from: Data(encoded.utf8)) == text)
+    }
+  }
+
   @Test func clippedCellAndHyperlinkHaveTheSameAdmittedSpan() throws {
     let surface = RasterSurface(
       size: .init(width: 1, height: 1),

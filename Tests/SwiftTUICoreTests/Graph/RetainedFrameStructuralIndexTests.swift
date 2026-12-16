@@ -24,6 +24,20 @@ struct RetainedFrameStructuralIndexTests {
     #expect(child.identity.parent == testIdentity("Root", "Slot[0]"))
   }
 
+  @Test("preorder keys close in postorder at sibling boundaries and the final leaf")
+  func postorderRanges() {
+    func row(_ name: String, _ children: [ResolvedNode] = []) -> ResolvedNode {
+      ResolvedNode(identity: testIdentity(name), kind: .view(.text), children: children)
+    }
+    let root = row("Root", [row("A", [row("B"), row("C")]), row("D"), row("E", [row("F")])])
+    let index = StructuralFrameIndex(root: root)
+    #expect(index.postorder.map(\.rawValue) == [2, 3, 1, 4, 6, 5, 0])
+    #expect(
+      index.postorder.map { index.subtreeRangeByNode[$0] } == [
+        0..<1, 1..<2, 0..<3, 3..<4, 4..<5, 4..<6, 0..<7,
+      ])
+  }
+
   @Test("duplicate runtime identities are retained as structural multimap entries")
   func duplicateRuntimeIdentitiesAreMultimapped() {
     let duplicate = testIdentity("Root", "ForEach[0]", "ID[dup]")

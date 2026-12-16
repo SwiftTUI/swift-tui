@@ -80,7 +80,11 @@ struct PlacedNodeMirrorTotalityTests {
       return structBody + "\n" + makeBody
     case "==":
       let source = try sourceText(relativePath: Self.placedNodePath)
-      return functionBodyText(named: "==", in: source)
+      // Equality walks the children. The retained index shares the per-node
+      // comparison, so require the call and check every field in that helper.
+      let equality = functionBodyText(named: "==", in: source)
+      try #require(equality.contains("haveEqualNodeFields("))
+      return functionBodyText(named: "haveEqualNodeFields", in: source)
     case "resolvedMetadata":
       // The projection type's own stored fields are the mirror list; the
       // existing round-trip + manifest tests in `LayoutReuseInvariantTests`

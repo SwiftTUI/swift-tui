@@ -27,7 +27,7 @@ package struct StructuralFrameIndex: Equatable, Sendable {
 
   package init(root resolvedRoot: ResolvedNode) {
     var builder = Builder()
-    root = builder.index(resolvedRoot, parent: nil)
+    root = builder.index(resolvedRoot)
     parentByNode = builder.parentByNode
     childrenByNode = builder.childrenByNode
     runtimeIdentityByNode = builder.runtimeIdentityByNode
@@ -203,47 +203,48 @@ package struct StructuralFrameIndex: Equatable, Sendable {
     var subtreeSignatureByNode: [StructuralNodeKey: Int] = [:]
     var postorder: [StructuralNodeKey] = []
 
-    mutating func index(
-      _ node: ResolvedNode,
-      parent: StructuralNodeKey?
-    ) -> StructuralNodeKey {
-      let key = StructuralNodeKey(rawValue: nextRawValue)
-      nextRawValue += 1
-      runtimeIdentityByNode[key] = node.identity
-      nodeByRuntimeIdentity[node.identity, default: []].append(key)
-      if let parent {
-        parentByNode[key] = parent
-        childrenByNode[parent, default: []].append(key)
+    /// Allocate keys on entry. A completed child contributes its signature to
+    /// the parent in document order, exactly when its postorder range closes.
+    mutating func index(_ root: ResolvedNode) -> StructuralNodeKey {
+      let rootKey = StructuralNodeKey(rawValue: nextRawValue)
+      var ancestors: [(key: StructuralNodeKey, start: Int, signature: Hasher)] = []
+
+      func closeSubtrees(to depth: Int) {
+        while ancestors.count > depth {
+          let frame = ancestors.removeLast()
+          postorder.append(frame.key)
+          subtreeRangeByNode[frame.key] = frame.start..<postorder.count
+          let signature = frame.signature.finalize()
+          subtreeSignatureByNode[frame.key] = signature
+          if !ancestors.isEmpty {
+            ancestors[ancestors.count - 1].signature.combine(signature)
+          }
+        }
       }
 
-      let subtreeStart = postorder.count
-      var childSignatures: [Int] = []
-      for child in node.children {
-        let childKey = index(child, parent: key)
-        childSignatures.append(subtreeSignatureByNode[childKey] ?? 0)
+      root.walkPreorder { node, depth in
+        closeSubtrees(to: depth)
+        let key = StructuralNodeKey(rawValue: nextRawValue)
+        nextRawValue += 1
+        runtimeIdentityByNode[key] = node.identity
+        nodeByRuntimeIdentity[node.identity, default: []].append(key)
+        childrenByNode[key] = []
+        if let parent = ancestors.last?.key {
+          parentByNode[key] = parent
+          childrenByNode[parent, default: []].append(key)
+        }
+        ancestors.append((key, postorder.count, Self.beginSignature(node)))
+        return .descend
       }
-      postorder.append(key)
-      subtreeRangeByNode[key] = subtreeStart..<postorder.count
-      subtreeSignatureByNode[key] = Self.signature(
-        identity: node.identity,
-        structuralPath: node.structuralPath,
-        kind: node.kind,
-        childSignatures: childSignatures
-      )
-      childrenByNode[key] = childrenByNode[key] ?? []
-      return key
+      closeSubtrees(to: 0)
+      return rootKey
     }
 
-    private static func signature(
-      identity: Identity,
-      structuralPath: StructuralPath,
-      kind: NodeKind,
-      childSignatures: [Int]
-    ) -> Int {
+    private static func beginSignature(_ node: ResolvedNode) -> Hasher {
       var hasher = Hasher()
-      hasher.combine(identity)
-      hasher.combine(structuralPath)
-      switch kind {
+      hasher.combine(node.identity)
+      hasher.combine(node.structuralPath)
+      switch node.kind {
       case .root:
         hasher.combine("root")
       case .scene(let name):
@@ -253,11 +254,8 @@ package struct StructuralFrameIndex: Equatable, Sendable {
         hasher.combine("view")
         hasher.combine(name)
       }
-      hasher.combine(childSignatures.count)
-      for childSignature in childSignatures {
-        hasher.combine(childSignature)
-      }
-      return hasher.finalize()
+      hasher.combine(node.children.count)
+      return hasher
     }
   }
 }

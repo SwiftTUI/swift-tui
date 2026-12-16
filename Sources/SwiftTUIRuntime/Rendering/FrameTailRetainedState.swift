@@ -168,25 +168,16 @@ final class FrameTailRetainedState: Sendable {
   private static func drawIndex(_ root: DrawNode) -> [ViewNodeID: DrawNode] {
     var storage: [ViewNodeID: DrawNode] = [:]
     var collided: Set<ViewNodeID> = []
-    indexDrawNode(root, into: &storage, collided: &collided)
+    root.walkPreorder { node, _ in
+      if let viewNodeID = node.viewNodeID, storage.updateValue(node, forKey: viewNodeID) != nil {
+        collided.insert(viewNodeID)
+      }
+      return .descend
+    }
     for viewNodeID in collided {
       storage.removeValue(forKey: viewNodeID)
     }
     return storage
   }
 
-  private static func indexDrawNode(
-    _ node: DrawNode,
-    into storage: inout [ViewNodeID: DrawNode],
-    collided: inout Set<ViewNodeID>
-  ) {
-    if let viewNodeID = node.viewNodeID {
-      if storage.updateValue(node, forKey: viewNodeID) != nil {
-        collided.insert(viewNodeID)
-      }
-    }
-    for child in node.children {
-      indexDrawNode(child, into: &storage, collided: &collided)
-    }
-  }
 }

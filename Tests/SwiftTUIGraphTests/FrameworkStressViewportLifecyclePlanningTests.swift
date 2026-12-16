@@ -576,6 +576,35 @@ struct FrameworkStressViewportLifecyclePlanningTests {
       ])
   }
 
+  @Test("matching resumes after each indexed subtree and ignores unmatched placement")
+  func visibleRowsAcrossSiblingContainers() {
+    let regular = ResolvedNode(identity: testIdentity("Regular"), kind: .view(.text))
+    let resolved = ResolvedNode(
+      identity: testIdentity("Root"), kind: .root,
+      children: [indexedLifecycleRoot(), regular, indexedLifecycleRoot()])
+    let metadata = LifecycleMetadata(appearHandlerIDs: ["appear"])
+    let first = testIdentity("First")
+    let second = testIdentity("Second")
+    let placed = lifecycleRootSummary(children: [
+      lifecycleRootSummary(children: [
+        lifecycleSummary(first, metadata: metadata)
+      ]),
+      lifecycleSummary(
+        regular.identity, metadata: metadata,
+        children: [
+          lifecycleSummary(testIdentity("Extra"), metadata: metadata)
+        ]),
+      lifecycleRootSummary(children: [
+        lifecycleSummary(second, metadata: metadata)
+      ]),
+    ])
+
+    let plan = ViewGraphLifecyclePlanner.plan(
+      resolved: resolved, placed: placed, input: lifecycleInput())
+
+    #expect(plan.events.map(\.identity) == [first, second])
+  }
+
   @Test("stress viewport lifecycle 020 indexed barrier without placement emits nothing")
   func viewportLifecycle020IndexedBarrierWithoutPlacementEmitsNothing() {
     let resolved = indexedLifecycleRoot()
@@ -763,11 +792,19 @@ private func lifecycleSummary(
   metadata: LifecycleMetadata,
   children: [ViewportVisibilitySummary] = []
 ) -> ViewportVisibilitySummary {
-  ViewportVisibilitySummary(
-    identity: identity,
-    lifecycleMetadata: metadata,
-    children: children
-  )
+  var entries = [
+    ViewportVisibilitySummary.Entry(
+      depth: 0, identity: identity, lifecycleMetadata: metadata)
+  ]
+  for child in children {
+    for entry in child.entries {
+      entries.append(
+        .init(
+          depth: entry.depth + 1, identity: entry.identity,
+          lifecycleMetadata: entry.lifecycleMetadata))
+    }
+  }
+  return ViewportVisibilitySummary(entries: entries)
 }
 
 private func lifecycleRootSummary(
