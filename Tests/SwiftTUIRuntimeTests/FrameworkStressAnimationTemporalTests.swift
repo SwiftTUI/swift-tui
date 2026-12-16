@@ -532,12 +532,15 @@ extension FrameworkStressAnimationTemporalTests {
 // MARK: - Attempt 011: custom-state continuity after retarget
 
 extension FrameworkStressAnimationTemporalTests {
-  @Test("stress animation temporal 011 custom state survives into retarget replacement")
-  func animationTemporal011CustomStateSurvivesIntoRetargetReplacement() throws {
-    // Hypothesis: retarget sampling reads the old custom state but the newly
-    // installed ActiveAnimation silently starts with an empty state buffer.
+  @Test(
+    "stress animation temporal 011 the incoming curve decides whether state survives",
+    arguments: [true, false])
+  func animationTemporal011CustomStateSurvivesIntoRetargetReplacement(merges: Bool) throws {
     let probe = AnimationTemporalCustomStateProbe()
-    let animation = Animation(AnimationTemporalStatefulCurve(id: "011", probe: probe))
+    let animation = Animation(
+      AnimationTemporalStatefulCurve(id: "011", probe: probe, merges: !merges))
+    let incoming = Animation(
+      AnimationTemporalStatefulCurve(id: "replacement", probe: probe, merges: merges))
     let controller = AnimationController()
     controller.register(animation)
     let identity = testIdentity("AnimationTemporal011", "Leaf")
@@ -557,6 +560,7 @@ extension FrameworkStressAnimationTemporalTests {
     )
 
     let replacement = animationTemporalNode(identity: identity, opacity: 0.4)
+    transaction.animationRequest = .animate(incoming.animationBox)
     controller.processResolvedTree(
       replacement,
       transaction: transaction,
@@ -568,7 +572,10 @@ extension FrameworkStressAnimationTemporalTests {
       at: start.advanced(by: .milliseconds(300))
     )
 
-    #expect((probe.observations.last ?? -1) >= 2)
+    // The outgoing curve is sampled twice, including at the interruption.
+    // The incoming policy adds ten. Declining must discard both mutations.
+    #expect(probe.mergeCallCount == 1)
+    #expect(probe.observations == [0, 1, merges ? 12 : 0])
   }
 }
 
@@ -640,6 +647,7 @@ private final class AnimationTemporalCustomStateProbe: Sendable {
 private struct AnimationTemporalStatefulCurve: CustomAnimation {
   let id: String
   let probe: AnimationTemporalCustomStateProbe
+  var merges = true
 
   func animate<V: VectorArithmetic>(
     value: V,
@@ -662,7 +670,8 @@ private struct AnimationTemporalStatefulCurve: CustomAnimation {
     context: inout AnimationContext<V>
   ) -> Bool {
     probe.recordMerge()
-    return true
+    context.state[TemporalCountKey.self] += 10
+    return merges
   }
 
   func velocity<V: VectorArithmetic>(

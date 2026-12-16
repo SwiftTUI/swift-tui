@@ -4071,20 +4071,14 @@ package final class AnimationController: Sendable {
     let incoming = registeredAnimations[incomingBox]
     let elapsed = existing.startTime.duration(to: timestamp)
     if outgoing?.isCustomCurve == true || incoming?.isCustomCurve == true {
-      // Custom-curve retarget handoff.  Carry the sample-advanced custom
-      // state into the replacement so a retargeting custom curve keeps
-      // its per-key bookkeeping instead of resetting to an empty buffer
-      // (011); query the outgoing curve's velocity hook (013); consult
-      // the incoming curve's merge policy against the previously
-      // registered animation (012).
-      carriedCustomState = sampledState
+      // Start at the displayed value either way. Only a merge carries
+      // bookkeeping forward, including edits made by the incoming curve.
       _ = outgoing?.velocity(elapsed: elapsed, state: sampledState)
-      if let incoming, let outgoing {
-        _ = incoming.shouldMerge(
-          previous: outgoing,
-          elapsed: elapsed,
-          state: &carriedCustomState
-        )
+      var candidate = sampledState
+      if let incoming, let outgoing,
+        incoming.shouldMerge(previous: outgoing, elapsed: elapsed, state: &candidate)
+      {
+        carriedCustomState = candidate
       }
     } else if AnimationVelocityConfiguration.isEnabled,
       let ends = existing.kind.endpoints,

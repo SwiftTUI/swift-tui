@@ -70,13 +70,23 @@ public protocol CustomAnimation: Hashable, Sendable {
     value: V, time: Duration, context: inout AnimationContext<V>
   ) -> V?
 
-  /// Whether this animation merges with a previous animation.
+  /// Whether to inherit the previous animation's state on retarget.
+  ///
+  /// The context contains the state after sampling the interrupted curve.
+  /// Return `true` to keep this state, including changes you make here.
+  /// Returning `false` (the default) starts with fresh state. In either
+  /// case the new curve starts at the value on screen.
   func shouldMerge<V: VectorArithmetic>(
     previous: Animation, value: V, time: Duration,
     context: inout AnimationContext<V>
   ) -> Bool
 
-  /// Returns the current velocity for interrupted animation handoff.
+  /// Returns the curve's current velocity, if known.
+  ///
+  /// When retargeting a property or an `Animatable` body, SwiftTUI queries
+  /// the interrupted custom curve but does not seed the replacement with
+  /// this velocity. A merging custom curve can carry momentum in
+  /// ``AnimationContext/state``.
   func velocity<V: VectorArithmetic>(
     value: V, time: Duration, context: AnimationContext<V>
   ) -> V?
