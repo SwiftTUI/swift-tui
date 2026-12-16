@@ -599,25 +599,22 @@ extension FrameworkStressSceneHostTests {
 // MARK: - Attempt 015: repeated hosted-session stop and teardown
 
 extension FrameworkStressSceneHostTests {
-  @Test("stress scene host 015 repeated stops clear focus once and emit no later frame")
-  func sceneHost015RepeatedStopsClearFocusOnceAndEmitNoLaterFrame() async throws {
-    // Hypothesis: overlapping stop paths can publish duplicate focus teardown
-    // or leave a live signal path that renders again after shutdown completes.
+  @Test("stress scene host 015 repeated stops emit no later frame")
+  func sceneHost015RepeatedStopsEmitNoLaterFrame() async throws {
+    // Overlapping stop paths must retire all pending rendering work.
     let frameRecorder = SceneHostFrameRecorder()
-    let focusRecorder = SceneHostFocusRecorder()
     let surface = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 4),
       appearance: .fallback,
       onFrame: { frame in frameRecorder.record(frame) }
     )
     let session = try HostedSceneSession(
-      for: SceneHostFocusApp(),
+      for: SceneHostSessionApp(),
       sceneID: "primary",
-      host: surface,
-      onFocusIndicatorChange: { focusRecorder.record($0) }
+      host: surface
     )
     let runTask = Task { try await session.start() }
-    await focusRecorder.updates.wait { focusRecorder.values.contains { $0 != .none } }
+    await frameRecorder.updates.wait { !frameRecorder.frames.isEmpty }
 
     let stopWaiter = Task { try await session.stopAndWait() }
     await Task.yield()
@@ -634,29 +631,7 @@ extension FrameworkStressSceneHostTests {
     }
     for _ in 0..<8 { await Task.yield() }
 
-    #expect(focusRecorder.values.filter { $0 == .none }.count == 1)
     #expect(frameRecorder.frames.count == stoppedFrameCount)
-    #expect(session.currentFocusIndicator == .none)
-  }
-}
-
-private struct SceneHostFocusApp: App {
-  var body: some Scene {
-    WindowGroup("Primary", id: "primary") {
-      Text("editable")
-        .focusable(true, interactions: .edit)
-    }
-  }
-}
-
-@MainActor
-private final class SceneHostFocusRecorder {
-  private(set) var values: [FocusIndicator] = []
-  let updates = MainActorConditionSignal()
-
-  func record(_ value: FocusIndicator) {
-    values.append(value)
-    updates.notify()
   }
 }
 
@@ -800,230 +775,6 @@ private struct SceneHostCounterView: View {
 
 private func sceneHostRasterText(_ frame: SemanticFrame) -> String {
   frame.raster.lines.joined(separator: "\n")
-}
-
-// MARK: - Attempt 018: independent hosted-size axes
-
-extension FrameworkStressSceneHostTests {
-  @Test("stress scene host 018 mixed proposals keep negotiated axes independent")
-  func sceneHost018MixedProposalsKeepNegotiatedAxesIndependent() {
-    // Hypothesis: resolving one finite host axis can accidentally substitute
-    // its proposal or probe state into the opposite unspecified axis.
-    let negotiator = HostedSurfaceSizeNegotiator(
-      cellSize: .init(width: 2, height: 4),
-      preferredGridSize: .init(width: 10, height: 6),
-      renderedGridSize: .init(width: 12, height: 8)
-    )
-
-    for generation in 1...24 {
-      if generation.isMultiple(of: 2) {
-        let proposedWidth = Double(3 + generation) * 2 + 1.5
-        let expectedCells = min(10, 3 + generation)
-        let result = negotiator.negotiate(
-          proposedWidth: proposedWidth,
-          proposedHeight: nil
-        )
-        #expect(result.size == .init(width: Double(expectedCells) * 2, height: 24))
-        #expect(result.probeGridSize == nil)
-      } else {
-        let proposedHeight = Double(2 + generation) * 4 + 3.5
-        let expectedCells = min(6, 2 + generation)
-        let result = negotiator.negotiate(
-          proposedWidth: nil,
-          proposedHeight: proposedHeight
-        )
-        #expect(result.size == .init(width: 20, height: Double(expectedCells) * 4))
-        #expect(result.probeGridSize == nil)
-      }
-    }
-  }
-}
-
-// MARK: - Attempt 019: per-axis confirmed-slack invalidation
-
-extension FrameworkStressSceneHostTests {
-  @Test("stress scene host 019 slack invalidation stays isolated to the changed axis")
-  func sceneHost019SlackInvalidationStaysIsolatedToChangedAxis() {
-    // Hypothesis: updating one invalid size relation can clear or preserve both
-    // axis records because confirmed slack is retained as one aggregate value.
-    for _ in 0..<16 {
-      var widthInvalidated = HostedSurfaceConfirmedSlack()
-      widthInvalidated.update(
-        preferredGridSize: .init(width: 10, height: 5),
-        renderedGridSize: .init(width: 14, height: 9)
-      )
-      widthInvalidated.update(
-        preferredGridSize: .init(width: 14, height: 5),
-        renderedGridSize: .init(width: 14, height: 8)
-      )
-      #expect(
-        widthInvalidated.confirmedPreferredWidth(proposed: 12, preferred: 14, rendered: 14)
-          == nil)
-      #expect(
-        widthInvalidated.confirmedPreferredHeight(proposed: 8, preferred: 5, rendered: 8) == 5)
-      #expect(
-        HostedSurfaceSizeNegotiator(
-          cellSize: .init(width: 1, height: 1),
-          preferredGridSize: .init(width: 14, height: 5),
-          renderedGridSize: .init(width: 14, height: 8),
-          confirmedSlack: widthInvalidated
-        ).negotiate(proposedWidth: 12, proposedHeight: 8)
-          == .init(size: .init(width: 12, height: 5), probeGridSize: nil)
-      )
-
-      var heightInvalidated = HostedSurfaceConfirmedSlack()
-      heightInvalidated.update(
-        preferredGridSize: .init(width: 10, height: 5),
-        renderedGridSize: .init(width: 14, height: 9)
-      )
-      heightInvalidated.update(
-        preferredGridSize: .init(width: 10, height: 9),
-        renderedGridSize: .init(width: 13, height: 9)
-      )
-      #expect(
-        heightInvalidated.confirmedPreferredWidth(proposed: 12, preferred: 10, rendered: 13)
-          == 10)
-      #expect(
-        heightInvalidated.confirmedPreferredHeight(proposed: 7, preferred: 9, rendered: 9)
-          == nil)
-      #expect(
-        HostedSurfaceSizeNegotiator(
-          cellSize: .init(width: 1, height: 1),
-          preferredGridSize: .init(width: 10, height: 9),
-          renderedGridSize: .init(width: 13, height: 9),
-          confirmedSlack: heightInvalidated
-        ).negotiate(proposedWidth: 12, proposedHeight: 7)
-          == .init(size: .init(width: 10, height: 7), probeGridSize: nil)
-      )
-    }
-  }
-}
-
-// MARK: - Attempt 020: fractional host cell metric conversion
-
-extension FrameworkStressSceneHostTests {
-  @Test("stress scene host 020 fractional cell metrics floor every probe exactly")
-  func sceneHost020FractionalCellMetricsFloorEveryProbeExactly() {
-    // Hypothesis: floating-point proposal churn can round a host axis upward,
-    // produce zero cells, or leak a prior generation's probe cardinality.
-    for generation in 0..<24 {
-      let cellSize = HostLengthSize(
-        width: 1.25 + Double(generation % 4) * 0.5,
-        height: 2.5 + Double(generation % 3) * 0.75
-      )
-      let expectedGrid = CellSize(
-        width: 1 + generation % 11,
-        height: 1 + generation % 7
-      )
-      let negotiator = HostedSurfaceSizeNegotiator(
-        cellSize: cellSize,
-        preferredGridSize: nil,
-        renderedGridSize: nil,
-        fallbackGridSize: .init(width: 80, height: 24)
-      )
-      let result = negotiator.negotiate(
-        proposedWidth: (Double(expectedGrid.width) + 0.999) * cellSize.width,
-        proposedHeight: (Double(expectedGrid.height) + 0.999) * cellSize.height
-      )
-
-      #expect(result.size == cellSize)
-      #expect(result.probeGridSize == expectedGrid)
-    }
-  }
-}
-
-// MARK: - Attempt 021: preferred-size disappearance clears slack
-
-extension FrameworkStressSceneHostTests {
-  @Test("stress scene host 021 preferred size disappearance clears confirmed slack")
-  func sceneHost021PreferredSizeDisappearanceClearsConfirmedSlack() {
-    // Hypothesis: a nil preferred-size generation can leave old slack evidence
-    // active when the same preferred dimensions later reappear.
-    var slack = HostedSurfaceConfirmedSlack()
-
-    for _ in 0..<16 {
-      slack.update(
-        preferredGridSize: .init(width: 8, height: 4),
-        renderedGridSize: .init(width: 12, height: 8)
-      )
-      #expect(slack.confirmedPreferredWidth(proposed: 10, preferred: 8, rendered: 12) == 8)
-      #expect(slack.confirmedPreferredHeight(proposed: 6, preferred: 4, rendered: 8) == 4)
-
-      slack.update(preferredGridSize: nil, renderedGridSize: .init(width: 12, height: 8))
-      #expect(slack.confirmedPreferredWidth(proposed: 10, preferred: 8, rendered: 12) == nil)
-      #expect(slack.confirmedPreferredHeight(proposed: 6, preferred: 4, rendered: 8) == nil)
-      #expect(
-        HostedSurfaceSizeNegotiator(
-          cellSize: .init(width: 2, height: 3),
-          preferredGridSize: .init(width: 8, height: 4),
-          renderedGridSize: .init(width: 12, height: 8),
-          confirmedSlack: slack
-        ).negotiate(proposedWidth: 20, proposedHeight: 18)
-          == .init(size: .init(width: 16, height: 12), probeGridSize: nil)
-      )
-    }
-  }
-}
-
-// MARK: - Attempt 022: growth-probe feedback convergence
-
-extension FrameworkStressSceneHostTests {
-  @Test("stress scene host 022 growth probe feedback converges without a two cycle")
-  func sceneHost022GrowthProbeFeedbackConvergesWithoutTwoCycle() {
-    // Hypothesis: once a large probe confirms slack, returning to the preferred
-    // rendered grid can erase that evidence and request the same probe forever.
-    for generation in 0..<16 {
-      let preferred = CellSize(width: 8 + generation % 5, height: 4 + generation % 3)
-      let probe = CellSize(width: preferred.width + 7, height: preferred.height + 5)
-      let cellSize = HostLengthSize(width: 2, height: 3)
-      var slack = HostedSurfaceConfirmedSlack()
-
-      let first = HostedSurfaceSizeNegotiator(
-        cellSize: cellSize,
-        preferredGridSize: preferred,
-        renderedGridSize: preferred,
-        confirmedSlack: slack
-      ).negotiate(
-        proposedWidth: Double(probe.width) * cellSize.width,
-        proposedHeight: Double(probe.height) * cellSize.height
-      )
-      #expect(
-        first
-          == .init(
-            size: .init(
-              width: Double(preferred.width) * cellSize.width,
-              height: Double(preferred.height) * cellSize.height
-            ),
-            probeGridSize: probe
-          )
-      )
-
-      slack.update(preferredGridSize: preferred, renderedGridSize: probe)
-      let confirmed = HostedSurfaceSizeNegotiator(
-        cellSize: cellSize,
-        preferredGridSize: preferred,
-        renderedGridSize: probe,
-        confirmedSlack: slack
-      ).negotiate(
-        proposedWidth: Double(probe.width) * cellSize.width,
-        proposedHeight: Double(probe.height) * cellSize.height
-      )
-      #expect(confirmed.size == first.size)
-      #expect(confirmed.probeGridSize == nil)
-
-      slack.update(preferredGridSize: preferred, renderedGridSize: preferred)
-      let revisited = HostedSurfaceSizeNegotiator(
-        cellSize: cellSize,
-        preferredGridSize: preferred,
-        renderedGridSize: preferred,
-        confirmedSlack: slack
-      ).negotiate(
-        proposedWidth: Double(probe.width) * cellSize.width,
-        proposedHeight: Double(probe.height) * cellSize.height
-      )
-      #expect(revisited == confirmed)
-    }
-  }
 }
 
 // MARK: - Attempt 023: host-frame optional projection churn

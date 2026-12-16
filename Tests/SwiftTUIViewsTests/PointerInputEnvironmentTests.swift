@@ -18,7 +18,7 @@ struct PointerInputEnvironmentTests {
     var values = EnvironmentValues()
     let metrics = CellPixelMetrics(width: 12, height: 24, source: .reported)
     let capabilities = PointerInputCapabilities(
-      precision: .subCell(source: .nativePixels, metrics: metrics),
+      precision: .subCell(source: .webPixels, metrics: metrics),
       supportsHover: true,
       supportsPreciseScroll: true
     )

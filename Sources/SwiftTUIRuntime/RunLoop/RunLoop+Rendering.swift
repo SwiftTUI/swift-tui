@@ -408,9 +408,6 @@ extension RunLoop {
     accessibilityFocusCoordinator.present(in: &artifacts.semanticSnapshot)
     routingSemanticSnapshot = artifacts.semanticSnapshot
 
-    let focusIndicator = artifacts.semanticSnapshot.focusIndicator(
-      for: focusTracker.currentFocusIdentity
-    )
     let scrollTranslation = scrollTranslation(
       for: artifacts,
       frameOrdinal: acquiredFrames + 1
@@ -455,7 +452,6 @@ extension RunLoop {
       fireDeferredAnimationCompletions()
       hotReloadSession?.finishCommittedReplay()
       acknowledgeHotReloadCommit()
-      updateFocusIndicator(focusIndicator)
       // Record the committed focus so the next frame's reuse-safety gate can
       // detect a focus move (see ``retainedReuseSuppressionScopeForFrame()``).
       previousFrameFocusIdentity = focusTracker.currentFocusIdentity

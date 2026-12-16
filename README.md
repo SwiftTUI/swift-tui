@@ -9,8 +9,7 @@
 SwiftTUI applies SwiftUI's declarative programming model and APIs to the terminal.
 You declare views; the framework handles reactivity, layout, and the terminal details on macOS, Linux, and Windows.
 
-The framework's layers and its WebAssembly runner do not use `Foundation`. SwiftTUI apps also run in the browser and in native SwiftUI hosts on macOS and iOS.
-These hosts display and run the app natively — not through an emulated TTY. No `xterm.js`, no `libghostty`, etc.
+The framework's layers and its WebAssembly runner do not use `Foundation`. SwiftTUI apps can run in a browser with Canvas and an accessible semantic tree.
 
 > [!important]
 > **Public beta.** The framework's public APIs are stable, but deprecations and aggressive development should be expected until 1.0.0.
@@ -132,7 +131,6 @@ on. `tail -F /tmp/swifttui/<binary>/latest.log` shows it.
 | **Embed terminal programs** | [`SwiftTUI/swift-tui-terminal-view`](https://github.com/SwiftTUI/swift-tui-terminal-view) |
 | &nbsp; | &nbsp; |
 | **Embed in a website** | [`SwiftTUI/swift-tui-web`](https://github.com/SwiftTUI/swift-tui-web) |
-| **Embed in SwiftUI** (macOS · iOS) | [`SwiftTUI/swift-tui-swiftui`](https://github.com/SwiftTUI/swift-tui-swiftui) |
 | **Examples**: demo apps across all host platforms | [`SwiftTUI/swift-tui-examples`](https://github.com/SwiftTUI/swift-tui-examples) |
 
 ## Why SwiftTUI

@@ -268,7 +268,7 @@ struct AdversarialSetACanvasCompositionTests {
     for grid in grids {
       let context = context(grid, size: .init(width: 4, height: 4))
       let pointer = PointerLocation.subCell(
-        location: location, source: .nativePixels,
+        location: location, source: .webPixels,
         metrics: .init(width: 13, height: 29, source: .reported))
       let expected = GridSample(
         x: Int((location.x * Double(grid.subdivisionsX)).rounded(.down)),

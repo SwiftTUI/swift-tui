@@ -39,9 +39,9 @@ struct GestureRunLoopDispatchTests {
     let dragPoint = Point(x: start.x + 2, y: start.y)
 
     let startPointer = PointerLocation.subCell(
-      location: start, source: .nativePixels, metrics: .estimated)
+      location: start, source: .webPixels, metrics: .estimated)
     let dragPointer = PointerLocation.subCell(
-      location: dragPoint, source: .nativePixels, metrics: .estimated)
+      location: dragPoint, source: .webPixels, metrics: .estimated)
     let result = try await runHarness(
       host: RecordingGestureTerminalHost(size: terminalSize),
       terminalSize: terminalSize, rootIdentity: rootIdentity,
@@ -88,9 +88,9 @@ struct GestureRunLoopDispatchTests {
     let dragPoint = Point(x: start.x + 1, y: start.y)
 
     let startPointer = PointerLocation.subCell(
-      location: start, source: .nativePixels, metrics: .estimated)
+      location: start, source: .webPixels, metrics: .estimated)
     let dragPointer = PointerLocation.subCell(
-      location: dragPoint, source: .nativePixels, metrics: .estimated)
+      location: dragPoint, source: .webPixels, metrics: .estimated)
     let result = try await runHarness(
       host: RecordingGestureTerminalHost(size: terminalSize),
       terminalSize: terminalSize, rootIdentity: rootIdentity,
@@ -135,9 +135,9 @@ struct GestureRunLoopDispatchTests {
     let dragPoint = Point(x: start.x + 1, y: start.y)
 
     let startPointer = PointerLocation.subCell(
-      location: start, source: .nativePixels, metrics: .estimated)
+      location: start, source: .webPixels, metrics: .estimated)
     let dragPointer = PointerLocation.subCell(
-      location: dragPoint, source: .nativePixels, metrics: .estimated)
+      location: dragPoint, source: .webPixels, metrics: .estimated)
     let result = try await runHarness(
       host: RecordingGestureTerminalHost(size: terminalSize),
       terminalSize: terminalSize, rootIdentity: rootIdentity,
@@ -191,7 +191,7 @@ struct GestureRunLoopDispatchTests {
     let host = RecordingGestureTerminalHost(size: terminalSize)
     let pointer = PointerLocation.subCell(
       location: point,
-      source: .nativePixels,
+      source: .webPixels,
       metrics: .estimated
     )
     let result = try await runHarness(
@@ -247,7 +247,7 @@ struct GestureRunLoopDispatchTests {
     let host = RecordingGestureTerminalHost(size: terminalSize)
     let pointer = PointerLocation.subCell(
       location: point,
-      source: .nativePixels,
+      source: .webPixels,
       metrics: .estimated
     )
     let result = try await runHarness(
@@ -852,7 +852,7 @@ struct GestureRunLoopDispatchTests {
     let host = RecordingGestureTerminalHost(size: terminalSize)
     let pointer = PointerLocation.subCell(
       location: point,
-      source: .nativePixels,
+      source: .webPixels,
       metrics: .estimated
     )
     let result = try await runHarness(

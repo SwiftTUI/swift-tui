@@ -1,4 +1,4 @@
-import SwiftTUIRuntime
+@_spi(Testing) import SwiftTUIRuntime
 @_spi(Testing) import SwiftTUITestSupport
 import SwiftTUIViews
 import Testing

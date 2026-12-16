@@ -290,19 +290,6 @@ struct AdversarialSetAProfilingBoundaryTests {
     #expect(MonotonicInstant.zero.duration(to: clock.now) == .nanoseconds(1001))
   }
 
-  @Test func setA794FiniteHostDimensionsCannotTrapDuringCellCountConversion() async {
-    // Hypothesis: individually finite proposal and cell dimensions produce an infinite quotient that is converted to Int unchecked.
-    do {
-      await #expect(processExitsWith: .success) {
-        let negotiator = HostedSurfaceSizeNegotiator(
-          cellSize: .init(width: 1e-200, height: 2), preferredGridSize: .init(width: 4, height: 3))
-        let result = negotiator.negotiate(proposedWidth: 1e200, proposedHeight: 8)
-        #expect(result.size.width.isFinite && result.size.height == 6)
-        #expect(result.size.width > 0)
-      }
-    }
-  }
-
   @Test func setA795ConcurrentPresentationWritersKeepOneHeaderAndWholeRows() async throws {
     // Hypothesis: completion and supersession writers race the lazy header or interleave partial rows in their shared output descriptor.
     let url = temporaryURL()
@@ -332,26 +319,6 @@ struct AdversarialSetAProfilingBoundaryTests {
       #expect(row[4] == String(number))
       #expect(row[5] == (number.isMultiple(of: 2) ? "written" : "superseded"))
     }
-  }
-
-  @Test func setA796OneConstrainedHostAxisDoesNotTurnAnUnconstrainedPeerIntoAProbe() {
-    // Hypothesis: constructing a two-axis probe drops the peer's fallback or treats an unspecified proposal as zero.
-    let negotiator = HostedSurfaceSizeNegotiator(
-      cellSize: .init(width: 2.5, height: 3), fallbackGridSize: .init(width: 80, height: 7))
-    let result = negotiator.negotiate(proposedWidth: 26, proposedHeight: nil)
-    #expect(result.size == .init(width: 2.5, height: 21))
-    #expect(result.probeGridSize == .init(width: 10, height: 7))
-  }
-
-  @Test func setA797IntrinsicHostSizeKeepsFractionalPitchAndNormalizesEmptyGridAxes() {
-    // Hypothesis: grid normalization happens after host-unit conversion, replacing fractional pitch with an integer host-unit minimum.
-    let negotiator = HostedSurfaceSizeNegotiator(
-      cellSize: .init(width: 0.75, height: 1.25), preferredGridSize: .init(width: 0, height: -2))
-    #expect(
-      negotiator.intrinsicContentSize(noIntrinsicMetric: -1) == .init(width: 0.75, height: 1.25))
-    var unknown = negotiator
-    unknown.preferredGridSize = nil
-    #expect(unknown.intrinsicContentSize(noIntrinsicMetric: -17) == .init(width: -17, height: -17))
   }
 
   @Test func setA798DiagnosticOptionalBooleanDistinguishesFalseFromUnobserved() throws {

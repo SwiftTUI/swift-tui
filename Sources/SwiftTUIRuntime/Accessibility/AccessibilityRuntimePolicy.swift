@@ -25,8 +25,8 @@ package struct AccessibilityRuntimePolicy: Equatable, Sendable {
 extension AccessibilityNode {
   /// The identity runtime keyboard focus uses for this node: its action
   /// identity when it has one (a collection row's selection control),
-  /// otherwise its own identity. Native host adapters compare this with
-  /// `SemanticFrame.focusedIdentity`, the rule the host wire applies.
+  /// otherwise its own identity. The terminal reader and the host wire compare
+  /// this value with `SemanticFrame.focusedIdentity`.
   ///
   /// It keeps a later duplicate's `ID[x#n]` occurrence, which the reported
   /// ``AccessibilityNode/identity`` strips: a duplicate control's action
@@ -36,24 +36,5 @@ extension AccessibilityNode {
   /// identity is its action identity or reported identity, as before.
   @_spi(Host) public var runtimeFocusIdentity: Identity {
     actionIdentity ?? occurrenceIdentity ?? identity
-  }
-}
-
-extension Identity {
-  /// Whether this identity distinguishes a later occurrence of a repeated entity.
-  /// Hosts must not infer occurrence semantics by parsing the displayed path.
-  @_spi(Host) public var hasEntityOccurrence: Bool {
-    typedComponents.contains(where: \.hasEntityOccurrence)
-  }
-}
-
-extension AccessibilityNode {
-  /// The identity of the element that a host shows for this node, distinct from
-  /// the opaque action target. A later occurrence of a repeated entity keeps its
-  /// occurrence, so it has the runtime focus identity. Any other node has its
-  /// reported identity.
-  @_spi(Host) public var hostElementIdentity: Identity {
-    let focus = runtimeFocusIdentity
-    return focus != identity && focus.hasEntityOccurrence ? focus : identity
   }
 }

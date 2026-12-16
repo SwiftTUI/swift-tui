@@ -56,13 +56,9 @@ through the compatibility line.
 ## Host and testing contracts
 
 The public `Contracts/1` kit names Swift source, wire and WASM
-profiles separately. Hosts use supported Host SPI for typed presentation identity
-and owned image payloads. A native host can install a main-actor clipboard
-reader on its raster host with `setClipboardReader(_:)`, so focused
-paste commands read the current system clipboard. Existing initializers are
-unchanged. Downstream tests use the supported Testing facade and
-StyleFixtures. Private renderer/graph access, raw internal probes
-and outgoing SwiftUIHost Raster capture tooling are experimental, even when an
-exact package selection happens to build them.
+profiles separately. Hosts use supported Host SPI for runtime focus identity
+and owned image payloads. Tests use Testing SPI for in-memory rendering and
+StyleFixtures for control styles. Private renderer and graph access and raw
+internal probes remain experimental.
 
 Platform-only public hosting APIs remain protected on their platforms.

@@ -2,8 +2,6 @@
 public enum PointerPrecisionSource: Equatable, Hashable, Sendable {
   /// Pixel coordinates reported by a terminal pointer protocol.
   case terminalPixels
-  /// Pixel or logical-pixel coordinates reported by a native host.
-  case nativePixels
   /// Pixel coordinates reported by the browser/web host.
   case webPixels
 }

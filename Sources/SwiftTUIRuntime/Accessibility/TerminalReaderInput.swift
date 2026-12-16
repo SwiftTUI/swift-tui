@@ -201,8 +201,7 @@ extension SceneSessionResources {
       terminalInputReader: TerminalReaderInput(source: terminalInputReader, host: readerHost),
       signalReader: signalReader, scheduler: scheduler, sceneHostKind: sceneHostKind,
       environmentValues: environmentValues, frameSink: frameSink, progressProbe: progressProbe,
-      runtimeConfiguration: runtimeConfiguration, renderMode: renderMode,
-      focusIndicatorHandler: focusIndicatorHandler)
+      runtimeConfiguration: runtimeConfiguration, renderMode: renderMode)
     resources.runtimeIssueSink = runtimeIssueSink
     return resources
   }

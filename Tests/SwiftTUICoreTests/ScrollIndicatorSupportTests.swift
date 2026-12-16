@@ -189,7 +189,7 @@ private func precisePointer(
 ) -> PointerLocation {
   .subCell(
     location: location,
-    source: .nativePixels,
+    source: .webPixels,
     metrics: .init(width: 10, height: 20, source: .reported)
   )
 }

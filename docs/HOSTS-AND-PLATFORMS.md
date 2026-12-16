@@ -7,9 +7,7 @@ This file describes host ownership, platform support, and packaging.
 The `Platforms/` directory contains SwiftPM targets for terminal launch,
 WASI, localhost WebHost, and shared embedding contracts. The browser client
 ships separately in [`SwiftTUI/swift-tui-web`](https://github.com/SwiftTUI/swift-tui-web)
-through Bun and npm. The Apple-SDK-gated `SwiftUIHost` product is
-wholly external, in
-[`SwiftTUI/swift-tui-swiftui`](https://github.com/SwiftTUI/swift-tui-swiftui).
+through Bun and npm.
 These boundaries keep foreign package managers and Apple-only framework
 imports out of this core SwiftPM package. Repository ownership and release
 boundaries are recorded in the
@@ -18,7 +16,7 @@ boundaries are recorded in the
 Where each host sends the framework's reports is in
 [Where reports go](DIAGNOSTICS.md).
 
-For the terminal, browser and SwiftUI accessibility support matrix,
+For the terminal and browser accessibility support matrix,
 see [Snapshot consumers and their limits](ACCESSIBILITY.md#snapshot-consumers-and-their-limits).
 
 ## Maintainer notes

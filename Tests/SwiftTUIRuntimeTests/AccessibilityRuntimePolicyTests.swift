@@ -183,7 +183,9 @@ struct AccessibilityRuntimePolicyTests {
     // Without a text caret there is no cursor to show, on the focusing
     // frame or after it.
     #expect(focusTracker.currentFocusIdentity == focusedID)
-    #expect(runLoop.currentFocusIndicator.prefersTextInput == !authoredCursorAnchor)
+    let indicator = runLoop.routingSemanticSnapshot.focusIndicator(
+      for: focusTracker.currentFocusIdentity)
+    #expect(indicator.prefersTextInput == !authoredCursorAnchor)
     #expect(terminal.movedCursorPoints.isEmpty)
     #expect(!terminal.writes.contains("\u{001B}[?25h"))
     #expect(!terminal.writes.contains("\u{001B}[?25l"))
@@ -2349,7 +2351,7 @@ struct Wave4FJDuplicateRuntimeIdentityTests {
   }
 
   // wave4j25: hiding the first duplicate leaves the later one's runtime
-  // identity as it was (the SwiftUI host's scenario).
+  // identity as it was.
   @Test func wave4j25HidingTheFirstDuplicateKeepsTheLaterIdentity() throws {
     let model = Wave4FJHideModel()
     let box = SetDSelection<String?>(nil)

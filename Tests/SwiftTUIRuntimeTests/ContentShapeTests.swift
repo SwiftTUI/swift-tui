@@ -46,7 +46,7 @@ struct ContentShapeTests {
       regions.contains {
         $0.contains(
           .subCell(
-            location: .init(x: x, y: y), source: .nativePixels, metrics: metrics))
+            location: .init(x: x, y: y), source: .webPixels, metrics: metrics))
       }
     }
     #expect(contains(2, 2))
@@ -251,7 +251,7 @@ struct ContentShapeTests {
     let region = try #require(artifacts.semanticSnapshot.interactionRegions.first)
     let metrics = CellPixelMetrics(width: 8, height: 16, source: .reported)
     func hits(_ point: Point) -> Bool {
-      region.contains(.subCell(location: point, source: .nativePixels, metrics: metrics))
+      region.contains(.subCell(location: point, source: .webPixels, metrics: metrics))
     }
     var disagreements: [CellPoint] = []
     for y in 0..<10 {
@@ -333,7 +333,7 @@ struct ContentShapeTests {
       region.contains(
         .subCell(
           location: Point(x: 1, y: 1),
-          source: .nativePixels,
+          source: .webPixels,
           metrics: CellPixelMetrics(width: 8, height: 16, source: .reported)
         )
       )
@@ -342,7 +342,7 @@ struct ContentShapeTests {
       !region.contains(
         .subCell(
           location: Point(x: 3.5, y: 3.5),
-          source: .nativePixels,
+          source: .webPixels,
           metrics: CellPixelMetrics(width: 8, height: 16, source: .reported)
         )
       )

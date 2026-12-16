@@ -279,7 +279,7 @@ struct HostedSceneSessionTests {
     #expect(try await task.value == .inputEnded)
   }
 
-  @Test("hosted scene session rerenders when the native raster host refreshes")
+  @Test("hosted scene session rerenders when the surface refreshes")
   func hostedSceneSessionRerendersOnSurfaceRefresh() async throws {
     let recorder = SurfaceRecorder()
     let surface = hostedSurface(surfaceRecorder: recorder)
@@ -338,10 +338,8 @@ struct HostedSceneSessionTests {
 
   @Test("hosted scene session forwards live scroll-region offsets in semantic frames")
   func hostedSceneSessionForwardsScrollOffsets() async throws {
-    // This is the path the native SwiftUI host consumes: the
-    // SemanticFrame delivered to `onFrame` must carry each scroll region's
-    // live offset (enriched from the scroll-position registry), so those hosts
-    // can route nested scrolling the way the web host already does.
+    // Browser scroll routing depends on each semantic frame carrying the
+    // live content offset from the scroll-position registry.
     let recorder = SemanticFrameRecorder()
     let session = try HostedSceneSession(
       for: ScrollSurfaceApp(),
@@ -375,7 +373,7 @@ struct HostedSceneSessionTests {
     _ = try await task.value
   }
 
-  @Test("native raster host forwards focused text clipboard writes")
+  @Test("test host forwards focused text clipboard writes")
   func hostedRasterSurfaceForwardsFocusedTextClipboardWrites() async throws {
     let surfaceRecorder = SurfaceRecorder()
     let clipboardRecorder = ClipboardRecorder()
@@ -407,7 +405,7 @@ struct HostedSceneSessionTests {
     #expect(exitReason == .inputEnded)
   }
 
-  @Test("native raster host publishes damage-bearing semantic frames beside raster surfaces")
+  @Test("test host publishes damage-bearing semantic frames beside raster surfaces")
   func hostedRasterSurfacePublishesDamageBearingSemanticFramesBesideRasterSurfaces() async throws {
     let surfaceRecorder = SurfaceRecorder()
     let semanticRecorder = SemanticFrameRecorder()
@@ -442,7 +440,7 @@ struct HostedSceneSessionTests {
     #expect(taskExitReason == .inputEnded)
   }
 
-  @Test("native raster host damage matches the committed raster diff")
+  @Test("test host damage matches the committed raster diff")
   func hostedRasterSurfaceDamageMatchesCommittedRasterDiff() async throws {
     let surface = hostedSurface()
     let session = try HostedSceneSession(
@@ -564,37 +562,33 @@ struct HostedSceneSessionTests {
     #expect(exitReason == .inputEnded)
   }
 
-  @Test("hosted scene session publishes committed focus indicator changes")
-  func hostedSceneSessionPublishesFocusIndicatorChanges() async throws {
-    let recorder = FocusIndicatorRecorder()
+  @Test("semantic frames distinguish activation from text editing after Tab")
+  func hostedSceneSessionCommitsFocusChanges() async throws {
+    let surface = hostedSurface()
     let session = try HostedSceneSession(
       for: FocusIndicatorApp(),
       sceneID: WindowIdentifier("primary"),
-      host: hostedSurface(),
-      onFocusIndicatorChange: { indicator in
-        recorder.record(indicator)
-      }
+      host: surface
     )
+    let task = Task { try await session.start() }
 
-    let task = Task {
-      try await session.start()
-    }
-
-    await recorder.updates.wait { recorder.indicators.last?.semantics == .activate }
-    #expect(session.currentFocusIndicator.prefersTextInput == false)
+    let first = await surface.waitForFrame { $0.focusedIdentity != nil }
+    let initial = first.semantics.focusIndicator(for: first.focusedIdentity)
+    #expect(initial.semantics == .activate)
+    #expect(!initial.prefersTextInput)
 
     session.sendInput([0x09])
-
-    await recorder.updates.wait { recorder.indicators.last?.semantics == .edit }
-    #expect(session.currentFocusIndicator.prefersTextInput)
+    let next = await surface.waitForFrame {
+      $0.sequence > first.sequence && $0.focusedIdentity != first.focusedIdentity
+    }
+    let edited = next.semantics.focusIndicator(for: next.focusedIdentity)
+    #expect(edited.semantics == .edit)
+    #expect(edited.prefersTextInput)
 
     let stopExitReason = try await session.stopAndWait()
     let taskExitReason = try await task.value
-
     #expect(stopExitReason == .inputEnded)
     #expect(taskExitReason == .inputEnded)
-    #expect(session.currentFocusIndicator == .none)
-    #expect(recorder.indicators.map(\.semantics) == [.activate, .edit, .none])
   }
 
   @Test("hosted scene session stopAndWait returns nil when the session was never started")
@@ -608,7 +602,6 @@ struct HostedSceneSessionTests {
     let exitReason = try await session.stopAndWait()
 
     #expect(exitReason == nil)
-    #expect(session.currentFocusIndicator == .none)
   }
 
   @Test(
@@ -724,19 +717,6 @@ private final class SemanticFrameRecorder {
         damage: frame.rasterDamage
       )
     )
-    updates.notify()
-  }
-}
-
-@MainActor
-private final class FocusIndicatorRecorder {
-  private(set) var indicators: [FocusIndicator] = []
-  let updates = MainActorConditionSignal()
-
-  func record(
-    _ indicator: FocusIndicator
-  ) {
-    indicators.append(indicator)
     updates.notify()
   }
 }

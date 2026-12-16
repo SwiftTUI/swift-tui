@@ -111,7 +111,7 @@ struct CanvasGridTests {
     )
     let pointer = PointerLocation.subCell(
       location: Point(x: 1.75, y: 0.25),
-      source: .nativePixels,
+      source: .webPixels,
       metrics: CellPixelMetrics(width: 10, height: 20, source: .reported)
     )
 

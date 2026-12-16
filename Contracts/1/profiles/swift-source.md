@@ -22,21 +22,20 @@ platform qualification in addition to the complete macOS census.
 | --- | --- |
 | `SwiftTUIViews` | Author views, styles and modifiers using ordinary public declarations classified canonical. |
 | `SwiftTUIRuntime` | Scenes, application configuration, committed raster/semantic values and public host roles. |
-| `@_spi(Host) import SwiftTUIRuntime` | The native-host operations below: embed a scene and show its frames. |
+| `@_spi(Host) import SwiftTUIRuntime` | Receive semantic frames, match focus and access owned image payloads. |
 | `@_spi(Launch) import SwiftTUIRuntime` | The launcher operations below: select an app's scenes, run a scene session, and record its frames. |
 | `@_spi(Launch) import SwiftTUIProfiling` | The file sinks for frame and output samples, and the memory occupancy snapshot. |
 | `@_spi(Testing) import SwiftTUITestSupport` | Synchronous snapshot facade, run-loop test harness and documented test synchronization/assistive-output helpers. |
-| `@_spi(Testing) import SwiftTUIRuntime` | Hosted-frame test waiters, explicit retained-history initialization, test frame clocks, the run-loop progress probe and the terminal emission simulation. |
+| `@_spi(Testing) import SwiftTUIRuntime` | In-memory scene sessions, frame history and waiters, test frame clocks, the run-loop progress probe and the terminal emission simulation. |
 | `@_spi(StyleFixtures) import SwiftTUIViews` | Inert style configurations and captured slots for style tests. |
 
-## Native host values and ownership
+## Host values and ownership
 
-`AccessibilityNode.hostElementIdentity` distinguishes the occurrences of a
-repeated element on the host. `runtimeFocusIdentity` is the runtime keyboard-focus comparison
-identity, which can be a row's selection control rather than its reported
-identity. `Identity.hasEntityOccurrence` is the typed occurrence query.
-Hosts compare these values; they do not parse rendered identity paths. Neither
-value substitutes for an opaque action target, request correlation ID or focus
+`AccessibilityNode.runtimeFocusIdentity` is the keyboard-focus comparison
+identity used by the host wire and terminal reader. A row can expose its
+selection control for focus, and later occurrences of a repeated element retain
+their own identities. Compare this value with `SemanticFrame.focusedIdentity`.
+Actions still require a live opaque target, request correlation and focus
 generation. A removed target cannot be made live by retaining an old node.
 
 `ImageContentRepository.content(for:)` returns the encoded bytes of an image
@@ -55,7 +54,6 @@ hash algorithm or persistent stability across framework releases.
 the standard capabilities supplied by its default witness. Metrics-provider
 default witnesses remain available to an external conformer. A host owns its
 presentation and callbacks; it need not serialize and decode a frame in process.
-`NativeRasterHost` schedules frame callbacks on the main actor.
 
 ## Launcher operations
 
@@ -106,13 +104,9 @@ dismissal helpers are inert. Calling a style's `makeBody` directly does not run
 dynamic-property preparation. Test dynamic properties by applying the style to
 a real control through its modifier.
 
-Hosted-frame waiters match retained or future committed frames. They are test
-synchronization, not a production subscription API: arrange a matching frame
-and a bounded test lifetime; cancellation does not synthesize a frame or resume
-an unmatched waiter. Production hosts use callbacks and bounded default history.
-Graph dumps and phase-tree assertions remain internal tooling.
-
-The shipping native SwiftUI host and external test packages preserve their
-exact tagged dependency's adapter until that tag contains this profile. A
-coordination-owned candidate selection enables the new profile without changing
-the public manifests or requiring coordination tooling for a fresh clone.
+`HostedSceneSession` runs a selected window with `NativeRasterHost` and
+injected input for tests. Frame waiters match retained or future committed
+frames. Arrange a matching frame and a bounded test lifetime. Cancellation
+cannot synthesize a frame or resume an unmatched waiter. Read focus from
+the committed snapshot using the frame's focused identity. Graph dumps and
+phase-tree assertions remain internal tooling.

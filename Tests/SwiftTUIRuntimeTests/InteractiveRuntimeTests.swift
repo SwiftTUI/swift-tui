@@ -2639,7 +2639,7 @@ struct InteractiveRuntimeTests {
     func subCell(x: Double, y: Double) -> PointerLocation {
       .subCell(
         location: Point(x: x, y: y),
-        source: .nativePixels,
+        source: .webPixels,
         metrics: .init(width: 10, height: 20, source: .reported)
       )
     }

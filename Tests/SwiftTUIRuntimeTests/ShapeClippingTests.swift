@@ -149,7 +149,7 @@ struct ShapeClippingTests {
     func hits(_ x: Double, _ y: Double) -> Bool {
       region.contains(
         .subCell(
-          location: Point(x: x, y: y), source: .nativePixels,
+          location: Point(x: x, y: y), source: .webPixels,
           metrics: CellPixelMetrics(width: 8, height: 16, source: .reported)))
     }
     #expect(hits(4, 1))

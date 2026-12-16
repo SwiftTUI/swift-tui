@@ -250,7 +250,7 @@ struct Wave2HuntFBRuntimeTests {
     let region = try #require(artifacts.semanticSnapshot.interactionRegions.first)
     let metrics = CellPixelMetrics(width: 8, height: 16, source: .reported)
     func hits(_ point: Point) -> Bool {
-      region.contains(.subCell(location: point, source: .nativePixels, metrics: metrics))
+      region.contains(.subCell(location: point, source: .webPixels, metrics: metrics))
     }
     let probe = Point(x: 2.5, y: 6.5)
     try #require(painted.contains(probe), "the painted half-ellipse covers \(probe)")

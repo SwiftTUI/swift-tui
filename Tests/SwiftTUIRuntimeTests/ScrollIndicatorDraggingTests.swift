@@ -68,7 +68,7 @@ struct ScrollIndicatorDraggingTests {
               x: Double(indicatorRegion.rect.origin.x) + 0.5,
               y: Double(indicatorRegion.rect.origin.y) + 3.5
             ),
-            source: .nativePixels,
+            source: .webPixels,
             metrics: .init(width: 10, height: 20, source: .reported)
           ),
           targetRect: indicatorRegion.rect,

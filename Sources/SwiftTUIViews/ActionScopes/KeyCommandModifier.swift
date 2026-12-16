@@ -89,7 +89,7 @@ public struct KeyCommandRegistrationModifier: IterativePrimitiveViewModifier, Se
         binding.modifiers.contains(.shift)
           || (binding.modifiers.contains(.ctrl) && character.isUppercase)
       {
-        // Retain the registration: enhanced keyboard and native hosts can
+        // Retain the registration: enhanced keyboards and browser hosts can
         // deliver it. Legacy terminal bytes cannot express these combinations.
         context.viewGraph?.recordFrameRuntimeIssue(
           RuntimeIssue(

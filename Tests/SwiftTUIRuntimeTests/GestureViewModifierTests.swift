@@ -135,7 +135,7 @@ struct GestureViewModifierTests {
     let point = Point(x: Double(region.rect.origin.x + 2), y: Double(region.rect.origin.y))
     let pointer = PointerLocation.subCell(
       location: point,
-      source: .nativePixels,
+      source: .webPixels,
       metrics: .estimated
     )
     let t0 = MonotonicInstant.now()

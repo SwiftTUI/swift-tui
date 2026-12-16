@@ -31,7 +31,7 @@ struct DragGestureTests {
   }
 
   private func precise(_ point: Point) -> PointerLocation {
-    .subCell(location: point, source: .nativePixels, metrics: .estimated)
+    .subCell(location: point, source: .webPixels, metrics: .estimated)
   }
 
   @Test("DragGesture values track translation and startLocation")

@@ -2010,15 +2010,7 @@
       "category": "runtime-integration",
       "reason": "Exercises native collection geometry, focus, and actions through the composed renderer or host."
     },
-    "Tests/SwiftTUIRuntimeTests/HostedFrameHistoryRetentionTests.swift": {
-      "category": "runtime-integration",
-      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
-    },
     "Tests/SwiftTUIRuntimeTests/HostedSceneSessionTests.swift": {
-      "category": "runtime-integration",
-      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
-    },
-    "Tests/SwiftTUIRuntimeTests/HostedSurfaceSizeNegotiatorTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },

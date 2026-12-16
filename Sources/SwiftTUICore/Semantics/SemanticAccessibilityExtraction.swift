@@ -492,7 +492,7 @@ extension SemanticExtractor {
           ?? accessibilityLabel(for: node, role: role, infersTextLabel: infersTextLabel),
       hint: isPrimitiveOwned ? nil : node.semanticMetadata.accessibilityHint,
       // Hidden subtrees were already pruned. A hidden label decoration must
-      // not hide its visible control (or ancestors) in browser/native hosts.
+      // not hide its visible control (or ancestors) in the browser.
       hidden: false,
       liveRegion: isPrimitiveOwned ? nil : node.semanticMetadata.accessibilityLiveRegion,
       cursorAnchor: textInputEntries[node.identity]?.anchor

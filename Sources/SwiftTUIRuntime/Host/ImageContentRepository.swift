@@ -70,7 +70,7 @@ struct ImageContentOwnerID: Hashable, Sendable {
   }
 }
 
-/// A bounded source owner shared by resolution, wire encoding and native hosts.
+/// A bounded source owner shared by resolution, wire encoding and host adapters.
 /// Unchanged sources reuse immutable bytes and identity while admitted. Eviction
 /// retires that ownership; acquiring the source again creates a fresh identity.
 @_spi(Host) public final class ImageContentRepository: Sendable {

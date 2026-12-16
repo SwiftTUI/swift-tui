@@ -147,10 +147,8 @@ public struct HostOutputMetrics: Equatable, Sendable {
 
 /// Provides the metrics needed to resolve and lay out frames.
 ///
-/// Metrics providers can be terminal devices, web transports, native raster
-/// hosts, or pure semantic-frame consumers. This role asks only what each of
-/// them can answer. The questions that only a terminal can answer are in
-/// ``TerminalHost``.
+/// Terminal devices, web transports and in-memory consumers supply these
+/// metrics. Terminal-specific capabilities belong to ``TerminalHost``.
 public protocol HostMetricsProvider: AnyObject {
   var surfaceSize: CellSize { get }
   var theme: Theme? { get }
@@ -158,7 +156,7 @@ public protocol HostMetricsProvider: AnyObject {
   var cellPixelSize: PixelSize? { get }
   var pointerInputCapabilities: PointerInputCapabilities { get }
   /// Whether a configured exit key may end this host's interactive session.
-  /// Retained browser and native hosts keep running and report a runtime error instead.
+  /// Browser hosts keep running and report a runtime error instead.
   var supportsUserExit: Bool { get }
 }
 
@@ -298,8 +296,8 @@ extension SemanticFrameSequence: CustomStringConvertible {
 /// changed.
 ///
 /// ``preferredLayoutSize`` is the measured window content size before the
-/// host's raster surface minimum is applied. Native hosts can use it as an
-/// ideal size when negotiating with an outer layout system.
+/// host's raster surface minimum is applied. The host wire carries this
+/// value as the preferred grid width and height.
 public struct SemanticFrame: Equatable, Sendable {
   package var hostGeometryStamp: HostGeometryStamp?
   public var sequence: SemanticFrameSequence

@@ -24,7 +24,7 @@ package final class SharedSceneEndpoint {
       scheduler: resources.scheduler, sceneHostKind: resources.sceneHostKind,
       environmentValues: resources.environmentValues, frameSink: resources.frameSink,
       progressProbe: resources.progressProbe, runtimeConfiguration: resources.runtimeConfiguration,
-      renderMode: resources.renderMode, focusIndicatorHandler: resources.focusIndicatorHandler
+      renderMode: resources.renderMode
     )
     self.resources.runtimeIssueSink = resources.runtimeIssueSink
   }

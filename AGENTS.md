@@ -57,8 +57,7 @@ Each module depends on the modules to its left.
   `SwiftTUIViews` product is a self-sufficient authoring surface for external
   view libraries (SwiftTUICharts consumes exactly this).
 - **SwiftTUIRuntime** — the run loop, renderer, scenes, and host integration.
-  [docs/HOSTS-AND-PLATFORMS.md](docs/HOSTS-AND-PLATFORMS.md) lists the hosts. The
-  SwiftUI host, `SwiftUIHost`, is in the repository `swift-tui-swiftui`.
+  [docs/HOSTS-AND-PLATFORMS.md](docs/HOSTS-AND-PLATFORMS.md) lists the hosts.
 - **SwiftTUI** — the batteries-included convenience product. It re-exports the
   combined terminal/WebHost runner and `SwiftTUIAnimatedImage`.
 - **SwiftTUICharts** — chart and graph views. It ships from the peer repository

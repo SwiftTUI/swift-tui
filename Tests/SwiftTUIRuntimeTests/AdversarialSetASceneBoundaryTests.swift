@@ -2,7 +2,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@_spi(Host) @_spi(Launch) @testable import SwiftTUIRuntime
+@_spi(Host) @_spi(Launch) @_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 /// Scene ownership and host attachment probes, independent of transport codecs.
@@ -247,8 +247,7 @@ struct AdversarialSetASceneBoundaryTests {
     second.send(.key(.init(.return)))
     try await wait(on: right.changed) { right.frames.last?.contains("First=1") == true }
     #expect(left.first == 0 && right.first == 1)
-    #expect(first.currentFocusIndicator == .none)
-    #expect(second.currentFocusIndicator.semantics == .activate)
+    #expect(right.focus.semantics == .activate)
     _ = try await second.stopAndWait()
     #expect(try await firstTask.value == .inputEnded)
     #expect(try await secondTask.value == .inputEnded)
@@ -291,7 +290,7 @@ struct AdversarialSetASceneBoundaryTests {
   }
 
   @Test func setA367HostedResizeRetainsTheFocusedControlAndItsStateOwner() async throws {
-    // Hypothesis: native size refresh recreates the scene root or seeds initial
+    // Hypothesis: a size refresh recreates the scene root or seeds initial
     // focus again, moving a later activation to the first control.
     let probe = SceneBoundaryProbe()
     let session = try hosted(probe)
@@ -303,11 +302,11 @@ struct AdversarialSetASceneBoundaryTests {
     try await wait(on: probe.changed) { !probe.frames.isEmpty }
     session.send([.key(.init(.tab)), .key(.init(.return))])
     try await wait(on: probe.changed) { probe.frames.last?.contains("Second=1") == true }
-    let focus = session.currentFocusIndicator.focusedIdentity
+    let focus = try #require(probe.focus.focusedIdentity)
     session.host.updateSurfaceSize(.init(width: 38, height: 12))
     session.requestSurfaceRefresh()
     try await wait(on: probe.changed) { probe.sizes.last == .init(width: 38, height: 12) }
-    #expect(session.currentFocusIndicator.focusedIdentity == focus)
+    #expect(probe.focus.focusedIdentity == focus)
     session.send(.key(.init(.return)))
     try await wait(on: probe.changed) { probe.frames.last?.contains("Second=2") == true }
     #expect(probe.first == 0 && probe.second == 2)
@@ -392,16 +391,15 @@ struct AdversarialSetASceneBoundaryTests {
     #expect(shared.supportsUserExit)
   }
 
-  @Test func setA372SharedEndpointRetainsItsOwnersConfigurationAndCallbacks() {
+  @Test func setA372SharedEndpointRetainsItsOwnersConfigurationAndIssueSink() {
     // Hypothesis: wrapping resources for shared hosting reconstructs defaults
-    // and drops render mode, diagnostics, or focus notifications.
+    // and drops render mode or diagnostics.
     let probe = SceneBoundaryProbe()
     let original = SceneSessionResources(
       host: SceneBoundaryTerminal(),
       terminalInputReader: SceneBoundaryInput(keys: []),
       sceneHostKind: .custom("owner"), environmentValues: ["marker": "retained"],
-      runtimeConfiguration: .init(debug: true), renderMode: .sync,
-      focusIndicatorHandler: { _ in probe.first += 1 })
+      runtimeConfiguration: .init(debug: true), renderMode: .sync)
     original.runtimeIssueSink = .init { issue in probe.issueCodes.append(issue.code) }
     let endpoint = SharedSceneEndpoint(
       descriptor: .init(id: "secondary", title: nil, isDefault: false),
@@ -411,48 +409,9 @@ struct AdversarialSetASceneBoundaryTests {
     #expect(endpoint.resources.environmentValues["marker"] == "retained")
     #expect(endpoint.resources.runtimeConfiguration.debug)
     #expect(endpoint.resources.renderMode == .sync)
-    endpoint.resources.focusIndicatorHandler?(.none)
     endpoint.resources.runtimeIssueSink.report(
       .init(severity: .warning, code: "probe", origin: .app, message: "probe"))
-    #expect(probe.first == 1)
     #expect(probe.issueCodes == ["probe"])
-  }
-
-  @Test func setA373PreferredWidthChangeInvalidatesOnlyItsConfirmedSlackAxis() {
-    // Hypothesis: slack validation is global, retaining stale width evidence
-    // or discarding valid height evidence when only width content changes.
-    var slack = HostedSurfaceConfirmedSlack()
-    slack.update(
-      preferredGridSize: .init(width: 4, height: 2), renderedGridSize: .init(width: 12, height: 8))
-    slack.update(
-      preferredGridSize: .init(width: 6, height: 2), renderedGridSize: .init(width: 6, height: 2))
-    #expect(slack.confirmedPreferredWidth(proposed: 12, preferred: 6, rendered: 6) == nil)
-    #expect(slack.confirmedPreferredHeight(proposed: 8, preferred: 2, rendered: 2) == 2)
-  }
-
-  @Test func setA374OneAxisGrowthProbeCarriesTheOtherAxesResolvedSize() {
-    // Hypothesis: probing saturated width uses stale render height or fallback
-    // height instead of the independently resolved intrinsic height.
-    let result = HostedSurfaceSizeNegotiator(
-      cellSize: .init(width: 8, height: 16), preferredGridSize: .init(width: 5, height: 2),
-      renderedGridSize: .init(width: 5, height: 9)
-    ).negotiate(proposedWidth: 96, proposedHeight: nil)
-    #expect(result.size == .init(width: 40, height: 32))
-    #expect(result.probeGridSize == .init(width: 12, height: 2))
-  }
-
-  @Test func setA375MissingMeasurementRetiresEarlierSlackEvidence() {
-    // Hypothesis: a missing preferred-size measurement preserves stale slack
-    // that incorrectly suppresses a fresh growth probe after content returns.
-    var slack = HostedSurfaceConfirmedSlack()
-    slack.update(
-      preferredGridSize: .init(width: 4, height: 2), renderedGridSize: .init(width: 10, height: 8))
-    slack.update(preferredGridSize: nil, renderedGridSize: .init(width: 4, height: 2))
-    let result = HostedSurfaceSizeNegotiator(
-      cellSize: .init(width: 8, height: 16), preferredGridSize: .init(width: 4, height: 2),
-      renderedGridSize: .init(width: 4, height: 2), confirmedSlack: slack
-    ).negotiate(proposedWidth: 80, proposedHeight: 128)
-    #expect(result.probeGridSize == .init(width: 10, height: 8))
   }
 
   private func run<S: Scene>(_ scene: S, number: Int, keys: [KeyPress]) async throws
@@ -490,6 +449,7 @@ struct AdversarialSetASceneBoundaryTests {
       host: NativeRasterHost(
         surfaceSize: .init(width: 30, height: 8), appearance: .fallback,
         onFrame: { frame in
+          probe.focus = frame.semantics.focusIndicator(for: frame.focusedIdentity)
           probe.frames.append(frame.raster.lines.joined(separator: "\n"))
           probe.sizes.append(frame.raster.size)
         }))
@@ -516,6 +476,7 @@ private final class SceneBoundaryProbe {
   var first = 0 { didSet { changed.notify() } }
   var second = 0
   var appearances = 0
+  var focus: FocusIndicator = .none
   var frames: [String] = [] { didSet { changed.notify() } }
   var sizes: [CellSize] = [] { didSet { changed.notify() } }
   var terminations: [TerminationRequest] = []

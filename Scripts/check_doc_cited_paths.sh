@@ -172,17 +172,17 @@ record_host_ownership_violations() {
           "$rhov_source_file" >>"$rhov_output_file"
       fi
 
-      # A high-level overview that names multiple launch/host products must not
-      # silently omit the external SwiftUI host.
+      # A matrix listing multiple launch products must cover the terminal
+      # alongside the browser adapters.
       rhov_named_product_count=0
-      rhov_has_swiftui_host=0
-      for rhov_product in \
-        SwiftTUICLI SwiftTUIWASI SwiftTUIWebHost SwiftTUIWebHostCLI \
-        SwiftUIHost
+      rhov_has_terminal=0
+      for rhov_product in SwiftTUICLI SwiftTUITerminalCLI SwiftTUIWASI SwiftTUIWebHost SwiftTUIWebHostCLI
       do
         if rg -qw -- "$rhov_product" "$rhov_source_path"; then
           rhov_named_product_count=$((rhov_named_product_count + 1))
-          [ "$rhov_product" = "SwiftUIHost" ] && rhov_has_swiftui_host=1
+          case "$rhov_product" in
+            SwiftTUICLI | SwiftTUITerminalCLI) rhov_has_terminal=1 ;;
+          esac
         else
           rhov_status=$?
           if [ "$rhov_status" -ne 1 ]; then
@@ -192,7 +192,7 @@ record_host_ownership_violations() {
         fi
       done
       if [ "$rhov_named_product_count" -ge 2 ] &&
-        [ "$rhov_has_swiftui_host" -ne 1 ]
+        [ "$rhov_has_terminal" -ne 1 ]
       then
         printf 'forbidden|host-overview-incomplete|%s\n' \
           "$rhov_source_file" >>"$rhov_output_file"
@@ -219,7 +219,7 @@ record_forbidden_violations() {
   record_forbidden_pattern \
     "$rfv_scan_root" "$rfv_files_file" "$rfv_output_file" \
     execution-mode-count "" \
-    'five execution modes' \
+    '(four|five) execution modes' \
     0 1
   record_forbidden_pattern \
     "$rfv_scan_root" "$rfv_files_file" "$rfv_output_file" \
@@ -229,12 +229,12 @@ record_forbidden_violations() {
   record_forbidden_pattern \
     "$rfv_scan_root" "$rfv_files_file" "$rfv_output_file" \
     all-hosts-one-package "" \
-    '(?m)(^|[.!?:][[:space:]]+|^[[:space:]]*[-*+][[:space:]]+)(\*\*)?((all|the|these)[[:space:]]+(four[[:space:]]+)?(hosts?|host[[:space:]]+presentations?)|four[[:space:]]+(hosts?|host[[:space:]]+presentations?)|one[[:space:]]+source[^.!?]{0,40}four[[:space:]]+hosts?)[^.!?]{0,350}(are|remain|ship([[:space:]]+as)?|form)[[:space:]]+((all|sibling)[[:space:]]+){0,2}products?[[:space:]]+(of|in|from)[[:space:]]+(one|the[[:space:]]+same|a[[:space:]]+single|single|same)[[:space:]]+package' \
+    '(?m)(^|[.!?:][[:space:]]+|^[[:space:]]*[-*+][[:space:]]+)(\*\*)?((all|the|these)[[:space:]]+((two|three|four)[[:space:]]+)?(hosts?|host[[:space:]]+presentations?)|(two|three|four)[[:space:]]+(hosts?|host[[:space:]]+presentations?)|one[[:space:]]+source[^.!?]{0,40}(two|three|four)[[:space:]]+hosts?)[^.!?]{0,350}(are|remain|ship([[:space:]]+as)?|form)[[:space:]]+((all|sibling)[[:space:]]+){0,2}products?[[:space:]]+(of|in|from)[[:space:]]+(one|the[[:space:]]+same|a[[:space:]]+single|single|same)[[:space:]]+package' \
     1 1
   record_forbidden_pattern \
     "$rfv_scan_root" "$rfv_files_file" "$rfv_output_file" \
     all-hosts-one-package "" \
-    '(?m)(^|[.!?:][[:space:]]+|^[[:space:]]*[-*+][[:space:]]+)(\*\*)?one[[:space:]]+source[^.!?]{0,40}four[[:space:]]+hosts?[.!][[:space:]*]{0,20}(terminal|the[[:space:]]+terminal)[^.!?]{0,350}(are|remain|ship([[:space:]]+as)?|form)[[:space:]]+((all|sibling)[[:space:]]+){0,2}products?[[:space:]]+(of|in|from)[[:space:]]+(one|the[[:space:]]+same|a[[:space:]]+single|single|same)[[:space:]]+package' \
+    '(?m)(^|[.!?:][[:space:]]+|^[[:space:]]*[-*+][[:space:]]+)(\*\*)?one[[:space:]]+source[^.!?]{0,40}(two|three|four)[[:space:]]+hosts?[.!][[:space:]*]{0,20}(terminal|the[[:space:]]+terminal)[^.!?]{0,350}(are|remain|ship([[:space:]]+as)?|form)[[:space:]]+((all|sibling)[[:space:]]+){0,2}products?[[:space:]]+(of|in|from)[[:space:]]+(one|the[[:space:]]+same|a[[:space:]]+single|single|same)[[:space:]]+package' \
     1 1
   record_host_ownership_violations \
     "$rfv_scan_root" "$rfv_files_file" "$rfv_output_file"
@@ -306,12 +306,10 @@ The current umbrella is [source](../Sources/SwiftTUI/SwiftTUI.swift).
 The vendor source is [source](../Vendor/UnixSignals/Sources/UnixSignals/UnixSignal.swift).
 The execution-mode matrix lives in
 [Hosts and Platforms](HOSTS-AND-PLATFORMS.md).
-Not all four hosts are products of one package; SwiftUIHost is external.
-All four hosts are not products of one package; SwiftUIHost is external.
-All four hosts share a committed-frame contract. The two web adapters are
-products of one package.
-- **One source, four hosts.** Terminal, WASI, WebHost, and SwiftUI
-  follow the packaging boundaries in the owner document.
+The terminal uses SwiftTUICLI. The browser connects through SwiftTUIWASI
+or SwiftTUIWebHost. Both adapters are products of one Swift package.
+- **One source, two hosts.** Terminal and browser follow the packaging
+  boundaries in the owner document.
 EOF
   cat >"$scratch_root/docs/bad.md" <<'EOF'
 # Bad fixture
@@ -320,8 +318,8 @@ This cites `Sources/Missing.swift` and the retired
 `Sources/SwiftTUICore/Resolve/` ownership.
 Also retired: `Sources/SwiftTUI/Terminal/Moved.swift`.
 
-The execution-mode matrix uses SwiftTUICLI and SwiftTUIWASI.
-All four hosts are sibling products of one
+The execution-mode matrix uses SwiftTUIWebHost and SwiftTUIWASI.
+All hosts are sibling products of one
 package.
 EOF
   cat >"$scratch_root/docs/bad-symbols.md" <<'EOF'
@@ -345,12 +343,12 @@ EOF
 # Wrapped bad fixture
 
 Supported execution
-modes use SwiftTUICLI and SwiftTUIWASI.
+modes use SwiftTUIWebHostCLI and SwiftTUIWASI.
 EOF
   cat >"$scratch_root/docs/HOSTS-AND-PLATFORMS.md" <<'EOF'
 # Bad owner fixture
 
-The four hosts are products of one package.
+The two hosts are products of one package.
 EOF
   cat >"$scratch_root/docs/bad-colon.md" <<'EOF'
 # Colon bad fixture
@@ -365,12 +363,12 @@ EOF
   cat >"$scratch_root/docs/bad-all-products.md" <<'EOF'
 # All-products bad fixture
 
-The four hosts are all products of the same package.
+The two hosts are all products of the same package.
 EOF
   cat >"$scratch_root/docs/bad-headline.md" <<'EOF'
 # Headline bad fixture
 
-- **One source, four hosts.** Terminal, WASI, WebHost, and SwiftUI
+- **One source, two hosts.** Terminal and browser
   are sibling products of one package.
 EOF
 

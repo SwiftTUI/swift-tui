@@ -410,7 +410,7 @@ private struct OffscreenOutlineNode: Identifiable, Sendable {
   static let roots: [OffscreenOutlineNode] = [
     .init(
       id: "Examples",
-      children: [.init(id: "Terminal"), .init(id: "SwiftUI host"), .init(id: "Web/WASI")]),
+      children: [.init(id: "Terminal"), .init(id: "WebHost"), .init(id: "Web/WASI")]),
     .init(id: "Coverage", children: [.init(id: "Build lanes"), .init(id: "Focused tests")]),
   ]
 
@@ -597,7 +597,7 @@ extension OffscreenOutlineNode {
   fileprivate static let wideLast: [OffscreenOutlineNode] = [
     .init(
       id: "Examples",
-      children: [.init(id: "Terminal"), .init(id: "SwiftUI host"), .init(id: "Web/WASI")]),
+      children: [.init(id: "Terminal"), .init(id: "WebHost"), .init(id: "Web/WASI")]),
     .init(
       id: "Coverage",
       children: [.init(id: "Build lanes"), .init(id: "Focused tests and more")]),

@@ -21,14 +21,14 @@ struct PointerLocationTests {
     let metrics = CellPixelMetrics(width: 10, height: 20, source: .reported)
     let pointer = PointerLocation.subCell(
       location: Point(x: 2.7, y: 1.2),
-      source: .nativePixels,
+      source: .terminalPixels,
       metrics: metrics,
       rawPixel: PixelPoint(x: 27, y: 24)
     )
 
     #expect(pointer.cell == CellPoint(x: 2, y: 1))
     #expect(pointer.location == Point(x: 2.7, y: 1.2))
-    #expect(pointer.precision == .subCell(source: .nativePixels, metrics: metrics))
+    #expect(pointer.precision == .subCell(source: .terminalPixels, metrics: metrics))
     #expect(pointer.precision.isSubCell)
     #expect(pointer.rawPixel == PixelPoint(x: 27, y: 24))
   }

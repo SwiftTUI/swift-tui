@@ -76,10 +76,8 @@ extension RunLoop {
   }
 
   /// Returns the snapshot with each scroll route's `contentOffset` populated
-  /// from the live scroll-position registry, so every `SemanticFrame` host
-  /// (web and native SwiftUI) can publish per-region scroll-extent
-  /// metadata: viewport rect, live offset, and content size. Hosts use it for
-  /// scroll-chaining (web) and may use it for native nested-scroll routing.
+  /// from the live scroll-position registry. The browser uses the viewport
+  /// rectangle, live offset and content size for scroll chaining.
   /// Returns the snapshot unchanged when it has no scrollable regions. Applied
   /// only when a `SemanticFrame` is presented; the stored/committed
   /// snapshot is left untouched so frame-reuse equality is unaffected.

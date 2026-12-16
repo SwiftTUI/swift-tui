@@ -12,8 +12,6 @@ For host ownership and execution modes, see
 [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md). This contract covers the
 host wire stream shared by the WASI browser host and localhost WebHost.
 The terminal uses a separate native protocol.
-The external native `SwiftUIHost` receives committed frames directly and does
-not consume this serialized stream.
 
 ## Strict admission and session correlation
 
@@ -113,16 +111,15 @@ it sends a record:
 - A line is one cell.
 - A browser page is the presented grid on that axis.
 
-The browser and SwiftUI hosts carry sub-cell travel per axis to the next wheel
-event, drop it when the direction reverses, and send no record for an event
+The browser carries sub-cell travel per axis to the next wheel event,
+drops it when the direction reverses, and sends no record for an event
 without a whole cell. The receiver coalesces consecutive wheel events, whether
 from records or from SGR notches, by summing their deltas when they share a
 cell, modifiers, location precision and geometry revision. A sum that would
 overflow `Int` stays as separate events.
 
-The browser host (`swift-tui-web`) and the SwiftUI host's
-`NativeScrollWheelAccumulator` bound each axis of one record to 16 cells and
-discard the excess.
+The browser host (`swift-tui-web`) limits each axis of one record to 16 cells
+and discards the excess.
 
 The 16-cell bound is host policy, not grammar. A receiver must accept any delta
 within the 2^24 bound above.

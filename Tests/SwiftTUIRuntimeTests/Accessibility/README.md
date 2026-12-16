@@ -1,25 +1,21 @@
 # Accessibility Listening Review
 
 This directory documents the manual listening surface that complements the
-committed semantic, Web/WASI, and SwiftUI host tests.
+semantic snapshot, terminal and Web/WASI tests.
 
 ## VoiceOver
 
-Use VoiceOver on macOS for both the terminal (cursor-follows-focus) and the
-SwiftUI host.
+Use VoiceOver on macOS with the terminal in cursor-follows-focus mode.
 
 1. Start the gallery in accessible mode (reduced motion plus
    cursor-follows-focus, so the screen reader tracks the hardware cursor):
    `swiftly run swift run --package-path ../swift-tui-examples/gallery gallery-demo --accessible`
 2. Make sure that tab changes, focused controls, and text input labels are
    spoken in logical order. Terminal cursor mode does not speak
-   `AccessibilityAnnouncer` messages; check those on the browser target or
-   the SwiftUI host.
+   `AccessibilityAnnouncer` messages. Check those on the browser target.
 3. Exercise visual-only screens such as images, charts, canvas demos, and
    animated content. They must expose meaningful labels or summaries, or be
    skipped when intentionally hidden.
-4. Repeat the same flows in the SwiftUI host when the change touches native host
-   mapping or platform announcements.
 
 ## Browser
 
@@ -58,5 +54,4 @@ the terminal and shell combination is known to be readable.
 
 Record the screen reader, target, OS, browser or terminal, app command, and
 observed pass/fail notes in the PR or release checklist. Listening failures
-must become semantic snapshot tests, Web/WASI transport tests, or SwiftUI host
-mapping tests when the behavior is deterministic.
+must become semantic snapshot, terminal or Web/WASI transport tests when the behavior is deterministic.

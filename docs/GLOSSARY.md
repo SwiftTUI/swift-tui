@@ -427,8 +427,8 @@ base transaction when there is none.
   run loop of one scene and runs it once. `TerminalSceneSupervisor` is around
   it in a command-line app, one for each scene: it makes the scene's terminal
   host, and for a scene on a PTY it runs a session for each client that
-  attaches. `HostedSceneSession` is the session that a native host owns,
-  starts and stops.
+  attaches. Tests use `HostedSceneSession` to start and stop a window on
+  an in-memory host.
 - **Frame drivers** — A frame driver runs one drain pass: it acquires the
   frames that are ready, up to the limit of its drain policy, and applies and
   presents each. There are two. `renderPendingFramesAsync` is the one a
@@ -594,7 +594,7 @@ base transaction when there is none.
 ## Hosts and their output
 
 - **Host, surface, presentation** — A *host* receives the frames of a scene
-  and shows them: a terminal, a browser page or a native view. A *surface* is
+  and shows them on a terminal or browser page. A *surface* is
   a rectangle of cells with its own content, such as `RasterSurface`, the
   panel of a sheet, or a `ForeignSurface`. A *presentation* is an alert, a
   sheet, a menu or another element of `PresentationKind`. The verb is not
@@ -606,9 +606,9 @@ base transaction when there is none.
   `SemanticFrameHost` takes a `SemanticFrame`, and `TerminalCommandHost`
   takes terminal commands. `TerminalHost` joins the roles of a terminal. Only
   this role states a capability profile, the terminal's own colours and the
-  graphics protocols. A web or a native host gives its colours in its
+  graphics protocols. A web host gives its colours in its
   `HostLayoutConfiguration`. `POSIXTerminalHost` is the terminal host on
-  macOS and Linux, and `NativeRasterHost` is the frame sink of a native view.
+  macOS and Linux. `NativeRasterHost` records frames in memory for tests.
   `SceneHostKind` says which kind of host owns a scene session.
 - **Terminal output** — What a terminal host writes for a frame.
   `TerminalOutputPlan` is the plan of the bytes, `TerminalOutputWriter` writes

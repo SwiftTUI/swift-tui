@@ -21,7 +21,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   package let scheduler: any FrameScheduling
   package let sceneStateStore: SceneStateStore<State>
   package let focusTracker: FocusTracker
-  package let focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)?
   package let keyHandler: StateKeyHandler<State>?
   package let viewBuilder: DeferredStateBodyBuilder<State, Content>
   package let environment: EnvironmentSnapshot
@@ -112,7 +111,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// the press began instead of being re-seated into the scope. See
   /// ``processFocusSyncIteration(_:convergence:)``.
   package var pendingClickFocusRestore: PendingClickFocusRestore?
-  package var currentFocusIndicator: FocusIndicator = .none
   package var currentFocusedValues = FocusedValues()
   package var previousPreferenceObservations: [PreferenceObservationRegistrationSnapshot] = []
   /// The control that a pointer holds down. A key sets no pressed identity:
@@ -308,7 +306,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     scheduler: any FrameScheduling = FrameScheduler(),
     sceneStateStore: SceneStateStore<State>,
     focusTracker: FocusTracker,
-    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil,
     keyHandler: StateKeyHandler<State>? = nil,
     environment: EnvironmentSnapshot = .init(),
     environmentValues: EnvironmentValues = .init(),
@@ -328,7 +325,6 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
     schedulerIntentTally = scheduler as? any IntentRequestTallying
     self.sceneStateStore = sceneStateStore
     self.focusTracker = focusTracker
-    self.focusIndicatorHandler = focusIndicatorHandler
     self.keyHandler = keyHandler
     self.environment = environment
     self.environmentValues = environmentValues

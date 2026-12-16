@@ -17,10 +17,9 @@ documentation comment states the destination too.
 | `RenderOnce` | `.runLog` | The run log and standard error. |
 | Web host, and the browser companion of a terminal application | `.runLog` and the browser | The run log and the console of the page. The page itself shows the issue when the application is a debug build. |
 | Browser (WASI) | The browser | The console of the page. The page itself shows the issue when the application is a debug build. |
-| SwiftUI host | `.unifiedLog` | The unified log, subsystem `sh.swifttui`. |
 | `RunLoopTestHarness` and `ViewTestRenderer` | `RuntimeIssueCollector` | The test, which fails on an issue that it did not declare. |
 
-A `RunLoop` or a `HostedSceneSession` that names no sink reports to `.runLog`.
+A `RunLoop` or test `HostedSceneSession` that names no sink reports to `.runLog`.
 
 ## The run log
 

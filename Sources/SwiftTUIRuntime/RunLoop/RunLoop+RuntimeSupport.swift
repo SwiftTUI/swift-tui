@@ -113,17 +113,6 @@ extension RunLoop {
     }
     return disposition
   }
-
-  package func updateFocusIndicator(
-    _ indicator: FocusIndicator
-  ) {
-    guard currentFocusIndicator != indicator else {
-      return
-    }
-
-    currentFocusIndicator = indicator
-    focusIndicatorHandler?(indicator)
-  }
 }
 
 extension TerminationRequest {

@@ -9,13 +9,13 @@ struct PointerPathTests {
   func orderedRandomAccessCollection() {
     let firstPointer = PointerLocation.subCell(
       location: Point(x: 1.25, y: 2.5),
-      source: .nativePixels,
+      source: .webPixels,
       metrics: .estimated,
       rawPixel: PixelPoint(x: 10, y: 40)
     )
     let secondPointer = PointerLocation.subCell(
       location: Point(x: 1.75, y: 2.5),
-      source: .nativePixels,
+      source: .webPixels,
       metrics: .estimated,
       rawPixel: PixelPoint(x: 14, y: 40)
     )

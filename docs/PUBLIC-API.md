@@ -17,18 +17,16 @@ break creates a reviewable diff instead of a silent downstream failure. There ar
 four SPI groups, one for each kind of client. All four are under the
 [compatibility policy](COMPATIBILITY.md):
 
-- `@_spi(Host)` is for a program that embeds a scene and shows its frames. It has
-  one host role, `SemanticFrameHost`, and the metrics of a host that takes cells.
-  On `NativeRasterHost`, it lets a host present semantic frames and install a
-  clipboard reader. It supplies encoded image bytes, including blended images,
-  and the identities a host uses to find semantic elements.
-  `HostedSceneSession` and `NativeRasterHost` are ordinary public API, as are
-  `HostMetricsProvider`, `RasterHost`, `TerminalCommandHost` and `TerminalHost`.
+- `@_spi(Host)` supplies `SemanticFrameHost` and raster metrics, encoded image
+  bytes including blended images, and the runtime identity used to match focus.
+  `HostMetricsProvider`, `RasterHost`, `TerminalCommandHost` and `TerminalHost`
+  remain ordinary public API.
 - `@_spi(Launch)` is for a launcher, which starts an app's scenes on a terminal or
   a browser. It has the scene selection, the resources of a scene session, the
   function that runs the session, the render style codec, the debug bundle, and
   the frame samples with the sinks that take them.
-- `@_spi(Testing)` is for tests. It has the external snapshot facade, the frame
+- `@_spi(Testing)` is for tests. It has `HostedSceneSession` and
+  `NativeRasterHost` for in-memory tests, the external snapshot facade, frame
   waiters, the test clocks, the probes, the emission simulation, and the run-loop
   test harness (`RunLoopTestHarness` in `SwiftTUITestSupport`, see
   [Testing on the run loop](#testing-on-the-run-loop)).
@@ -108,7 +106,7 @@ The canonical public surface is the API ordinary app code uses first:
   use `RunLoopTestHarness`.
 - Runtime integration in `SwiftTUIRuntime`: `DefaultRenderer`, `RunLoop`,
   `RuntimeConfiguration`, `App`, `Scene`, `WindowGroup`, the scene builder
-  artifacts, `RenderResult`, `HostedSceneSession`, `NativeRasterHost`,
+  artifacts, `RenderResult`,
   `SemanticFrame`, and the host roles: `HostMetricsProvider`, `RasterHost`,
   `TerminalCommandHost`, and `TerminalHost`, which joins them.
 - The default animated-image surface from `SwiftTUIAnimatedImage`. Charting
@@ -391,8 +389,7 @@ The environment grammar builds them.
 
 See [Hosts and Platforms](HOSTS-AND-PLATFORMS.md) for the packaging boundaries.
 This package ships the `SwiftTUICLI`, `SwiftTUIWASI`, `SwiftTUIWebHost` and
-`SwiftTUIWebHostCLI` runners. The `SwiftUIHost` product ships separately in
-[`swift-tui-swiftui`](https://github.com/SwiftTUI/swift-tui-swiftui).
+`SwiftTUIWebHostCLI` runners.
 Embedding primitives remain in `SwiftTUIPTYPrimitives`. Terminal views ship from
 [`swift-tui-terminal-view`](https://github.com/SwiftTUI/swift-tui-terminal-view). Showcase and
 example targets never become products.

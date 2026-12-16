@@ -7,7 +7,6 @@ import SwiftTUIViews
 /// The host that owns a scene session.
 @_spi(Launch) public enum SceneHostKind: Hashable, Sendable {
   case terminal, web, hostWire
-  case hosted(WindowIdentifier)
   case custom(String)
 
   public var name: String {
@@ -15,7 +14,6 @@ import SwiftTUIViews
     case .terminal: "terminal"
     case .web: "web"
     case .hostWire: "host-wire"
-    case .hosted(let id): "hosted-\(id.rawValue)"
     case .custom(let name): name
     }
   }
@@ -35,7 +33,6 @@ import SwiftTUIViews
   @_spi(Launch) public var runtimeIssueSink: RuntimeIssueSink = .runLog
   @_spi(Launch) public let runtimeConfiguration: RuntimeConfiguration
   @_spi(Launch) public let renderMode: RuntimeRenderMode?
-  @_spi(Launch) public let focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)?
 
   @_spi(Launch) public init(
     host: any HostMetricsProvider,
@@ -47,8 +44,7 @@ import SwiftTUIViews
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
     runtimeConfiguration: RuntimeConfiguration = .default,
-    renderMode: RuntimeRenderMode?,
-    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
+    renderMode: RuntimeRenderMode?
   ) {
     self.host = host
     self.terminalInputReader = terminalInputReader
@@ -60,7 +56,6 @@ import SwiftTUIViews
     self.progressProbe = progressProbe
     self.runtimeConfiguration = runtimeConfiguration
     self.renderMode = renderMode
-    self.focusIndicatorHandler = focusIndicatorHandler
   }
 
   @_spi(Launch) public convenience init(
@@ -72,8 +67,7 @@ import SwiftTUIViews
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
-    runtimeConfiguration: RuntimeConfiguration = .default,
-    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
+    runtimeConfiguration: RuntimeConfiguration = .default
   ) {
     self.init(
       host: host,
@@ -85,8 +79,7 @@ import SwiftTUIViews
       frameSink: frameSink,
       progressProbe: progressProbe,
       runtimeConfiguration: runtimeConfiguration,
-      renderMode: nil,
-      focusIndicatorHandler: focusIndicatorHandler
+      renderMode: nil
     )
   }
 
@@ -99,8 +92,7 @@ import SwiftTUIViews
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
-    renderMode: RuntimeRenderMode?,
-    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
+    renderMode: RuntimeRenderMode?
   ) {
     self.init(
       host: host,
@@ -112,8 +104,7 @@ import SwiftTUIViews
       frameSink: frameSink,
       progressProbe: nil,
       runtimeConfiguration: runtimeConfiguration,
-      renderMode: renderMode,
-      focusIndicatorHandler: focusIndicatorHandler
+      renderMode: renderMode
     )
   }
 
@@ -125,8 +116,7 @@ import SwiftTUIViews
     sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
-    runtimeConfiguration: RuntimeConfiguration = .default,
-    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
+    runtimeConfiguration: RuntimeConfiguration = .default
   ) {
     self.init(
       host: host,
@@ -138,8 +128,7 @@ import SwiftTUIViews
       frameSink: frameSink,
       progressProbe: nil,
       runtimeConfiguration: runtimeConfiguration,
-      renderMode: nil,
-      focusIndicatorHandler: focusIndicatorHandler
+      renderMode: nil
     )
   }
 
@@ -153,8 +142,7 @@ import SwiftTUIViews
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
     runtimeConfiguration: RuntimeConfiguration = .default,
-    renderMode: RuntimeRenderMode?,
-    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
+    renderMode: RuntimeRenderMode?
   ) {
     let metricsHost: any HostMetricsProvider = host
     self.init(
@@ -167,8 +155,7 @@ import SwiftTUIViews
       frameSink: frameSink,
       progressProbe: progressProbe,
       runtimeConfiguration: runtimeConfiguration,
-      renderMode: renderMode,
-      focusIndicatorHandler: focusIndicatorHandler
+      renderMode: renderMode
     )
   }
 
@@ -181,8 +168,7 @@ import SwiftTUIViews
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     progressProbe: RunLoopProgressProbe?,
-    runtimeConfiguration: RuntimeConfiguration = .default,
-    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
+    runtimeConfiguration: RuntimeConfiguration = .default
   ) {
     let metricsHost: any HostMetricsProvider = host
     self.init(
@@ -195,8 +181,7 @@ import SwiftTUIViews
       frameSink: frameSink,
       progressProbe: progressProbe,
       runtimeConfiguration: runtimeConfiguration,
-      renderMode: nil,
-      focusIndicatorHandler: focusIndicatorHandler
+      renderMode: nil
     )
   }
 
@@ -209,8 +194,7 @@ import SwiftTUIViews
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
     runtimeConfiguration: RuntimeConfiguration = .default,
-    renderMode: RuntimeRenderMode?,
-    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
+    renderMode: RuntimeRenderMode?
   ) {
     let metricsHost: any HostMetricsProvider = host
     self.init(
@@ -223,8 +207,7 @@ import SwiftTUIViews
       frameSink: frameSink,
       progressProbe: nil,
       runtimeConfiguration: runtimeConfiguration,
-      renderMode: renderMode,
-      focusIndicatorHandler: focusIndicatorHandler
+      renderMode: renderMode
     )
   }
 
@@ -236,8 +219,7 @@ import SwiftTUIViews
     sceneHostKind: SceneHostKind = .terminal,
     environmentValues: [String: String] = [:],
     frameSink: (any FrameDiagnosticSink)? = nil,
-    runtimeConfiguration: RuntimeConfiguration = .default,
-    focusIndicatorHandler: (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
+    runtimeConfiguration: RuntimeConfiguration = .default
   ) {
     let metricsHost: any HostMetricsProvider = host
     self.init(
@@ -250,8 +232,7 @@ import SwiftTUIViews
       frameSink: frameSink,
       progressProbe: nil,
       runtimeConfiguration: runtimeConfiguration,
-      renderMode: nil,
-      focusIndicatorHandler: focusIndicatorHandler
+      renderMode: nil
     )
   }
 }
@@ -314,7 +295,6 @@ import SwiftTUIViews
       scheduler: resources.scheduler,
       sceneStateStore: sceneStateStore,
       focusTracker: focusTracker,
-      focusIndicatorHandler: resources.focusIndicatorHandler,
       environment: environmentSnapshot,
       runtimeConfiguration: resources.runtimeConfiguration,
       exitKeyBindings: configuration.exitKeyBindings,

@@ -1,22 +1,11 @@
-// Adversarial set B, pass 4: scenes and App lifecycle (311–320).
-//
-// The scene layer turns an `App` into window descriptors, selects one scene
-// for a host and hands it to a run loop; a hosted session owns an injected
-// reader, an in-process signal reader and a raster surface; a shared endpoint
-// fans one graph out to a terminal and a browser companion; the size
-// negotiator maps host lengths to a cell grid. The register fixes one active
-// root scene, the CLI fixes `noScenes` for an empty app, and the run loop
-// fixes that a programmatic request is one flag. These probes open an empty
-// app, nest builder artifacts, propose zero, negative and oversized host
-// lengths, send input before and restart after a hosted session, let a
-// browser companion throw, fail a terminal re-attach, and raise an exit twice
-// from the first frame.
+// Adversarial set B, pass 4. Exercise scene selection, injected input,
+// shared terminal and browser sessions, and app termination.
 
 @_spi(Testing) import SwiftTUITestSupport
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
-@_spi(Host) @_spi(Launch) @testable import SwiftTUIRuntime
+@_spi(Host) @_spi(Launch) @_spi(Testing) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 @MainActor
@@ -63,70 +52,6 @@ struct AdversarialSetBSceneTests {
     #expect(traverseWindowScenes(app.body, visitor: &stopper) == .stop)
     #expect(stopper.visited == [WindowIdentifier("x")], "\(stopper.visited)")
     #expect(stopper.defaults == [true])
-  }
-
-  // `stop()` publishes `.none` as the session's own state; the exit flush
-  // that follows a key drained in the same batch must not publish a live
-  // focus indicator after it.
-  @Test func setB313NoFocusIndicatorFollowsStop() async throws {
-    let recorder = SetBFocusRecorder()
-    let session = try HostedSceneSession(
-      for: SetBFocusApp(), sceneID: "primary", host: setBHostedSurface(),
-      onFocusIndicatorChange: { recorder.record($0) })
-    let task = Task { try await session.start() }
-    await recorder.updates.wait(until: { recorder.indicators.last?.semantics == .activate })
-    try #require(
-      recorder.indicators.map(\.semantics) == [.activate], "\(recorder.indicators)")
-    session.sendInput([0x09])
-    session.stop()
-    let reason = try await task.value
-    let semantics = recorder.indicators.map(\.semantics)
-    #expect(reason == .inputEnded)
-    #expect(session.currentFocusIndicator == .none)
-    #expect(semantics.last == .some(.none), "\(semantics)")
-    let afterStop = semantics.drop(while: { $0 != .none }).dropFirst()
-    do {
-      #expect(afterStop.allSatisfy({ $0 == .none }), "\(semantics)")
-    }
-  }
-
-  // Zero and negative host proposals ask for the minimum grid; the answer
-  // must not exceed the answer to a one-point proposal.
-  @Test func setB314ZeroAndNegativeProposalsDoNotOutgrowAOnePointProposal() {
-    let cell = HostLengthSize(width: 8, height: 16)
-    let oneCell = HostLengthSize(width: 8, height: 16)
-    let fresh = HostedSurfaceSizeNegotiator(cellSize: cell)
-    let settled = HostedSurfaceSizeNegotiator(
-      cellSize: cell, preferredGridSize: .init(width: 12, height: 3),
-      renderedGridSize: .init(width: 80, height: 24))
-    #expect(
-      fresh.sizeThatFits(proposedWidth: nil, proposedHeight: nil)
-        == HostLengthSize(width: 640, height: 384))
-    #expect(fresh.sizeThatFits(proposedWidth: 1, proposedHeight: 1) == oneCell)
-    #expect(settled.sizeThatFits(proposedWidth: 1, proposedHeight: 1) == oneCell)
-    let freshZero = fresh.negotiate(proposedWidth: 0, proposedHeight: 0)
-    let freshNegative = fresh.negotiate(proposedWidth: -64, proposedHeight: -32)
-    let settledZero = settled.sizeThatFits(proposedWidth: 0, proposedHeight: 0)
-    do {
-      #expect(freshZero.size == oneCell, "\(freshZero)")
-      #expect(freshNegative.size == oneCell, "\(freshNegative)")
-      #expect(settledZero == oneCell, "\(settledZero)")
-    }
-    #expect(freshZero.probeGridSize == nil, "\(freshZero)")
-  }
-
-  // An oversized finite host proposal negotiates a bounded grid instead of
-  // trapping in the Double-to-Int cell conversion.
-  @Test func setB315OversizedProposalDoesNotTrap() async {
-    do {
-      await #expect(processExitsWith: .success) {
-        let negotiator = HostedSurfaceSizeNegotiator(
-          cellSize: HostLengthSize(width: 8, height: 16))
-        let negotiated = negotiator.negotiate(
-          proposedWidth: Double(Int.max) * 16, proposedHeight: 16)
-        #expect(negotiated.size.width.isFinite && negotiated.size.width > 0, "\(negotiated)")
-      }
-    }
   }
 
   // Input sent to a hosted session before `start()` is buffered and handled
@@ -335,17 +260,6 @@ private struct SetBCounterApp: App {
   }
 }
 
-private struct SetBFocusApp: App {
-  var body: some Scene {
-    WindowGroup("Focus", id: "primary") {
-      VStack {
-        Text("Activate").focusable(true, interactions: .activate)
-        Text("Edit").focusable(true, interactions: .edit)
-      }
-    }
-  }
-}
-
 // MARK: - Views
 
 @MainActor
@@ -414,17 +328,6 @@ private final class SetBHostedRecorder {
 }
 
 @MainActor
-private final class SetBFocusRecorder {
-  private(set) var indicators: [FocusIndicator] = []
-  let updates = MainActorConditionSignal()
-
-  func record(_ indicator: FocusIndicator) {
-    indicators.append(indicator)
-    updates.notify()
-  }
-}
-
-@MainActor
 private final class SetBLifecycleRecorder {
   var results: [Bool] = []
   var requests: [TerminationRequest] = []
@@ -467,10 +370,10 @@ private final class SetBFlag {
 
 // MARK: - Surfaces
 
-private func setBHostedSurface(_ recorder: SetBHostedRecorder? = nil) -> NativeRasterHost {
+private func setBHostedSurface(_ recorder: SetBHostedRecorder) -> NativeRasterHost {
   NativeRasterHost(
     surfaceSize: .init(width: 24, height: 6), appearance: .fallback,
-    onFrame: { frame in recorder?.record(frame) })
+    onFrame: { frame in recorder.record(frame) })
 }
 
 private enum SetBFrames {

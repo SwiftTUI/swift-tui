@@ -2742,7 +2742,7 @@ struct SwiftUISurfaceTests {
           kind: .down(.primary),
           location: .subCell(
             location: Point(x: 1.75, y: 0.5),
-            source: .nativePixels,
+            source: .webPixels,
             metrics: metrics
           ),
           targetRect: targetRect

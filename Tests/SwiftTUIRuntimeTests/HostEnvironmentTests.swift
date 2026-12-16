@@ -3,13 +3,13 @@ import SwiftTUITestSupport
 import SwiftTUIViews
 import Testing
 
-@_spi(Host) @testable import SwiftTUIRuntime
+@_spi(Host) @_spi(Testing) @testable import SwiftTUIRuntime
 
 /// What a view learns about each kind of host: the colours, the theme, the cell
 /// pixel size and the pointer input.
 ///
 /// Only a terminal host has a colour profile and graphics protocols. The colours,
-/// the cell size and the pointer of a native or a web host reach the view through
+/// the cell size and the pointer of an in-memory or web host reach the view through
 /// its layout configuration.
 @MainActor
 @Suite struct HostEnvironmentTests {
@@ -27,7 +27,7 @@ import Testing
     background: try! .hex("#203040"), tint: try! .hex("#FFB000"))
   private nonisolated static let finePointer = PointerInputCapabilities(
     precision: .subCell(
-      source: .nativePixels, metrics: .init(width: 9, height: 21, source: .reported)),
+      source: .webPixels, metrics: .init(width: 9, height: 21, source: .reported)),
     supportsHover: true, supportsPreciseScroll: true)
 
   private func reading(on host: any HostMetricsProvider) throws
@@ -93,9 +93,9 @@ import Testing
     #expect(!plain.contains("38;"))
   }
 
-  // MARK: - The native raster host
+  // MARK: - The in-memory raster host
 
-  @Test("a native raster host gives its style, its cell size and its pointer")
+  @Test("an in-memory raster host gives its style, its cell size and its pointer")
   func nativeRasterHost() throws {
     let host = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 3), appearance: Self.paper, theme: Self.brand,
@@ -122,7 +122,7 @@ import Testing
     #expect(reading.backgroundInk == Self.night.backgroundColor)
   }
 
-  @Test("a native raster host states no geometry and no accessibility preference")
+  @Test("an in-memory raster host states no geometry and no accessibility preference")
   func nativeRasterHostLayoutConfiguration() {
     let host = NativeRasterHost(
       surfaceSize: .init(width: 20, height: 3), appearance: Self.paper, onFrame: { _ in })
@@ -261,7 +261,7 @@ private final class StatedTerminal: TerminalHost {
   func moveCursor(to _: CellPoint) throws {}
 }
 
-/// A native raster host in the role that a browser transport has.
+/// An in-memory raster host in the role that a browser transport has.
 private final class BrowserStandIn: SemanticFrameHost, LayoutConfigurationHost {
   private let host: NativeRasterHost
 

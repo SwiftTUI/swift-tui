@@ -1,7 +1,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@testable import SwiftTUIRuntime
+@_spi(Testing) @testable import SwiftTUIRuntime
 
 #if canImport(Darwin)
   import Darwin
@@ -183,7 +183,7 @@ struct CellPixelMetricsRefreshTests {
     )
     let capabilities = PointerInputCapabilities(
       precision: .subCell(
-        source: .nativePixels,
+        source: .webPixels,
         metrics: CellPixelMetrics(width: 12, height: 24, source: .reported)
       ),
       supportsHover: true

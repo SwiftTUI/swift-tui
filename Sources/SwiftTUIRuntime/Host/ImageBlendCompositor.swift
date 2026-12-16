@@ -1,7 +1,6 @@
 import SwiftTUICore
 
-// Host-integration SPI: the native SwiftUI host (`swift-tui-swiftui`) composites
-// image blend modes against this compositor when drawing a `NativeRasterHost`.
+/// An owned image payload for hosts that consume composited PNG bytes.
 @_spi(Host) public struct BlendedImageEncodedPayload: Equatable, Sendable {
   package var wireID: ImageWireID
   @_spi(Host) public var id: String {
@@ -454,8 +453,8 @@ package struct ImageBlendCompositorCacheSnapshot: Sendable, Equatable {
     // Lazy PNG: the terminal kitty path ships blended variants as raw RGBA
     // (`f=32`) from `pixels`, and the sixel/fallback paths sample `pixels`
     // directly, so a decoded variant needs no PNG. Reuse a PNG only if one was
-    // already encoded for this key (e.g. via `encodedPNGPayload` on the SwiftUI/
-    // web host); otherwise skip the per-frame `crc32`/`adler32`/deflate passes.
+    // already encoded for this key by `encodedPNGPayload` for the host wire.
+    // Otherwise skip the per-frame `crc32`/`adler32`/deflate passes.
     let encodedBytes = lookup.encodedBytes ?? []
     let outputAttachment = imageBlendOutputAttachment(
       from: attachment,

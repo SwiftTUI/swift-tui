@@ -24,7 +24,7 @@ When an oversized tree would reject a visual frame, the encoder retries without
 the tree and reports `accessibility.budgetExceeded` through the standard runtime
 diagnostic channel. The host clears its previous tree; the complete tree returns
 when it fits again. No labels or editable values are shortened, and the original
-semantic snapshot used by terminal and SwiftUI consumers is unchanged. See the
+semantic snapshot used by terminal consumers is unchanged. See the
 [wire admission policy](HOST-WIRE-CONTRACT.md#allocation-budgets) for limits and
 diagnostic delivery.
 
@@ -37,10 +37,7 @@ semantic elements over it. An app can serve a custom page through
 | Terminal cursor mode | Uses focus and cursor anchors to position the hardware cursor. Off by default; text input retains its caret. | Emits terminal bytes, not a semantic tree or spoken announcement. Reader compatibility requires testing. |
 | Terminal reader | Sequential committed semantic chunks, independent review/history, bounded updates, text editing and typed actions in the existing scene owners. `--reader`, `SWIFTTUI_READER=1`, or F12 activates it. | PTY and runtime tests establish state/routing; actual terminal, screen-reader and remote profiles require separate qualification. |
 | Canvas browser | An ARIA sidecar receives semantic nodes; supported controls route typed actions back to Swift. | Names, roles and unit assertions do not prove complete assistive task access. |
-| Public SwiftUI host | Presents native semantic elements and runtime-origin focus. | Presentation does not establish assistive action support; macOS and iOS require independent qualification. |
 | Test support | `renderLinearAccessibilityOutput(_:)` produces a reading-order string using `LinearAccessibilityRenderer`. | A snapshot assertion utility, not a shipped interactive terminal reader or screen-reader output capture. |
-
-Native host packages own their adapter implementations; no browser acceptance transfers to them.
 
 The reader's implementation is in `SwiftTUIRuntime/Accessibility/TerminalReader*`.
 Its in-process action acknowledgements are correlated separately from the
@@ -142,16 +139,15 @@ afresh, so no frame it receives, including the keyframe replayed on reconnect,
 carries the previous connection's watermark.
 Values and focus in subsequent frames remain runtime-authoritative; adapters
 must suppress callbacks while reflecting them.
-The Swift entry point is `HostedSceneSession.send(.accessibility(request))`.
+In tests, `HostedSceneSession.send(.accessibility(request))` exercises the same channel.
 The request has no authority outside its owning scene and must use that scene's
 input channel. Host-specific adapters and actual assistive acceptance are
 separate from this shared dispatch implementation.
 
 ## Known gaps
 
-SwiftUI overlays need assistive callbacks connected to the
-shared contract. A WCAG conformance suite and screen-reader listening evidence
-are not established by semantic snapshots or runtime tests.
+Semantic snapshots and runtime tests alone cannot establish WCAG conformance
+or screen-reader listening results.
 
 The manual screen-reader listening review protocol lives in
 `Tests/SwiftTUIRuntimeTests/Accessibility/README.md`.
@@ -206,8 +202,8 @@ fields reject the frame. Secure-field control values
 are omitted at the wire boundary even if an integration supplies one.
 
 These are shared contracts and authoring primitives, not completion of default
-semantics for every built-in widget, general custom action APIs, native host
-support, terminal semantic reading or new screen-reader task qualification.
+semantics for every built-in widget, general custom action APIs, terminal
+semantic reading or new screen-reader task qualification.
 The browser mappings follow [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/).
 
 ### Public custom actions

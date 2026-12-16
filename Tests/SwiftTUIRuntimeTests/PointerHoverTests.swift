@@ -27,7 +27,7 @@ struct PointerHoverTests {
             kind: .moved,
             location: .subCell(
               location: Point(x: 1.2, y: 0.4),
-              source: .nativePixels,
+              source: .terminalPixels,
               metrics: CellPixelMetrics(width: 8, height: 16, source: .reported)
             )
           )

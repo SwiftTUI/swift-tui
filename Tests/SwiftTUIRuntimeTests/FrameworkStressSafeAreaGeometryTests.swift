@@ -445,7 +445,7 @@ extension FrameworkStressSafeAreaGeometryTests {
     let capabilities = [
       PointerInputCapabilities.cellOnly,
       PointerInputCapabilities(
-        precision: .subCell(source: .nativePixels, metrics: reported),
+        precision: .subCell(source: .terminalPixels, metrics: reported),
         supportsHover: true,
         supportsPreciseScroll: false
       ),

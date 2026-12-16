@@ -510,7 +510,7 @@ struct AdversarialSetAGestureCompositionTests {
       .init(
         kind: kind,
         location: .subCell(
-          location: point, source: .nativePixels,
+          location: point, source: .terminalPixels,
           metrics: .init(width: 8, height: 16, source: .reported)),
         timestamp: time), in: h)
   }

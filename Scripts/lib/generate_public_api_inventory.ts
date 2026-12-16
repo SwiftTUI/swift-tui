@@ -1208,7 +1208,7 @@ async function main(): Promise<void> {
       failures.push(
         "SPI API baseline is stale (the @_spi host contract changed). " +
           "Run Scripts/generate_public_api_inventory.sh to regenerate, and " +
-          "coordinate the change with the swiftui/web host repos.",
+          "coordinate the change with downstream host and test clients.",
       );
     }
     if (drift.baselineStale) {

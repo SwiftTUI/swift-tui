@@ -1,5 +1,6 @@
 import SwiftTUIViews
 
+@_spi(Testing)
 public enum HostedSceneSessionError: Error, Equatable, Sendable, CustomStringConvertible {
   case sceneNotFound(WindowIdentifier)
 
@@ -11,18 +12,11 @@ public enum HostedSceneSessionError: Error, Equatable, Sendable, CustomStringCon
   }
 }
 
-package typealias HostedSceneRunner =
-  (
-    SceneSessionResources,
-    SceneStateStore<SceneSessionState>,
-    FocusTracker
-  ) async throws -> RunLoopResult<SceneSessionState>
-
+/// Runs a window scene with an in-memory host and injected input for tests.
+@_spi(Testing)
 @MainActor
 public final class HostedSceneSession {
-  public let descriptor: SceneDescriptor
   public let host: NativeRasterHost
-  public private(set) var currentFocusIndicator: FocusIndicator = .none
 
   private let sessionName: String
   private var inputReader: InjectedTerminalInputReader
@@ -30,21 +24,17 @@ public final class HostedSceneSession {
   private let scheduler: any FrameScheduling
   private let sceneStateStore: SceneStateStore<SceneSessionState>
   private let focusTracker: FocusTracker
-  private let runScene: HostedSceneRunner
-  private let onFocusIndicatorChange: (@MainActor @Sendable (FocusIndicator) -> Void)?
+  private let selection: SelectedWindowScene
   private let runtimeIssueSink: RuntimeIssueSink
-  private var acceptsFocusIndicator = false
   private var runGeneration: UInt64 = 0
   private var runTask: Task<RunLoopExitReason, any Error>?
   private var activeRunGeneration: UInt64?
 
-  public convenience init<A: App>(
+  public init<A: App>(
     for app: A,
     sceneID: WindowIdentifier,
     host: NativeRasterHost,
-    runtimeIssueSink: RuntimeIssueSink = .runLog,
-    onFocusIndicatorChange:
-      (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
+    runtimeIssueSink: RuntimeIssueSink = .runLog
   ) throws {
     let sessionName = "\(String(reflecting: A.self)).\(sceneID.rawValue)"
     let selections = collectWindowSceneSelections(from: app.body)
@@ -58,50 +48,20 @@ public final class HostedSceneSession {
       throw HostedSceneSessionError.sceneNotFound(sceneID)
     }
 
-    self.init(
-      descriptor: selection.descriptor,
-      rootIdentity: selection.rootIdentity,
-      sessionName: sessionName,
-      host: host,
-      runScene: { resources, sceneStateStore, focusTracker in
-        try await selection.run(
-          sessionName: sessionName,
-          resources: resources,
-          sceneStateStore: sceneStateStore,
-          focusTracker: focusTracker
-        )
-      },
-      runtimeIssueSink: runtimeIssueSink,
-      onFocusIndicatorChange: onFocusIndicatorChange
-    )
-  }
-
-  package init(
-    descriptor: SceneDescriptor,
-    rootIdentity: Identity,
-    sessionName: String,
-    host: NativeRasterHost,
-    runScene: @escaping HostedSceneRunner,
-    runtimeIssueSink: RuntimeIssueSink = .runLog,
-    onFocusIndicatorChange:
-      (@MainActor @Sendable (FocusIndicator) -> Void)? = nil
-  ) {
-    self.descriptor = descriptor
+    self.selection = selection
     self.sessionName = sessionName
-    self.runScene = runScene
     signalReader = InProcessSignalReader()
     self.host = host
     inputReader = InjectedTerminalInputReader()
     scheduler = FrameScheduler()
     sceneStateStore = SceneStateStore(
       initialState: SceneSessionState(),
-      invalidationIdentities: [rootIdentity]
+      invalidationIdentities: [selection.rootIdentity]
     )
     focusTracker = FocusTracker(
-      invalidationIdentities: [rootIdentity]
+      invalidationIdentities: [selection.rootIdentity]
     )
     self.runtimeIssueSink = runtimeIssueSink
-    self.onFocusIndicatorChange = onFocusIndicatorChange
   }
 
   public func start() async throws -> RunLoopExitReason {
@@ -113,46 +73,33 @@ public final class HostedSceneSession {
     runGeneration &+= 1
     let generation = runGeneration
     activeRunGeneration = generation
-    acceptsFocusIndicator = true
     let resources = SceneSessionResources(
       host: host,
       terminalInputReader: inputReader,
       signalReader: signalReader,
       scheduler: scheduler,
-      sceneHostKind: .hosted(descriptor.id),
-      focusIndicatorHandler: { [weak self] indicator in
-        guard let self, self.acceptsFocusIndicator, self.runGeneration == generation else {
-          return
-        }
-        self.updateCurrentFocusIndicator(indicator)
-      }
+      sceneHostKind: .custom("test-\(selection.identifier.rawValue)")
     )
     resources.runtimeIssueSink = runtimeIssueSink
 
     let task = Task {
-      @MainActor [runScene, sceneStateStore, focusTracker, resources] in
-      let result = try await runScene(
-        resources,
-        sceneStateStore,
-        focusTracker
+      @MainActor [selection, sessionName, sceneStateStore, focusTracker, resources] in
+      let result = try await selection.run(
+        sessionName: sessionName,
+        resources: resources,
+        sceneStateStore: sceneStateStore,
+        focusTracker: focusTracker
       )
       return result.exitReason
     }
 
     runTask = task
-
-    do {
-      let exitReason = try await task.value
-      finishRun(generation: generation)
-      return exitReason
-    } catch {
-      finishRun(generation: generation)
-      throw error
-    }
+    defer { finishRun(generation: generation) }
+    return try await task.value
   }
 
   /// Sends terminal input bytes. To resize or restyle the surface, update
-  /// the native raster host and call ``requestSurfaceRefresh()``.
+  /// the test host and call ``requestSurfaceRefresh()``.
   public func sendInput(
     _ bytes: [UInt8]
   ) {
@@ -171,12 +118,6 @@ public final class HostedSceneSession {
     inputReader.send(events)
   }
 
-  @_spi(Testing) @discardableResult public func flushPendingInputEventsForTesting()
-    -> [InputEvent]
-  {
-    inputReader.flushPendingCoalescedMouseEvents()
-  }
-
   public func requestSurfaceRefresh() {
     signalReader.send(.windowChange)
   }
@@ -193,45 +134,26 @@ public final class HostedSceneSession {
     defer { finishRun(generation: generation) }
     return try await runTask.value
   }
-}
 
-extension HostedSceneSession {
   private func beginStop() -> Task<RunLoopExitReason, any Error>? {
-    acceptsFocusIndicator = false
     inputReader.finish()
     signalReader.finish()
-    updateCurrentFocusIndicator(.none)
     guard let runTask else {
       finishRun(generation: nil)
       return nil
     }
     return runTask
   }
-}
 
-extension HostedSceneSession {
-  /// Readers belong to one run. Finishing them is irreversible; the next
-  /// run gets fresh ingress, which also buffers input sent before start.
+  /// Each run owns readers that buffer input sent before start. Once closed,
+  /// replace them so the next run can accept input.
   private func finishRun(generation: UInt64?) {
     guard activeRunGeneration == generation else { return }
     activeRunGeneration = nil
-    acceptsFocusIndicator = false
     inputReader.finish()
     signalReader.finish()
     signalReader = InProcessSignalReader()
     inputReader = InjectedTerminalInputReader()
     runTask = nil
-    updateCurrentFocusIndicator(.none)
-  }
-
-  private func updateCurrentFocusIndicator(
-    _ indicator: FocusIndicator
-  ) {
-    guard currentFocusIndicator != indicator else {
-      return
-    }
-
-    currentFocusIndicator = indicator
-    onFocusIndicatorChange?(indicator)
   }
 }

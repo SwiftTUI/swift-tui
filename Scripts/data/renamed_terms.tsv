@@ -602,7 +602,7 @@ LinkOpeningPresentationSurface	LinkOpeningHost	type	internal	all	H6
 TerminalPresentationMetrics	HostOutputMetrics	type	public	all	H6
 PresentationMetrics	HostOutputMetrics	type	public	all	H6
 presentationMetrics	hostOutputMetrics	member	internal	all	H6
-HostedRasterSurface	NativeRasterHost	type	public	all	H6
+HostedRasterSurface	NativeRasterHost	type	spi	all	H6
 HostedRasterSurfaceState	NativeRasterHostState	type	internal	all	H6
 SemanticHostFrame	SemanticFrame	type	public	all	H6
 nextSemanticHostFrameSequence	nextSemanticFrameSequence	member	internal	all	H6

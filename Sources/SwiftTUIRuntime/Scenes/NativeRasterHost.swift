@@ -1,27 +1,16 @@
 import SwiftTUICore
 import Synchronization
 
-/// The frame sink of a retained native host: it receives raster and semantic frames.
+/// An in-memory scene host for testing frame output and input handling.
+@_spi(Testing)
 public final class NativeRasterHost:
-  LayoutConfigurationHost, RasterHost,
-  ClipboardWritingHost, ClipboardReadingHost, Sendable
+  LayoutConfigurationHost, RasterHost, ClipboardWritingHost, Sendable
 {
-  /// Production hosts consume frames through `onFrame`; the retained frame
-  /// history exists so the `@_spi(Testing)` frame waiters can match frames
-  /// delivered before a waiter attached. Deep history is a test/tooling
-  /// concern: a live host retaining hundreds of raster + semantics frames at
-  /// animation cadence reads as a steadily growing footprint (each retained
-  /// frame pins its own copies of every repainted row), so the default keeps
-  /// a small window and suites that assert on the deep rolling window opt in
-  /// through the `frameHistoryLimit` initializer parameter.
-  private static let defaultFrameHistoryLimit = 32
   private let imageBlendCompositor = ImageBlendCompositor()
   private let frameHistoryLimit: Int
   private let state: Mutex<NativeRasterHostState>
   private let frameHandler: @Sendable (SemanticFrame) -> Void
   private let clipboardWriter: (@MainActor @Sendable (String) -> Bool)?
-
-  @MainActor private var clipboardReader: (@MainActor @Sendable () -> String?)?
 
   public var surfaceSize: CellSize {
     state.withLock(\.surfaceSize)
@@ -53,33 +42,13 @@ public final class NativeRasterHost:
     }
   }
 
-  public convenience init(
-    surfaceSize: CellSize,
-    appearance: TerminalAppearance,
-    theme: Theme? = nil,
-    onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
-    onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
-  ) {
-    self.init(
-      surfaceSize: surfaceSize,
-      appearance: appearance,
-      theme: theme,
-      frameHistoryLimit: Self.defaultFrameHistoryLimit,
-      onFrame: onFrame,
-      onClipboardWrite: onClipboardWrite
-    )
-  }
-
-  /// Designated initializer. `frameHistoryLimit` bounds the retained frame
-  /// history the `@_spi(Testing)` waiters can scan; production hosts keep the
-  /// small default window (see `defaultFrameHistoryLimit`), while stress
-  /// suites that assert on the deep rolling window pass an explicit limit.
-  @_spi(Testing)
+  /// Frame waiters can match output delivered before they attach. Increase
+  /// the history limit for tests that inspect longer frame sequences.
   public init(
     surfaceSize: CellSize,
     appearance: TerminalAppearance,
     theme: Theme? = nil,
-    frameHistoryLimit: Int,
+    frameHistoryLimit: Int = 32,
     onFrame: @escaping @MainActor @Sendable (SemanticFrame) -> Void,
     onClipboardWrite: (@MainActor @Sendable (String) -> Bool)? = nil
   ) {
@@ -153,20 +122,7 @@ public final class NativeRasterHost:
     return clipboardWriter(text)
   }
 
-  /// Supplies text when a focused editor handles a paste command. Hosts that
-  /// cannot read a platform clipboard may leave the reader unset.
-  @_spi(Host) @MainActor
-  public func setClipboardReader(_ reader: @escaping @MainActor @Sendable () -> String?) {
-    clipboardReader = reader
-  }
-
-  @MainActor
-  package func readClipboard() throws -> String? {
-    guard let clipboardReader else { throw ClipboardFailure(.noClipboard) }
-    return clipboardReader()
-  }
-
-  @_spi(Testing) public func waitForFrame(
+  public func waitForFrame(
     matching predicate: @escaping @Sendable (SemanticFrame) -> Bool = { _ in true }
   ) async -> SemanticFrame {
     if let frame = state.withLock({ state in state.frames.first(where: predicate) }) {
@@ -192,7 +148,7 @@ public final class NativeRasterHost:
     }
   }
 
-  @_spi(Testing) public func waitForSurface(
+  public func waitForSurface(
     matching predicate: @escaping @Sendable (RasterSurface) -> Bool = { _ in true }
   ) async -> RasterSurface {
     let frame = await waitForFrame { frame in
@@ -201,7 +157,7 @@ public final class NativeRasterHost:
     return frame.raster
   }
 
-  @_spi(Testing) public func waitForFrames(
+  public func waitForFrames(
     matching predicate: @escaping @Sendable ([SemanticFrame]) -> Bool
   ) async -> [SemanticFrame] {
     if let frames = state.withLock({ state -> [SemanticFrame]? in
@@ -288,9 +244,8 @@ public final class NativeRasterHost:
   }
 }
 
-@_spi(Host)
+@_spi(Testing)
 extension NativeRasterHost: SemanticFrameHost {
-  @_spi(Host)
   @discardableResult
   public func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     var prepared = frame

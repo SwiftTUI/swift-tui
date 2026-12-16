@@ -81,7 +81,7 @@ struct DropDestinationRegistryTests {
       location: Point(x: 1.5, y: 2.25),
       pointer: .subCell(
         location: Point(x: 1.5, y: 2.25),
-        source: .nativePixels,
+        source: .webPixels,
         metrics: CellPixelMetrics(width: 8, height: 16, source: .reported)
       ),
       modifiers: [.shift, .ctrl]

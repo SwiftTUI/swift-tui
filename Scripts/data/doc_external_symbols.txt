@@ -20,16 +20,12 @@ nonisolated(unsafe)|*|the Swift language
 
 # Other projects
 compnerd/gha-setup-swift|docs/HOSTS-AND-PLATFORMS.md|a GitHub action
-libghostty|README.md|Ghostty
 UnixSignals|docs/ARCHITECTURE.md|the upstream module that Vendor/UnixSignals comes from
 
 # The other repositories of the organization
 SwiftTUI/swift-tui*|*|the name of a repository on GitHub
 AccessibilityTree.ts|docs/ARCHITECTURE.md|swift-tui-web
 swift-tui-web/packages/web/src/HostWireTransport.ts|docs/HOST-WIRE-CONTRACT.md|swift-tui-web
-SwiftUIHost|*|swift-tui-swiftui
-NativeScrollWheelAccumulator|docs/HOST-WIRE-CONTRACT.md|swift-tui-swiftui
-.unifiedLog|docs/DIAGNOSTICS.md|swift-tui-swiftui
 SwiftTUICharts|docs/ARCHITECTURE.md|swift-tui-charts
 CalendarHeatmap|docs/ARCHITECTURE.md|swift-tui-charts
 LineChart|docs/ARCHITECTURE.md|swift-tui-charts

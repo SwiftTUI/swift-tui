@@ -346,9 +346,8 @@ those bytes and the saved input flags and termios. The attach client also
 restores its local terminal when interrupted. On Windows an unhandled exception
 or CRT abort restores the shared console modes and code pages.
 
-Except for the explicitly external SwiftUI host, these live in the **root
-package** (`Package.swift`). The `Platforms/` directory holds their sources but
-contains no nested Swift packages.
+The **root package** (`Package.swift`) owns the launchers. The `Platforms/`
+directory holds their sources and contains no nested Swift packages.
 
 - **In-package integrations** — `SwiftTUITerminalCLI` (`TerminalRunner`, the
   portable launch half) with `SwiftTUICLIAttach` (the POSIX-only attach
@@ -376,10 +375,6 @@ contains no nested Swift packages.
   Cancellation retires the poller before the owner may close or recycle its fd.
   This avoids the pinned Linux libdispatch's descriptor hang-up teardown race;
   Darwin retains native descriptor dispatch sources.
-- **External host** — the `SwiftUIHost` product for embedding SwiftTUI inside
-  SwiftUI on macOS/iOS lives in the separate
-  [`swift-tui-swiftui`](https://github.com/SwiftTUI/swift-tui-swiftui)
-  package, not under this package's `Platforms/` tree.
 - **Terminal-program embedding** — `TerminalView`, session management, and
   the SwiftTerm-backed emulator ship from the separate
   [`swift-tui-terminal-view`](https://github.com/SwiftTUI/swift-tui-terminal-view)
@@ -1177,8 +1172,8 @@ uses honest isolation or `Synchronization` primitives.
   host/graphics interop.
 - **Semantic snapshot** — the per-frame `SemanticSnapshot`, including the flat
   `accessibilityNodes` array, consumed by accessibility and focus.
-- **Host** — the component that shows a committed frame: a terminal, a browser
-  page or a native view. [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) says
+- **Host** — a terminal or browser page that shows a committed
+  frame. [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) says
   which repository holds the code of each host.
 - **Action scope** — a node in the focus chain that can own key commands,
   palette commands, and toolbar items (`ActionScope`).
@@ -1267,7 +1262,7 @@ portable linear-sRGB arithmetic. Its variant key includes prior content owners,
 geometry, opacity and occlusion, without retaining the prior decoded buffers in
 the key. Existing blend-cache budgets include this metadata. Non-overlapping
 images retain their original path. The upper image's own placement opacity stays
-outside its encoded variant on capable native/wire hosts, so opacity-only updates
+outside its encoded variant on capable hosts, so opacity-only updates
 can reuse it. Terminal preparation bakes that opacity over the ordered destination
 and emits an opaque placement, matching the existing terminal blend path.
 
