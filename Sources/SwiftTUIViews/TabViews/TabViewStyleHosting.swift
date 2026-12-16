@@ -41,12 +41,18 @@ extension ConcreteStyleBox: AnyTabViewStyleBox where S: TabViewStyle {
 /// These stateless styles draw every strip-focus change inside the item
 /// and overflow routes. A custom style may use the same routes for input
 /// and still draw a separate focus indicator anywhere in its body.
-protocol RoutedTabFocusStyle: TabViewStyle, ReuseTransparentStyle {}
+private protocol RoutedTabFocusStyle: TabViewStyle {}
 
 extension AutomaticTabViewStyle: RoutedTabFocusStyle {}
 extension UnderlineTabViewStyle: RoutedTabFocusStyle {}
 extension LiteralTabsTabViewStyle: RoutedTabFocusStyle {}
 extension PowerlineTabViewStyle: RoutedTabFocusStyle {}
+
+// Reuse depends on the style's value, independently of where it draws focus.
+extension AutomaticTabViewStyle: ReuseTransparentStyle {}
+extension UnderlineTabViewStyle: ReuseTransparentStyle {}
+extension LiteralTabsTabViewStyle: ReuseTransparentStyle {}
+extension PowerlineTabViewStyle: ReuseTransparentStyle {}
 
 package func tabItemIdentity(
   for controlIdentity: Identity,
