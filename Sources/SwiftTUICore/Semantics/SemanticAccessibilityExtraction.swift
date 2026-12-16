@@ -599,9 +599,7 @@ extension SemanticExtractor {
           } ?? route.anchor
         anchors[route.ownerIdentity] = TextInputAccessibilityEntry(
           anchor: CellPoint(x: bounds.origin.x + anchor.x, y: bounds.origin.y + anchor.y),
-          textInput: route.text.map {
-            accessibilityTextInput($0, bounds: bounds, wraps: route.wrappedText != nil)
-          }
+          textInput: route.text.map(accessibilityTextInput)
         )
       }
 

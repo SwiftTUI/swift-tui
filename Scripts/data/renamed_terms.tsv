@@ -743,7 +743,7 @@ Sources/SwiftTUIGraph/Runtime/StateContainer.swift	Sources/SwiftTUIGraph/Pipelin
 TaskPriority	ViewTaskPriority	type	public	manual	V18
 # `KeyEvent` is also a name of Windows' INPUT_RECORD.
 # The scope leaves out the two Windows console files.
-KeyEvent	Key	type	public	path:swift-tui/Sources/SwiftTUIGraph/**,swift-tui/Sources/SwiftTUIViews/**,swift-tui/Sources/SwiftTUIRuntime/Input/**,swift-tui/Sources/SwiftTUIRuntime/RunLoop/**,swift-tui/Sources/SwiftTUIRuntime/Scenes/**,swift-tui/Platforms/**/*.swift,swift-tui/Tools/**/*.swift,swift-tui/Tests/SwiftTUIGraphTests/**,swift-tui/Tests/SwiftTUIViewsTests/**,swift-tui/Tests/SwiftTUIRuntimeTests/[!W]*,swift-tui/docs/**,swift-tui/Contracts/**,swift-tui-examples/**/*.swift,swift-tui-swiftui/**/*.swift,swift-tui-terminal-view/**/*.swift,swift-tui-transitions/**/*.swift,org/**/*.swift,org/docs/**,org/audio-course/**	V21
+KeyEvent	Key	type	public	path:swift-tui/Sources/SwiftTUIGraph/**,swift-tui/Sources/SwiftTUIViews/**,swift-tui/Sources/SwiftTUIRuntime/Input/**,swift-tui/Sources/SwiftTUIRuntime/RunLoop/**,swift-tui/Sources/SwiftTUIRuntime/Scenes/**,swift-tui/Platforms/**/*.swift,swift-tui/Tools/**/*.swift,swift-tui/Tests/SwiftTUIGraphTests/**,swift-tui/Tests/SwiftTUIViewsTests/**,swift-tui/Tests/SwiftTUIRuntimeTests/[!W]*,swift-tui/docs/**,swift-tui/Contracts/**,swift-tui-examples/**/*.swift,swift-tui-terminal-view/**/*.swift,swift-tui-transitions/**/*.swift,org/**/*.swift,org/docs/**,org/audio-course/**	V21
 keyEvent	key	member	internal	manual	V21
 KeyHandlingResult	AppKeyHandlerResult	type	public	all	V21
 geometryStalepointer	geometryStalePointer	member	public	all	H17

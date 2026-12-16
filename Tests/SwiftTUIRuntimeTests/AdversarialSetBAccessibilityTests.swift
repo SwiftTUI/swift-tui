@@ -312,30 +312,22 @@ struct AdversarialSetBAccessibilityTests {
     let atStart = try node()
     let leading = try #require(atStart.textInput)
     let origin = try #require(atStart.cursorAnchor)
-    let ranges = leading.clusters.map { $0.range }
-    #expect(ranges == [0..<1, 1..<2])
     #expect(leading.selection == 0..<0)
     #expect(leading.insertionOffset == 0)
-    // The first newline shares the caret row (it may sit after a synthetic
-    // caret cell); the second starts its own row; the end is the row after.
-    #expect(leading.clusters[0].rect.origin.y == origin.y)
-    #expect((origin.x...origin.x + 1).contains(leading.clusters[0].rect.origin.x))
-    #expect(leading.clusters[1].rect.origin == CellPoint(x: origin.x, y: origin.y + 1))
-    #expect(leading.endAnchor == CellPoint(x: origin.x, y: origin.y + 2))
-
     #expect(try send(.selectText(.init(text: "\n\n", anchor: 1, head: 1))) == .accepted)
     let atMiddle = try node()
     let middle = try #require(atMiddle.textInput)
     let caret = try #require(atMiddle.cursorAnchor)
     #expect(caret == CellPoint(x: origin.x, y: origin.y + 1))
     #expect(middle.selection == 1..<1)
-    #expect(middle.clusters[0].rect.origin == origin)
-    #expect(middle.clusters[1].rect.origin.y == origin.y + 1)
-    #expect((origin.x...origin.x + 1).contains(middle.clusters[1].rect.origin.x))
-    #expect(middle.endAnchor == CellPoint(x: origin.x, y: origin.y + 2))
+    #expect(middle.insertionOffset == 1)
 
-    // Every Unicode newline starts the next logical row. The separator's
-    // cluster stays on the preceding row; the end caret starts the next one.
+    #expect(try send(.selectText(.init(text: "\n\n", anchor: 2, head: 2))) == .accepted)
+    let afterNewlines = try node()
+    #expect(afterNewlines.cursorAnchor == CellPoint(x: origin.x, y: origin.y + 2))
+    #expect(afterNewlines.textInput?.selection == 2..<2)
+
+    // Each Unicode newline moves the end caret to the next logical row.
     for suffix in ["\u{85}", "\u{2028}", "\u{2029}", "\u{0B}", "\u{0C}"] {
       let code = suffix.unicodeScalars.map { String($0.value, radix: 16) }.joined()
       let content = "AB" + suffix
@@ -343,16 +335,9 @@ struct AdversarialSetBAccessibilityTests {
       let atEnd = try node()
       let placed = try #require(atEnd.textInput, "\(code)")
       let endCaret = try #require(atEnd.cursorAnchor, "\(code)")
-      let last = try #require(placed.clusters.last, "\(code)")
-      #expect(placed.clusters.count == 3, "\(code)")
       #expect(placed.selection == 3..<3, "\(code)")
       #expect(placed.insertionOffset == 3, "\(code)")
-      let rows = Set(placed.clusters.map { $0.rect.origin.y })
-      #expect(rows == [endCaret.y - 1], "\(code)")
-      #expect(placed.endAnchor == endCaret, "\(code)")
-      let afterLast = CellPoint(
-        x: origin.x, y: last.rect.origin.y + 1)
-      #expect(placed.endAnchor == afterLast, "\(code)")
+      #expect(endCaret == CellPoint(x: origin.x, y: origin.y + 1), "\(code)")
     }
   }
 

@@ -514,7 +514,7 @@ struct AccessibilityRuntimePolicyTests {
 
     #expect(focusTracker.currentFocusIdentity == textFieldID)
     #expect(node.textInput?.selection == 3..<3)
-    #expect(node.textInput?.endAnchor == cursorAnchor)
+    #expect(node.textInput?.insertionOffset == 3)
     #expect(cursorAnchor != node.rect.origin)
     #expect(terminal.movedCursorPoints.last == cursorAnchor)
     #expect(!(terminal.latestSurface?.lines.joined(separator: "\n").contains("abc_") ?? false))
@@ -589,8 +589,7 @@ struct AccessibilityRuntimePolicyTests {
 
     #expect(focusTracker.currentFocusIdentity == textEditorID)
     #expect(node.textInput?.selection == 4..<4)
-    #expect(node.textInput?.endAnchor == cursorAnchor)
-    #expect(node.textInput?.clusters.count == 4)
+    #expect(node.textInput?.insertionOffset == 4)
     _ = runLoop.handle(.input(.key(.init(.arrowLeft))))
     try runLoop.renderPendingFramesSync(acquiredFrames: &acquiredFrames)
     let moved = try #require(

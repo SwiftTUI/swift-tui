@@ -491,7 +491,7 @@ struct HostWireTotalityTests {
       activeDescendant: Identity(components: ["root", "related"])
     )
     controlNode.textInput = .init(
-      selection: 1..<4, insertionOffset: 1, clusters: [], endAnchor: .zero)
+      selection: 1..<4, insertionOffset: 1)
     controlNode.actionTarget = "fixture-token"
     controlNode.control = .init(
       actions: [.focus, .setValue, .custom], value: .text("Current"),

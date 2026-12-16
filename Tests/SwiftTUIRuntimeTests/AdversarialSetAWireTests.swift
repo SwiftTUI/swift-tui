@@ -286,7 +286,7 @@ struct AdversarialSetAWireTests {
     var state = deltaState(167)
     var node = controlNode(target: "secret-target", role: .secureField)
     node.control = .init(actions: [.focus, .editText], value: .text("secr🚀et"))
-    node.textInput = .init(selection: 1..<7, insertionOffset: 1, clusters: [], endAnchor: .zero)
+    node.textInput = .init(selection: 1..<7, insertionOffset: 1)
     for _ in 0..<2 {
       let encoded = try record(surface(), nodes: [node], state: &state)
       let entry = try firstNode(encoded)
@@ -302,10 +302,10 @@ struct AdversarialSetAWireTests {
     var state = deltaState(168)
     var node = controlNode(target: "editor", role: .textField)
     node.control = .init(actions: [.editText, .selectText], value: .text("a🚀bc"))
-    node.textInput = .init(selection: 1..<5, insertionOffset: 5, clusters: [], endAnchor: .zero)
+    node.textInput = .init(selection: 1..<5, insertionOffset: 5)
     let forward = try record(surface(), nodes: [node], state: &state)
     #expect(try firstNode(forward)["textSelection"] as? [Int] == [1, 5])
-    node.textInput = .init(selection: 1..<5, insertionOffset: 1, clusters: [], endAnchor: .zero)
+    node.textInput = .init(selection: 1..<5, insertionOffset: 1)
     let reverse = try record(surface(), nodes: [node], damage: .init(), state: &state)
     #expect(try firstNode(reverse)["textSelection"] as? [Int] == [5, 1])
   }

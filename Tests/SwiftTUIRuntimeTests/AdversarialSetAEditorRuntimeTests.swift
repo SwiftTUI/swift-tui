@@ -299,24 +299,17 @@ struct AdversarialSetAEditorRuntimeTests {
     #expect(p.layoutMap.nearestOffset(to: .init(x: 20, y: 50)) == TextOffset(3))
   }
 
-  @Test func setA499SyntheticNewlineCaretDoesNotShiftTheNativeEndAnchor() {
-    // Hypothesis: native geometry counts a synthetic caret cell as an additional source character.
-    let metadata = accessibilityTextInput(
-      .init(text: "a\nb", anchor: 1, head: 1, displayText: "a_\nb"),
-      bounds: .init(origin: .init(x: 5, y: 7), size: .init(width: 20, height: 3)), wraps: true)
-    #expect(metadata.clusters.count == 3)
+  @Test func setA499CaretBeforeNewlineUsesSourceText() {
+    let metadata = accessibilityTextInput(.init(text: "a\nb", anchor: 1, head: 1))
+    #expect(metadata.selection == 1..<1)
     #expect(metadata.insertionOffset == 1)
-    #expect(metadata.endAnchor == CellPoint(x: 6, y: 8))
   }
 
-  @Test func setA500NativeClusterRangesUseUTF16WhileWidthsUseCells() {
-    // Hypothesis: a source range calculation reuses terminal widths for combining and supplementary characters.
-    let metadata = accessibilityTextInput(
-      .init(text: "e\u{301}🦊界", anchor: 0, head: 3),
-      bounds: .init(origin: .init(x: 4, y: 2), size: .init(width: 20, height: 1)), wraps: false)
-    #expect(metadata.clusters.map(\.range) == [0..<2, 2..<4, 4..<5])
-    #expect(metadata.clusters.map { $0.rect.size.width } == [1, 2, 2])
-    #expect(metadata.insertionOffset == 5 && metadata.selection == 0..<5)
+  @Test func setA500SelectionUsesUTF16RegardlessOfCellWidth() {
+    let text = "e\u{301}🦊界"
+    let offsets = (0...3).map { accessibilityTextInput(.init(text: text, anchor: 0, head: $0)) }
+    #expect(offsets.map(\.insertionOffset) == [0, 2, 4, 5])
+    #expect(offsets.map(\.selection) == [0..<0, 0..<2, 0..<4, 0..<5])
   }
 
   private func display(_ text: String, traits: TextInputTraits = .multiline, width: Int? = nil)

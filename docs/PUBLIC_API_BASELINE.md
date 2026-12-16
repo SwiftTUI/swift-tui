@@ -33,7 +33,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | `SwiftTUIWebHostCLI` | 1 | 2 |
 | `SwiftTUICore` | 43 | 296 |
 | `SwiftTUIPrimitives` | 198 | 1688 |
-| `SwiftTUIGraph` | 78 | 651 |
+| `SwiftTUIGraph` | 78 | 645 |
 | `SwiftTUIPTYCPrimitives` | 0 | 0 |
 | `SwiftTUIPlatformIO` | 1 | 19 |
 | `SwiftTUITestSupport` | 0 | 0 |
@@ -912,7 +912,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `AccessibilityRole` — enum — 39 members
 - `AccessibilitySortDirection` — enum — 5 members
 - `AccessibilityTextEdit` — struct — 4 members
-- `AccessibilityTextInput` — class — 10 members
+- `AccessibilityTextInput` — class — 4 members
 - `AccessibilityTextKind` — enum — 5 members
 - `AccessibilityVisualContent` — struct — 2 members
 - `ActionScope` — protocol

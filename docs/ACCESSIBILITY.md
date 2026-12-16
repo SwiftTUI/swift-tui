@@ -83,7 +83,7 @@ application binding. Both endpoints must be valid grapheme boundaries. The
 runtime rejects stale expected text and out-of-range/split-grapheme selections.
 Read-only nonsecure editors permit selection review while rejecting value mutations.
 Ordinary keyboard commands reuse the resulting caret. Secure fields do not
-publish their value, selection or native text-query geometry. They neither
+publish their value or selection. They neither
 advertise nor accept `selectText`: every selection-only request is unsupported,
 without comparing the supplied text to the secret. Secure `editText` and
 `setValue` remain replacement operations and acknowledge valid values identically

@@ -99,8 +99,7 @@ extension TextField {
         accessibilityText: .init(
           text: synchronizedValue.text,
           anchor: synchronizedValue.selection.anchor.rawValue,
-          head: synchronizedValue.selection.head.rawValue,
-          displayText: display.displayText),
+          head: synchronizedValue.selection.head.rawValue),
         scrollsToCaret: isFocused
       ),
       isShowingPrompt: display.isShowingPrompt,

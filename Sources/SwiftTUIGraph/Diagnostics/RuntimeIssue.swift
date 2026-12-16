@@ -22,8 +22,7 @@ public struct RuntimeIssue: Sendable, Hashable, CustomStringConvertible {
     case app
     /// The terminal the application draws on, or a person's input through it.
     case terminal
-    /// The program that embeds the application, or the other end of its wire:
-    /// a browser page or a SwiftUI window.
+    /// A program that embeds the application or the browser page at the other end of the wire.
     case host
     /// The operating system, or the environment that the process was started
     /// in.

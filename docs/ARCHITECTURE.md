@@ -45,14 +45,13 @@ the shared WASI/WebSocket wire model. Browser hosts map the optional object to
 ARIA and authored text structure. The runtime enforces read-only assistive
 actions against that committed snapshot.
 
-Native text accessibility uses the sparse `AccessibilityTextInput` snapshot
-payload in `SwiftTUIGraph/Semantics/`. `SwiftTUICore/Content/AccessibilityTextInputLayout.swift`
-converts primitive selection offsets to UTF-16 and places grapheme bounds using
-the renderer's text wrapping. `TextField` and `TextEditor` supply source state
-through their protected content slots; `SecureField` supplies none. Native hosts
-can read text ranges and caret geometry without inferring selection from pixels.
-This payload is native snapshot metadata; the host wire retains its existing
-value and cursor-anchor representation.
+The browser and terminal reader share the `AccessibilityTextInput` selection
+in `SwiftTUIGraph/Semantics/`. `SwiftTUICore/Content/AccessibilityTextInputLayout.swift`
+converts the anchor and head from source grapheme offsets to UTF-16 code units.
+The semantic pass computes the visible caret separately from the placed text.
+`TextField` and `TextEditor` supply the selection through their content slots.
+`SecureField` omits it. The host wire carries the directed selection and cursor
+anchor for ordinary editors.
 
 Collection-binding `ForEach` lookup lives in
 `SwiftTUIViews/Collections/ForEachBinding.swift`. Rows share an ID-to-indices

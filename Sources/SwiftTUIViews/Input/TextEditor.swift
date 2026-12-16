@@ -91,8 +91,7 @@ extension TextEditor {
               accessibilityText: .init(
                 text: synchronizedValue.text,
                 anchor: synchronizedValue.selection.anchor.rawValue,
-                head: synchronizedValue.selection.head.rawValue,
-                displayText: display.displayText)
+                head: synchronizedValue.selection.head.rawValue)
             )
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(chrome.foregroundStyle)

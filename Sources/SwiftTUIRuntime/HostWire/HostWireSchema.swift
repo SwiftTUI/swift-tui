@@ -310,7 +310,7 @@ package enum HostWireSchema {
       .init(
         "textInput",
         wire: .derived(
-          "textSelection UTF-16 anchor/head; secure values and cluster geometry omitted")),
+          "textSelection UTF-16 anchor/head, omitted for secure fields")),
     ],
     "AccessibilityAnnouncement": [
       .init("message", wire: .key("message")),
