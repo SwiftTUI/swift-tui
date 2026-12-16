@@ -278,12 +278,21 @@
       }
     }
 
-    @Test func setA1016CompletedFDStreamsReleaseTheirReader() async throws {
+    @Test(arguments: [true, false])
+    func setA1016CompletedFDStreamsReleaseTheirReader(terminalEvents: Bool) async throws {
       // Hypothesis: the canceled dispatch/replay sources retain their reader
       // through captured callbacks after EOF has removed every live source.
       try await withTerminalLifetimePipe { pipe in
         let ownership = TerminalLifetimeWeakReader()
-        try await terminalLifetimeCompleteTransientReader(pipe, ownership: ownership)
+        if terminalEvents {
+          try await terminalLifetimeCompleteTransientReader(
+            pipe, ownership: ownership, stream: { $0.inputEvents() },
+            expected: InputEvent.key(.character("z")))
+        } else {
+          try await terminalLifetimeCompleteTransientReader(
+            pipe, ownership: ownership, stream: { $0.events() }, expected: KeyPress(.character("z"))
+          )
+        }
         try await pipe.cancelReaders()
         #expect(ownership.reader == nil)
       }
@@ -650,16 +659,17 @@
   }
 
   @MainActor
-  private func terminalLifetimeCompleteTransientReader(
-    _ pipe: TerminalLifetimePipe, ownership: TerminalLifetimeWeakReader
+  private func terminalLifetimeCompleteTransientReader<Event: Sendable & Equatable>(
+    _ pipe: TerminalLifetimePipe, ownership: TerminalLifetimeWeakReader,
+    stream: (InputReader) -> AsyncStream<Event>, expected: Event
   ) async throws {
     let reader = InputReader(fileDescriptor: pipe.readFD)
     ownership.reader = reader
-    let received = pipe.observe(reader.inputEvents(), retaining: reader)
+    let received = pipe.observe(stream(reader), retaining: reader)
     try pipe.write(Array("z".utf8))
     pipe.closeWriter()
     try await received.waitForEnd()
-    #expect(received.snapshot == [.key(.character("z"))])
+    #expect(received.snapshot == [expected])
     #expect(ownership.reader != nil)
     #expect(reader.liveReadSourceCount == 0)
   }

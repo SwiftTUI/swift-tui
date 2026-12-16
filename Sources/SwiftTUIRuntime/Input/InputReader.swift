@@ -496,6 +496,58 @@ extension InputReader {
       }
     }
   #else
+    private func startReading<Event: Sendable>(
+      on queue: DispatchQueue,
+      issues: RuntimeIssueMailbox.Contents,
+      continuation: AsyncStream<Event>.Continuation,
+      consumeInput: @escaping ([UInt8]) -> Void,
+      onEOF: @escaping () -> Void,
+      onCancel: @escaping () -> Void
+    ) -> @Sendable (AsyncStream<Event>.Continuation.Termination) -> Void {
+      let fileDescriptor = self.fileDescriptor
+      #if canImport(Darwin)
+        let source = DispatchSource.makeReadSource(fileDescriptor: fileDescriptor, queue: queue)
+      #else
+        let source = POSIXReadinessSource(fileDescriptor: fileDescriptor, queue: queue)
+      #endif
+      let replaySource = DispatchSource.makeUserDataAddSource(queue: queue)
+      let suspendableID = registerSuspendableSource(source, queue: queue, replay: replaySource)
+
+      // The handlers run on one serial queue. Share one strong reference so a
+      // stream can outlive its caller, then drop it before finish wakes the
+      // consumer. Dispatch may keep any of these closures past that wake.
+      var reader: InputReader? = self
+      let replay = {
+        if let reader { consumeInput(reader.takeProbeInput()) }
+      }
+      replaySource.setEventHandler(handler: replay)
+      source.setEventHandler {
+        replay()
+        let drain = drainAvailableTerminalInput(from: fileDescriptor, maxBytesPerRead: 256)
+        consumeInput(drain.bytes)
+        if drain.shouldFinish {
+          issues.recordInputReadFailure(errno: drain.failureErrno)
+          onEOF()
+          source.cancel()
+        }
+      }
+
+      // Only the cancel handler knows the descriptor has been deregistered.
+      // Finishing in the event handler would race a consumer closing the FD.
+      source.setCancelHandler {
+        reader?.unregisterSuspendableSource(suspendableID)
+        reader = nil
+        replaySource.cancel()
+        onCancel()
+        continuation.finish()
+      }
+
+      replaySource.resume()
+      replaySource.add(data: 1)
+      source.resume()
+      return { _ in source.cancel() }
+    }
+
     private func makeTerminalInputEventStream() -> AsyncStream<InputEvent> {
       makeManagedAsyncStream { [self] continuation in
         let automaticEscapeFlush = self.automaticEscapeFlush.withLock { $0 }
@@ -503,11 +555,6 @@ extension InputReader {
         let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
         let issues = RuntimeIssueMailbox.current
         let queue = DispatchQueue(label: "InputReader.\(fileDescriptor)")
-        #if canImport(Darwin)
-          let source = DispatchSource.makeReadSource(fileDescriptor: fileDescriptor, queue: queue)
-        #else
-          let source = POSIXReadinessSource(fileDescriptor: fileDescriptor, queue: queue)
-        #endif
         var decoder = TerminalInputEventDecoder<InputEvent>(
           mouseCoordinateMode: mouseCoordinateMode,
           currentMouseCoordinateMode: { [weak self] in
@@ -604,46 +651,18 @@ extension InputReader {
             reconcileEscapeDisambiguation()
           }
         }
-        let replaySource = DispatchSource.makeUserDataAddSource(queue: queue)
-        replaySource.setEventHandler { consumeInput(self.takeProbeInput()) }
-        let suspendableID = self.registerSuspendableSource(
-          source, queue: queue, replay: replaySource)
-        source.setEventHandler {
-          consumeInput(self.takeProbeInput())
-          let drainResult = drainAvailableTerminalInput(
-            from: fileDescriptor,
-            maxBytesPerRead: 256
-          )
-          consumeInput(drainResult.bytes)
-          if drainResult.shouldFinish {
-            issues.recordInputReadFailure(errno: drainResult.failureErrno)
+        return startReading(
+          on: queue, issues: issues, continuation: continuation, consumeInput: consumeInput,
+          onEOF: {
             flushPendingMouseEvents()
             flushPendingEscape()
-            source.cancel()
+          },
+          onCancel: {
+            scheduledFlush?.cancel()
+            scheduledEscapeFlush?.cancel()
+            flushPendingMouseEvents()
           }
-        }
-
-        // The stream finishes only here, once libdispatch has deregistered
-        // the descriptor and no event handler can run again. A consumer that
-        // closes the descriptor after its loop ends is then safe; finishing
-        // from the event handler let that close race the manager thread's
-        // deregistration and crash it (Linux release soundness lane).
-        source.setCancelHandler {
-          self.unregisterSuspendableSource(suspendableID)
-          replaySource.cancel()
-          scheduledFlush?.cancel()
-          scheduledEscapeFlush?.cancel()
-          flushPendingMouseEvents()
-          continuation.finish()
-        }
-
-        replaySource.resume()
-        replaySource.add(data: 1)
-        source.resume()
-
-        return { _ in
-          source.cancel()
-        }
+        )
       }
     }
 
@@ -657,11 +676,6 @@ extension InputReader {
         let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
         let issues = RuntimeIssueMailbox.current
         let queue = DispatchQueue(label: "InputReader.\(fileDescriptor)")
-        #if canImport(Darwin)
-          let source = DispatchSource.makeReadSource(fileDescriptor: fileDescriptor, queue: queue)
-        #else
-          let source = POSIXReadinessSource(fileDescriptor: fileDescriptor, queue: queue)
-        #endif
         var decoder = TerminalInputEventDecoder<Event>(
           mouseCoordinateMode: mouseCoordinateMode,
           currentMouseCoordinateMode: { [weak self] in
@@ -706,43 +720,19 @@ extension InputReader {
             reconcileEscapeDisambiguation()
           }
         }
-        let replaySource = DispatchSource.makeUserDataAddSource(queue: queue)
-        replaySource.setEventHandler { consumeInput(self.takeProbeInput()) }
-        let suspendableID = self.registerSuspendableSource(
-          source, queue: queue, replay: replaySource)
-        source.setEventHandler {
-          consumeInput(self.takeProbeInput())
-          let drainResult = drainAvailableTerminalInput(
-            from: fileDescriptor,
-            maxBytesPerRead: 256
-          )
-          consumeInput(drainResult.bytes)
-          if drainResult.shouldFinish {
-            issues.recordInputReadFailure(errno: drainResult.failureErrno)
+        return startReading(
+          on: queue, issues: issues, continuation: continuation, consumeInput: consumeInput,
+          onEOF: {
             scheduledEscapeFlush?.cancel()
             scheduledEscapeFlush = nil
             for event in decoder.flushEscape() {
               continuation.yield(event)
             }
-            source.cancel()
+          },
+          onCancel: {
+            scheduledEscapeFlush?.cancel()
           }
-        }
-
-        // Finish only after deregistration; see the input-event stream above.
-        source.setCancelHandler {
-          self.unregisterSuspendableSource(suspendableID)
-          replaySource.cancel()
-          scheduledEscapeFlush?.cancel()
-          continuation.finish()
-        }
-
-        replaySource.resume()
-        replaySource.add(data: 1)
-        source.resume()
-
-        return { _ in
-          source.cancel()
-        }
+        )
       }
     }
   #endif
