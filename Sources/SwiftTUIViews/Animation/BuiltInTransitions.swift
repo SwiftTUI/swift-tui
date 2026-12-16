@@ -98,6 +98,11 @@ extension AnyTransition {
   /// change has no animation. Pass `nil` to make the transition snap.
   /// `withAnimation(nil)` and reduced motion still disable the transition.
   ///
+  /// In SwiftTUI this includes the position of a move or offset. Attaching
+  /// one curve to a combined move and fade keeps both effects in step, even
+  /// on a plain state change. SwiftUI on macOS can instead take the position
+  /// curve from the transaction.
+  ///
   /// If the transition already carries its own animation, that animation
   /// stays in effect.
   public func animation(_ animation: Animation?) -> AnyTransition {

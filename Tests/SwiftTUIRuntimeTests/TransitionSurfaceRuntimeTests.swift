@@ -1,4 +1,4 @@
-import SwiftTUITestSupport
+@_spi(Testing) import SwiftTUITestSupport
 import Testing
 
 @_spi(Testing) @testable import SwiftTUICore
@@ -213,6 +213,80 @@ struct TransitionSurfaceRuntimeTests {
     #expect(ownThroughType == own)
     let inheritedThroughType = try Self.insertionOpacity(at: 200, transition: OpacityTransition())
     #expect(inheritedThroughType == inherited)
+  }
+
+  enum PositionEffect: CaseIterable, Sendable {
+    case move, offset, moveAndFade
+
+    var transition: AnyTransition {
+      let move = AnyTransition.move(edge: .trailing)
+      switch self {
+      case .move: return move
+      case .offset: return .offset(x: 20)
+      case .moveAndFade: return move.combined(with: .opacity)
+      }
+    }
+  }
+
+  private struct PositionScene: View {
+    let effect: PositionEffect
+    let animatedWrite: Bool
+    @State private var visible = false
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Text("toggle").focusable().onKeyPress(.character("t")) { _ in
+          if animatedWrite {
+            withAnimation(TransitionSurfaceRuntimeTests.transactionAnimation) { visible.toggle() }
+          } else {
+            visible.toggle()
+          }
+          return .handled
+        }
+        if visible {
+          Text("X").foregroundStyle(Color.white)
+            .frame(width: 20, height: 1, alignment: .leading)
+            .transition(effect.transition.animation(.linear(duration: .milliseconds(200))))
+        }
+      }.frame(width: 44, height: 2, alignment: .topLeading)
+    }
+  }
+
+  @Test(
+    "an attached curve drives position and opacity on entry and exit",
+    arguments: PositionEffect.allCases, [false, true])
+  func attachedPositionCurve(effect: PositionEffect, animatedWrite: Bool) throws {
+    let harness = try RunLoopTestHarness(size: .init(width: 44, height: 2)) {
+      PositionScene(effect: effect, animatedWrite: animatedWrite)
+    }
+    defer { harness.shutdown() }
+
+    func sample() throws -> (column: Int, brightness: Double) {
+      let row = try #require(harness.frame.cells.last)
+      let x = try #require(row.firstIndex { $0.character == "X" }, "\(harness.lines)")
+      return (x, try #require(row[x].style?.foregroundColor?.red))
+    }
+
+    for inserting in [true, false] {
+      try harness.press(KeyPress(.character("t")))
+      // Three ticks put a 200 ms curve at 49.5%. An 800 ms transaction
+      // would put the glyph near the other end of the twenty-cell span.
+      try harness.advance(by: .milliseconds(99))
+      let middle = try sample()
+      #expect(middle.column == 10)
+      let opacity = effect == .moveAndFade ? (inserting ? 0.495 : 0.505) : 1
+      let expected = Color.white.mixed(with: Theme.default.background, amount: 1 - opacity)
+      #expect(abs(middle.brightness - expected.red) < 1e-9)
+      try harness.advance(by: .milliseconds(132))
+      if inserting {
+        let end = try sample()
+        #expect(end.column == 0)
+        #expect(end.brightness == 1)
+      } else {
+        #expect(!harness.lines.contains { $0.contains("X") })
+      }
+      #expect(harness.nextWake == nil)
+    }
   }
 
   // MARK: - One engine path for built-in types
