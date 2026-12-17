@@ -470,6 +470,64 @@ struct TextInputRuntimeIntegrationTests {
     #expect(box.value == "hello")
   }
 
+  @Test("Control-C on the base layout copies a selection, then exits when it has collapsed")
+  func baseLayoutCopyAndExit() throws {
+    let box = PasteTextBox()
+    box.value = "hello"
+    let identity = testIdentity("BaseLayoutTextEditor")
+    let runtime = makeTextInputRunLoop {
+      TextEditor(text: box.binding()).id(identity).frame(width: 20, height: 5)
+    }
+    defer { runtime.runLoop.lifecycleCoordinator.shutdown() }
+    try renderInitial(runtime.runLoop)
+    _ = runtime.runLoop.focusTracker.setFocus(to: identity)
+    let chord = KeyPress(
+      .character("с"), modifiers: .ctrl, metadata: .init(baseKey: .character("c")))
+    #expect(runtime.runLoop.handleKeyPress(.init(.character("a"), modifiers: .alt)) == nil)
+    #expect(runtime.runLoop.handleKeyPress(chord) == nil)
+    #expect(runtime.host.clipboardWrites == ["hello"])
+    #expect(runtime.runLoop.handleKeyPress(.init(.arrowRight)) == nil)
+    #expect(runtime.runLoop.handleKeyPress(chord) == .userExit(chord))
+    #expect(runtime.host.clipboardWrites == ["hello"])
+    #expect(box.value == "hello")
+  }
+
+  @Test(
+    "A fast completion from a toolbar may resolve before the next frame",
+    arguments: [false, true])
+  func completionAfterToolbarFocus(renderFirst: Bool) async throws {
+    let box = PasteTextBox()
+    box.value = "tes"
+    let editorID = testIdentity("Language")
+    let buttonID = testIdentity("Complete")
+    let (loop, _) = makeTextInputRunLoop {
+      TextEditorReader { actions in
+        VStack {
+          TextEditor(text: box.binding()).id(editorID).frame(width: 20, height: 4)
+            .textEditingServices(.init(dictionary: .init(words: ["test"])))
+          Button("Complete") { actions.perform(.complete) }.id(buttonID)
+        }
+      }
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    _ = loop.focusTracker.setFocus(to: editorID)
+    try renderPending(loop)
+    _ = loop.focusTracker.setFocus(to: buttonID)
+    try renderPending(loop)
+    let editor = try #require(
+      loop.liveKeyHandlerRegistry.textEditor(identity: editorID) as? TextInputController)
+    _ = loop.handleKeyPress(.init(.return))
+    if renderFirst { try renderPending(loop) }
+    await editor.session.languageTask?.value
+    try renderPending(loop)
+    #expect(loop.focusTracker.currentFocusIdentity == editorID)
+    #expect(editor.session.languageTask == nil)
+    #expect(editor.session.panel?.kind == .suggestions(range: 0..<3, choices: ["test"]))
+    _ = loop.handleKeyPress(.init(.return))
+    #expect(box.value == "test")
+  }
+
   @Test("TextEditor runtime scrolls to keep the caret visible")
   func textEditorRuntimeScrollsToKeepCaretVisible() throws {
     let box = PasteTextBox()
@@ -1257,6 +1315,97 @@ struct BrowserEditingRuntimeTests {
       #expect(host.editing?.clipboard == nil)
       #expect(box.value == "private")
     }
+  }
+
+  @Test(
+    "Only an intentional rewrite of the acknowledged insert can authorize more typing",
+    arguments: ["overwrite", "same", "smart", "ordinary", "binding", "replaced"])
+  func transformedTyping(_ mode: String) throws {
+    let box = PasteTextBox()
+    let smart = mode == "smart"
+    box.value = smart ? "-" : "abc"
+    let binding = Binding(
+      get: { box.value },
+      set: { box.value = mode == "binding" ? $0.uppercased() : $0 })
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let id = testIdentity("Typed")
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      TextEditor(text: binding).id(id)
+        .textEditorOptions(.init(overwrite: mode != "ordinary", smartDashes: smart))
+        .frame(width: 20, height: 4)
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    _ = loop.focusTracker.setFocus(to: id)
+    try renderPending(loop)
+    if !smart {
+      let initial = try #require(host.editing)
+      loop.handle(
+        try browserEvent(
+          "textEdit2", sequence: 1, at: initial, lease: host.lease,
+          #""revision":"\#(initial.revision)","phase":"selection","start":0,"end":0,"replacement":"","anchor":0,"head":0"#
+        ))
+      try renderPending(loop)
+      try #require(host.editing?.accepted == true)
+    }
+    let current = try #require(host.editing)
+    #expect(!current.typingTransformed)
+    let start = smart ? 1 : 0
+    let letter = smart ? "-" : (mode == "same" ? "a" : "x")
+    let insert =
+      #""revision":"\#(current.revision)","phase":"insert","start":\#(start),"end":\#(start),"replacement":"\#(letter)","anchor":\#(start + 1),"head":\#(start + 1)"#
+    loop.handle(try browserEvent("textEdit2", sequence: 2, at: current, lease: host.lease, insert))
+    if mode == "replaced" { box.value = "xyz" }
+    try renderPending(loop)
+    let result = try #require(host.editing)
+    #expect(result.accepted)
+    #expect(result.acknowledged == 2)
+    let expected = [
+      "smart": "—", "same": "abc", "ordinary": "xabc", "binding": "XBC", "replaced": "xyz",
+      "overwrite": "xbc",
+    ]
+    #expect(box.value == expected[mode])
+    let authorized = mode == "overwrite" || mode == "smart" || mode == "same"
+    #expect(result.typingTransformed == authorized)
+    let wire = try HostWireFrameEncoder.encodeBrowserEditing(result)
+    #expect(wire.contains(#""typingTransformed":true"#) == authorized)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 3, at: result, lease: host.lease,
+        #""key":"arrowLeft","phase":"press","modifiers":0"#))
+    try renderPending(loop)
+    #expect(host.editing?.typingTransformed == false)
+  }
+
+  @Test("A queued browser key cannot edit a replacement that has not been presented")
+  func keyDuringReplacement() throws {
+    let box = PasteTextBox()
+    box.value = "prior"
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) { PasteSecureFieldFixture(box: box) }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    _ = loop.focusTracker.setFocus(to: testIdentity("PasteSecureField"))
+    try renderPending(loop)
+    let initial = try #require(host.editing)
+    let backspace = #""key":"backspace","phase":"press","modifiers":0"#
+    box.value = "fresh"
+    for sequence in 1...2 {
+      loop.handle(
+        try browserEvent(
+          "key2", sequence: UInt64(sequence), at: initial, lease: host.lease, backspace))
+      #expect(box.value == "fresh")
+    }
+    try renderPending(loop)
+    let replacement = try #require(host.editing)
+    #expect(!replacement.accepted)
+    #expect(replacement.acknowledged == 2)
+    #expect(replacement.generation != initial.generation)
+    loop.handle(
+      try browserEvent("key2", sequence: 3, at: replacement, lease: host.lease, backspace))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == true)
+    #expect(box.value == "fres")
   }
 
   @Test("A browser cut is conditional on its client's correlated clipboard result")

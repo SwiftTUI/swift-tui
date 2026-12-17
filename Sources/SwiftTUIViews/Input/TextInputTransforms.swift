@@ -180,7 +180,9 @@ extension TextInputReducer {
       let end = value.source.line(at: range.lowerBound).upperBound
       range = range.lowerBound..<min(range.lowerBound + text.count, end)
     }
-    return replace(value, range: range, with: text, traits: traits)
+    var result = replace(value, range: range, with: text, traits: traits)
+    result.overwroteText = range != value.selection.range.offsets
+    return result
   }
 
   func dropSelection(

@@ -113,6 +113,47 @@ struct TextEditingJourneyTests {
     #expect(model.writes == 4)
   }
 
+  @Test(
+    "Kitty keeps shifted text and resolves base-layout panel shortcuts without changing the text")
+  func internationalKeys() throws {
+    let model = EditingJourney()
+    let harness = try RunLoopTestHarness(size: .init(width: 36, height: 4)) {
+      TextEditor(text: model.binding, selection: model.selected)
+    }
+    defer { harness.shutdown() }
+    let controlG = "\u{1B}[1087::103;5u"
+    try send(
+      "\u{1B}[97:65;2u\u{1B}[49:33;2u\u{1B}[1092:1060:97;2u", through: harness, dialect: .kitty)
+    #expect(model.text == "abA!Фcdef")
+    // Explicit associated text takes priority over either key alternative.
+    try send("\u{1B}[97:65;2;197u", through: harness, dialect: .kitty)
+    #expect(model.text == "abA!ФÅcdef")
+    try send(controlG + "Paste Literally\rxyz", through: harness, dialect: .kitty)
+    // Primary Ctrl+U clears the prompt even when the base layout reports G.
+    try send(
+      "\u{1B}[117::103;5u\u{1B}[1092:1060:97;2u" + controlG + "\r", through: harness,
+      dialect: .kitty)
+    #expect(model.text == "abA!ФÅФcdef")
+    try send("\u{1A}", through: harness)
+    #expect(model.text == "abA!ФÅcdef")
+  }
+
+  @Test(
+    "A consumed shortcut ends typing even when no action is available",
+    arguments: [TextEditingCommand.consume, .copy])
+  func consumedShortcut(_ command: TextEditingCommand) throws {
+    let model = EditingJourney("", caret: 0)
+    let harness = try RunLoopTestHarness(size: .init(width: 36, height: 4)) {
+      TextEditor(text: model.binding)
+        .textEditingKeymap(.terminal.binding(.functionKey(6), to: command))
+    }
+    defer { harness.shutdown() }
+    try send("a", through: harness)
+    try harness.press(.init(.functionKey(6)))
+    try send("b\u{1A}", through: harness)
+    #expect(model.text == "a")
+  }
+
   @Test("classic Ctrl+A and a submit-on-Return composer still allow literal multiline input")
   func literalComposer() throws {
     let model = EditingJourney()

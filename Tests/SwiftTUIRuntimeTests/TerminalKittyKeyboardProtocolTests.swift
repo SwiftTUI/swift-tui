@@ -38,6 +38,25 @@ struct TerminalKittyKeyboardProtocolTests {
     #expect(try input.process(.key(.character("c"), modifiers: .ctrl)).exit)
   }
 
+  @Test("reader commands use base letters only when the primary chord is unbound")
+  func readerBaseLetters() throws {
+    let host = TerminalReaderHost(
+      terminal: makeHost(controller: ProtocolMockTerminalController()), enabled: true)
+    let input = TerminalReaderInput(source: InputReader(), host: host)
+    func control(_ primary: Character, _ base: Character) -> InputEvent {
+      .key(
+        KeyPress(.character(primary), modifiers: .ctrl, metadata: .init(baseKey: .character(base))))
+    }
+    _ = try input.process(.key(.character("ф")))
+    #expect(host.commandIsBeingTyped)
+    #expect(try !input.process(control("в", "d")).exit)
+    #expect(try !input.process(control("г", "u")).exit)
+    #expect(!host.commandIsBeingTyped)
+    #expect(try !input.process(control("u", "c")).exit)
+    #expect(try input.process(control("в", "d")).exit)
+    #expect(try input.process(control("с", "c")).exit)
+  }
+
   @Test("reader mode retains terminal history, suppresses probes and restores normal input on exit")
   func readerMode() throws {
     let controller = ProtocolMockTerminalController(readResponses: [])

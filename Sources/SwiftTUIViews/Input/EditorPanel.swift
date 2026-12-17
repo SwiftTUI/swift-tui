@@ -462,10 +462,24 @@ extension TextInputController {
       dismissPanel()
       return true
     }
+    if performPanelShortcut(press.shortcut, in: panel) { return true }
+    if let alternate = press.alternateShortcut, performPanelShortcut(alternate, in: panel) {
+      return true
+    }
+    if panel.isAssistance {
+      session.closePanel()
+      invalidate()
+      return false
+    }
+    if let text = press.committedCharacters { appendToPanel(text) }
+    return true
+  }
+
+  private func performPanelShortcut(_ chord: KeyPress, in panel: EditorPanel) -> Bool {
     if panel.isAssistance {
       // Typing, paste and movement continue editing while a provider is
       // busy. Only a visible candidate can claim an acceptance chord.
-      switch (press.shortcut.key, press.modifiers, panel.kind) {
+      switch (chord.key, chord.modifiers, panel.kind) {
       case (.escape, [], _), (.return, [], .definition),
         (.return, [], .suggestions), (.tab, [], .suggestions), (.tab, .shift, .suggestions),
         (.arrowUp, [], .definition), (.arrowDown, [], .definition),
@@ -475,13 +489,10 @@ extension TextInputController {
         (.arrowUp, [], .suggestions), (.arrowDown, [], .suggestions),
         (.character("p"), .ctrl, .suggestions), (.character("n"), .ctrl, .suggestions):
         break
-      default:
-        session.closePanel()
-        invalidate()
-        return false
+      default: return false
       }
     }
-    switch (press.shortcut.key, press.modifiers) {
+    switch (chord.key, chord.modifiers) {
     case (.escape, []):
       dismissPanel()
     case (.return, []):
@@ -523,8 +534,7 @@ extension TextInputController {
     case (.character("u"), .ctrl):
       editPrompt(.selectAll)
       editPrompt(.insertText(""))
-    default:
-      if let text = press.committedCharacters { appendToPanel(text) }
+    default: return false
     }
     return true
   }

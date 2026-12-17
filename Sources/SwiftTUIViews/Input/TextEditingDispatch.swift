@@ -17,6 +17,11 @@ public enum TextEditingResult: Equatable, Sendable {
 extension TextInputController {
   var panelActive: Bool { session.panel != nil }
 
+  var typingTransformation: StateValueIdentity? {
+    guard isEditable, !isSecure, !panelActive, session.marked == nil else { return nil }
+    return session.typingTransformation
+  }
+
   // A semantic-only field has a document and an input route, but no cells
   // on which to paint an interactive panel. The keyboard route also remains
   // available to a painted editor while its toolbar has focus.
@@ -76,6 +81,11 @@ extension TextInputController {
     let panelWasOpen = session.panel != nil
     let changed = synchronize()
     if changed && panelWasOpen { return true }
+    if press.metadata.transport == .browser && (changed || session.documentToken !== token) {
+      // An authored handler can replace the binding and decline the key.
+      invalidate()
+      return true
+    }
     session.convention = press.metadata.convention
     session.transport = press.metadata.transport
     if session.marked != nil { return true }
@@ -88,14 +98,14 @@ extension TextInputController {
     }
     if let command = map.resolve(press, traits: traits, options: options) {
       if command == .passThrough || (requiresPanel(command) && !canPresentPanel) { return false }
-      if command == .consume { return true }
       if command == .copy, value.selection.isCollapsed,
-        press.shortcut == KeyPress(.character("c"), modifiers: .ctrl)
+        KeyPressMatch.key(.character("c"), modifiers: .ctrl).matches(press)
       {
         return false
       }
       if command == .submit && submit == nil {
         guard map.hasOverride(for: press) else { return false }
+        session.document.finishGroup()
         #if DEBUG
           RuntimeIssueMailbox.record(
             RuntimeIssue(
@@ -123,6 +133,7 @@ extension TextInputController {
         return false
       }
       let result = perform(command)
+      if result == .unavailable { session.document.finishGroup() }
       // A single-line field can yield an unmodified horizontal arrow to
       // directional focus once it runs out of text. Explicit edge commands,
       // selection extension and multiline navigation stay in the editor.
@@ -167,7 +178,9 @@ extension TextInputController {
       invalidate()
     }
     switch command.operation {
-    case .consume: return .consumed
+    case .consume:
+      session.document.finishGroup()
+      return .consumed
     case .submit:
       session.document.finishGroup()
       submit?()
@@ -212,9 +225,15 @@ extension TextInputController {
     {
       // Keep two undo groups but publish only the final binding value.
       session.document.apply(correction, traits: traits, options: options, now: now())
+      if TextEditingClient.current?.isBrowser == true {
+        session.typingTransformation = StateValueIdentity()
+      }
       publish(
         .init(value: value, shouldWriteBinding: true, shouldRequestFrame: true), from: original)
     } else {
+      if mutation.overwroteText, !isSecure, TextEditingClient.current?.isBrowser == true {
+        session.typingTransformation = StateValueIdentity()
+      }
       publish(mutation, from: original)
     }
     switch command.operation {
@@ -296,7 +315,13 @@ extension KeyPress {
     guard modifiers.subtracting(.shift).isEmpty else { return nil }
     switch key {
     case .space: return " "
-    case .character(let character):
+    case .character(let primary):
+      let character: Character
+      if modifiers == .shift, case .character(let shifted) = shiftedKey {
+        character = shifted
+      } else {
+        character = primary
+      }
       guard !character.unicodeScalars.contains(where: { $0.value < 32 || $0.value == 127 })
       else { return nil }
       return String(character)

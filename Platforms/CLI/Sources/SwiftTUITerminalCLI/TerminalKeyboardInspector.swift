@@ -6,10 +6,14 @@ import SwiftTUIRuntime
 struct TerminalKeyboardInspector: View {
   @State private var status = "Press a key"
 
+  nonisolated static let exitKeys = ExitKeyBindings([
+    KeyPress(.escape), KeyPress(.character("c"), modifiers: .ctrl),
+  ])
+
   static var scene: some Scene {
     WindowGroup("Keyboard Inspector") {
       TerminalKeyboardInspector()
-    }.exitOnKeys([KeyPress(.escape), KeyPress(.character("c"), modifiers: .ctrl)])
+    }.exitOnKeys(exitKeys.keys)
   }
 
   var body: some View {
@@ -21,7 +25,7 @@ struct TerminalKeyboardInspector: View {
     }
     .focusable()
     .onKeyPress { press in
-      if press == KeyPress(.escape) || press == KeyPress(.character("c"), modifiers: .ctrl) {
+      if Self.exitKeys.contains(press) {
         return .ignored
       }
       status = Self.summary(press)

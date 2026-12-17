@@ -17,6 +17,7 @@ extension HostWireFrameEncoder {
     if let role = value.editor {
       json += ",\"editor\":\(jsonString(role.wireToken)),\"editable\":\(value.editable)"
       if value.panelActive { json += ",\"panelActive\":true" }
+      if value.typingTransformed { json += ",\"typingTransformed\":true" }
       if role != .secureField, let placement = value.placement {
         if let anchor = placement.anchorBounds { json += ",\"anchorBounds\":\(encodeRect(anchor))" }
         if let caret = placement.caretBounds { json += ",\"caret\":\(encodeRect(caret))" }

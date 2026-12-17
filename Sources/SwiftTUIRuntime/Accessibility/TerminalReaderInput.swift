@@ -7,6 +7,17 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
   private let source: any TerminalInputReading
   private nonisolated let handoff: (any TerminalInputHandoffSuspending)?
   private let host: TerminalReaderHost
+  private enum Control: Character {
+    case interrupt = "c"
+    case endOfInput = "d"
+    case clear = "u"
+
+    init?(_ chord: KeyPress) {
+      guard case .character(let letter) = chord.key else { return nil }
+      self.init(rawValue: letter)
+    }
+  }
+
   private var line = ""
   private var rejectedLine = false
   package weak var sceneHub: TerminalReaderSceneHub?
@@ -56,14 +67,15 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
       guard press.modifiers.intersection([.command, .hyper, .meta]).isEmpty else {
         return ([], false)
       }
-      if press.modifiers == .ctrl, case .character(let char) = press.shortcut.key {
-        if char == "c" || (char == "d" && line.isEmpty) {
+      if press.modifiers == .ctrl, case .character = press.key {
+        let control = Control(press.shortcut) ?? press.alternateShortcut.flatMap(Control.init)
+        if control == .interrupt || (control == .endOfInput && line.isEmpty) {
           line = ""
           host.commands.editor = nil
           try host.emit("\nReturn to shell.")
           return ([], true)
         }
-        if char == "u" {
+        if control == .clear {
           line = ""
           rejectedLine = false
           host.commandIsBeingTyped = false

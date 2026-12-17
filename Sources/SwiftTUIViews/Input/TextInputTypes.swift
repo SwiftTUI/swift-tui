@@ -128,6 +128,7 @@ package struct TextInputMutation: Equatable, Sendable {
   package var change: TextSourceChange?
   package var changedRange: TextRange?
   package var insertedText: String
+  var overwroteText = false
   package var clipboardText: String?
   package var shouldWriteBinding: Bool
   package var shouldRequestFrame: Bool

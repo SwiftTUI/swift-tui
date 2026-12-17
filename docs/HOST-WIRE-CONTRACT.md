@@ -524,6 +524,13 @@ The capture list combines active application shortcuts, exact key handlers and
 editor bindings for the client's convention. The browser reserves system and
 navigation commands and keeps marked text in the native element until commit.
 
+When overwrite or a writing option changes the result of ordinary typing,
+the accepted frame may include `typingTransformed: true`. A browser can
+continue queued typing at the new caret. A change made by an application
+binding, an intervening selection change or a different target invalidates
+that acknowledgement. A stale key cannot delete from a replacement document
+while the previous frame is still visible.
+
 An editor in an accessibility representation can receive browser focus
 through its published focus action even when it has no keyboard stop on
 the Canvas. Swift checks the action target, document and modal scope on

@@ -116,6 +116,15 @@ scene cells and visible UTF-16 range describe the same committed presentation.
 The accessibility node with the same action target supplies the value and
 directed selection. Secure fields omit source text, selection, caret and ranges.
 
+An optional `typingTransformed: true` acknowledges a successful `insert` that
+Swift intentionally rewrote by overtyping or applying a writing option.
+The field applies only to that sequence, target, generation and resulting
+document and selection. It requires an editable, nonsecure input with no
+active panel. A client may continue queued ordinary typing at the confirmed
+collapsed caret. It must discard incompatible ranges and reconcile all
+other unexpected results from the authoritative surface. An application
+binding that rewrites the result does not receive this acknowledgement.
+
 The `key2`, `textEdit2` and `clipboardResult2` bodies are single JSON objects.
 See [the schemas](../schemas/host.schema.json) for field names and exact variants.
 Every body has a positive connection-local `sequence`, the exact `target` and

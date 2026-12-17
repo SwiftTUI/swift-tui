@@ -103,9 +103,9 @@ extension TextInputController {
       session.documentToken === token, draftVersion == version
     else { return false }
     return dispatch {
-      // A binding can change after the reader queues Save and before the
-      // next frame. Reconcile before comparing the version a second time.
-      _ = synchronize()
+      // A binding may change after the reader queues Save or the browser
+      // sends a key, before the next frame updates the endpoint.
+      if synchronize() { invalidate() }
       return token === session.documentToken && draftVersion == version
     }
   }

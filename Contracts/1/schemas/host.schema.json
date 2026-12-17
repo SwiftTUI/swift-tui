@@ -1678,6 +1678,10 @@
         },
         "anchorBounds": {
           "$ref": "#/$defs/rect"
+        },
+        "typingTransformed": {
+          "const": true,
+          "description": "Swift intentionally rewrote the acknowledged typing edit. The current text and selection still match that result."
         }
       },
       "required": [
@@ -1741,6 +1745,36 @@
             "const": false
           },
           "anchorBounds": false
+        }
+      },
+      "dependentSchemas": {
+        "typingTransformed": {
+          "required": [
+            "editor",
+            "editable"
+          ],
+          "properties": {
+            "editor": {
+              "enum": [
+                "textEditor",
+                "textField"
+              ]
+            },
+            "editable": {
+              "const": true
+            },
+            "accepted": {
+              "const": true
+            },
+            "acknowledged": {
+              "not": {
+                "const": "0"
+              }
+            },
+            "panelActive": {
+              "const": false
+            }
+          }
         }
       }
     },

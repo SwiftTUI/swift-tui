@@ -35,8 +35,15 @@ final class TextEditingSession: MemoVersionedState {
   }
 
   let cache = TextInputLayoutCache()
+  // A matching identity lets a browser distinguish an intentional typing
+  // transform from an unrelated binding or selection change. Never retain
+  // document bytes in an acknowledgement.
+  var typingTransformation: StateValueIdentity?
   var document = TextEditingDocument(value: .init()) {
-    didSet { idleVersion = nil }
+    didSet {
+      idleVersion = nil
+      typingTransformation = nil
+    }
   }
   var documentToken = StateValueIdentity()
   var displayRevision: UInt64 = 0 {

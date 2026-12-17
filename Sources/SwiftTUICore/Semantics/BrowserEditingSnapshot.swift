@@ -15,6 +15,7 @@ package struct BrowserEditingSnapshot: Equatable, Sendable {
   package let revision: UInt64
   package let acknowledged: UInt64
   package let accepted: Bool
+  package let typingTransformed: Bool
   package let capture: [KeyPress]
   package let editor: AccessibilityRole?
   package let editable: Bool
@@ -26,7 +27,7 @@ package struct BrowserEditingSnapshot: Equatable, Sendable {
     target: String, generation: UInt64, revision: UInt64, acknowledged: UInt64,
     accepted: Bool, capture: [KeyPress], editor: AccessibilityRole? = nil,
     editable: Bool = false, panelActive: Bool = false, clipboard: EditorClipboardRequest? = nil,
-    placement: AccessibilityTextInput? = nil, client: Client? = nil
+    placement: AccessibilityTextInput? = nil, client: Client? = nil, typingTransformed: Bool = false
   ) {
     self.client = client
     self.target = target
@@ -34,6 +35,9 @@ package struct BrowserEditingSnapshot: Equatable, Sendable {
     self.revision = revision
     self.acknowledged = acknowledged
     self.accepted = accepted
+    self.typingTransformed =
+      typingTransformed && accepted && acknowledged > 0
+      && editable && !panelActive && (editor == .textEditor || editor == .textField)
     self.capture = capture
     self.editor = editor
     self.editable = editable

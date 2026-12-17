@@ -38,6 +38,8 @@ struct BrowserEditingState {
   var lease: InputConnectionLease?
   var focus: Focus?
   weak var editor: (any TextEditingEndpoint)?
+  var presentedVersion: TextEditorDraftVersion?
+  var typingTransformation: StateValueIdentity?
   var generation: UInt64 = 0
   var acknowledged: UInt64 = 0
   var accepted = true
@@ -48,6 +50,8 @@ struct BrowserEditingState {
     virtualFocus = nil
     focus = nil
     editor = nil
+    presentedVersion = nil
+    typingTransformation = nil
   }
 
   mutating func retire() {
@@ -56,6 +60,8 @@ struct BrowserEditingState {
     lease = nil
     focus = nil
     editor = nil
+    presentedVersion = nil
+    typingTransformation = nil
     acknowledged = 0
     accepted = true
   }
@@ -176,10 +182,12 @@ extension RunLoop {
       target: target, capture: capture, panelActive: endpoint?.panelActive == true,
       modalScope: snapshot.activeModalScopePath)
     if focus != browserEditing.focus {
+      browserEditing.typingTransformation = nil
       browserEditing.generation &+= 1
       browserEditing.focus = focus
     }
     browserEditing.editor = endpoint
+    browserEditing.presentedVersion = endpoint?.draftVersion
     let role: AccessibilityRole?
     if let node, let endpoint,
       node.role == .secureField || node.role == .textField
@@ -203,7 +211,10 @@ extension RunLoop {
         && node?.control?.actions.contains(.editText) == true,
       panelActive: focus.panelActive, clipboard: request,
       placement: role == nil || role == .secureField ? nil : node?.textInput,
-      client: connection.lease.editingClient)
+      client: connection.lease.editingClient,
+      typingTransformed: browserEditing.typingTransformation.map {
+        endpoint?.typingTransformation === $0
+      } == true)
   }
 
   private func browserCapture(
@@ -248,6 +259,7 @@ extension RunLoop {
     scheduler.requestInput()
     guard input.sequence > browserEditing.acknowledged else { return nil }
     browserEditing.acknowledged = input.sequence
+    browserEditing.typingTransformation = nil
     browserEditing.accepted = false
     let virtual = currentVirtualEditor(in: presentedSemanticSnapshot)
     guard let focus = browserEditing.focus,
@@ -278,6 +290,13 @@ extension RunLoop {
           default: return nil
           }
         }
+      }
+      if let endpoint {
+        // A key has no replacement range or revision of its own. Give it
+        // authority over only the editor presented to this connection.
+        guard let version = browserEditing.presentedVersion,
+          endpoint.panelActive == focus.panelActive, endpoint.acceptsDraft(version)
+        else { return nil }
       }
       browserEditing.accepted = true
       return handleKeyPress(key, virtual: virtual)
@@ -311,7 +330,13 @@ extension RunLoop {
           return nil
         }
       }
+      let previous = endpoint.typingTransformation
       applied = endpoint.apply(edit)
+      if applied, edit.phase == .insert, !focus.panelActive,
+        let transform = endpoint.typingTransformation, transform !== previous
+      {
+        browserEditing.typingTransformation = transform
+      }
     case .command(let command, let revision):
       guard endpoint.revision == revision else { return nil }
       switch command {

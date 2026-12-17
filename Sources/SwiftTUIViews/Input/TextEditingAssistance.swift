@@ -134,10 +134,12 @@ extension TextInputController {
       let result = await request.resolve()
       guard !Task.isCancelled, let session, let editor = session.controller,
         session.languageGeneration == generation, session.focusGeneration == focusGeneration,
-        session.panel?.kind == .loading, editor.focused, editor.enabled, !editor.isSecure,
+        session.panel?.kind == .loading, editor.enabled, !editor.isSecure,
         editor.documentID == id, editor.revision == request.revision,
         editor.value.selection == selection, editor.session.marked == nil,
         session.panel?.client?.clipboard.isCurrent != false,
+        // A toolbar action can restore keyboard focus before the next render.
+        // Check the live route, not the last rendered focus decoration.
         editor.keys?.currentFocus?() == editor.identity,
         editor.keys?.permitsEditorAction?(editor.identity) != false,
         editor.keys?.textEditor(identity: editor.identity)?.documentID == id

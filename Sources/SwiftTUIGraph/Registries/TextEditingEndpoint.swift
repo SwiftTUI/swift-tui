@@ -150,6 +150,9 @@ package protocol TextEditingEndpoint: AnyObject {
   var isSecure: Bool { get }
   var isEditable: Bool { get }
   var panelActive: Bool { get }
+  /// Changes only when an intentional rewrite of browser typing survives
+  /// publication. A subsequent source or selection change expires it.
+  var typingTransformation: StateValueIdentity? { get }
   var clipboardRequest: EditorClipboardRequest? { get }
   func capturedKeys(convention: TextEditingConvention) -> [KeyPress]
   func apply(_ edit: HostTextEdit) -> Bool

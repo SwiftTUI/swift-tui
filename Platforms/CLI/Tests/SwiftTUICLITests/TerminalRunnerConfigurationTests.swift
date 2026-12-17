@@ -19,6 +19,16 @@ struct TerminalRunnerConfigurationTests {
     #expect(parser.feed(Array("\u{1B}[200~password\u{1B}[201~".utf8)).isEmpty)
   }
 
+  @Test("The inspector yields to the same exit chord on a different keyboard layout")
+  func inspectorExits() throws {
+    var parser = KeyParser(keyboardProtocol: .kitty)
+    let keys = parser.feed(Array("\u{1B}[1089::99;5u\u{1B}[1089::99;13u\u{1B}[67;69u".utf8))
+    try #require(keys.count == 3)
+    #expect(TerminalKeyboardInspector.exitKeys.contains(keys[0]))
+    #expect(!TerminalKeyboardInspector.exitKeys.contains(keys[1]))
+    #expect(TerminalKeyboardInspector.exitKeys.contains(keys[2]))
+  }
+
   @Test("Keyboard inspection disables remote output, diagnostic bundles and the reader")
   func localOnly() {
     var config = RuntimeConfiguration(web: .init(), debug: true)

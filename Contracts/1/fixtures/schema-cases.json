@@ -1055,6 +1055,161 @@
     "valid": true
   },
   {
+    "id": "editing-transform-accepted",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "textEditor",
+      "editable": true,
+      "typingTransformed": true
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-transform-rejected",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": false,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "textEditor",
+      "editable": true,
+      "typingTransformed": true
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-transform-secure",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "secureField",
+      "editable": true,
+      "typingTransformed": true
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-transform-read-only",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "textEditor",
+      "editable": false,
+      "typingTransformed": true
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-transform-zero",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "0",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "textEditor",
+      "editable": true,
+      "typingTransformed": true
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-transform-panel",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "textEditor",
+      "editable": true,
+      "typingTransformed": true,
+      "panelActive": true
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-transform-type",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "textEditor",
+      "editable": true,
+      "typingTransformed": 1
+    },
+    "valid": false
+  },
+  {
     "id": "editing-panel",
     "schema": "host.schema.json",
     "definition": "editingInputV2",

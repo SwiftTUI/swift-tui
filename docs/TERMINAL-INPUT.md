@@ -87,6 +87,13 @@ in [xterm](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html).
 SwiftTUI keeps Command/Super, Meta, Hyper, Control, Alt and Shift distinct.
 Caps Lock and Num Lock are metadata. A press or repeat produces one event.
 
+On a non-Latin layout the terminal may report the corresponding key on
+the base layout. For instance, `CSI 1089::99;5u` reports Ctrl+с (Cyrillic)
+with C as its base key. If the primary chord has no binding, Ctrl+C can
+still copy a selection or exit. This also works in the inspector. With
+Shift alone, `CSI 1092:1060:97;2u` types `Ф`. Explicit committed text
+takes priority over the shifted character.
+
 `SWIFTTUI_KITTY_KEYBOARD=0` disables keyboard negotiation. Sequential reader
 mode, `TERM=dumb`, pipes and redirected input also skip it. An interactive
 `TERM=dumb` starts in reader mode unless color is forced. Explicit
