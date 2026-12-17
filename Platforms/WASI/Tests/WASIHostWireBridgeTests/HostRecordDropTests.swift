@@ -87,10 +87,13 @@ struct HostRecordDropTests {
     #expect(parser.drops.reasons.isEmpty)
   }
 
-  @Test("a key record with modifiers that are not a number arrives without modifiers")
+  @Test("malformed or unsupported modifiers cannot trigger unmodified actions")
   func unreadableModifiers() {
     var parser = HostWireInputParser()
-    #expect(parser.feedRecords(Self.bytes("key:tab:shift")) == [Self.next])
+    #expect(parser.feedRecords(Self.bytes("key:tab:shift")).isEmpty)
+    for mask in ["8", "15", "-1", "+4", "256", "01", ""] {
+      #expect(parser.feedRecords(Self.bytes("key:character:a:" + mask)).isEmpty)
+    }
     #expect(parser.drops.reasons == [.malformedModifiers])
   }
 

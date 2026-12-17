@@ -33,7 +33,10 @@ extension RunLoop {
   /// a frame pending.
   @discardableResult
   package func handle(_ event: RuntimeEvent) -> RunLoopExitReason? {
-    guard case .input = event.payload else { return dispatch(event) }
+    switch event.payload {
+    case .input, .editing: break
+    case .inputEnded, .signal: return dispatch(event)
+    }
     guard let arrival = event.arrival, let tally = schedulerIntentTally else {
       let exitReason = dispatch(event)
       if exitReason == nil && scheduler.hasPendingFrame(at: .now()) {
@@ -79,13 +82,38 @@ extension RunLoop {
       case .exit(let reason):
         return reason
       }
+    case .editing(let record):
+      guard event.isCurrent, let lease = event.lease else { return nil }
+      return InputDispatchContext.$origin.withValue(.browser) {
+        let client = TextEditingClient(
+          id: ObjectIdentifier(lease), isBrowser: true, clipboard: lease.editingClipboard,
+          convention: browserConvention(for: lease))
+        return TextEditingClient.$current.withValue(client) {
+          dispatchBrowserEditing(record, lease: lease)
+        }
+      }
     case .input(let inputEvent):
       guard event.isCurrent else { return nil }
       guard let origin = event.origin else { return dispatchInput(inputEvent) }
       return InputDispatchContext.$origin.withValue(origin) {
-        dispatchInput(inputEvent)
+        let client = TextEditingClient(
+          id: event.lease.map(ObjectIdentifier.init), isBrowser: origin == .browser,
+          clipboard: event.lease?.editingClipboard
+            ?? (origin == .browser
+              ? TextEditingClipboard() : liveKeyHandlerRegistry.editingClipboard),
+          convention: origin == .browser ? browserConvention(for: event.lease) : nil)
+        return TextEditingClient.$current.withValue(client) {
+          dispatchInput(inputEvent)
+        }
       }
     }
+  }
+
+  private func browserConvention(for lease: InputConnectionLease?) -> TextEditingConvention {
+    guard let connection = (host as? any BrowserEditingHost)?.browserEditingConnection,
+      connection.lease === lease
+    else { return .unknownBrowser }
+    return connection.convention
   }
 
   private func dispatchInput(_ inputEvent: InputEvent) -> RunLoopExitReason? {
@@ -213,7 +241,13 @@ extension RunLoop {
     {
       let binding = KeyBinding(key: keyPress.key, modifiers: keyPress.modifiers)
       let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
-      if liveCommandRegistry.dispatch(key: binding, along: commandDispatchScopePath()) {
+      let path = commandDispatchScopePath()
+      if liveCommandRegistry.dispatch(key: binding, along: path)
+        || keyPress.alternateShortcut.map({ alternate in
+          liveCommandRegistry.dispatch(
+            key: .init(key: alternate.key, modifiers: alternate.modifiers), along: path)
+        }) == true
+      {
         requestDispatchBackstopInvalidation(
           schedulerInvalidationGenerationBeforeDispatch: invalidationGenerationBeforeDispatch
         )
@@ -430,6 +464,15 @@ extension RunLoop {
   /// hands the registry the shallowest-first focus scope path and
   /// only honors consumption when the registry reports `true`.
   package func handlePaste(_ pasteEvent: PasteEvent) {
+    if pasteEvent.rejected {
+      guard let identity = focusTracker.currentFocusIdentity,
+        let editor = liveKeyHandlerRegistry.textEditor(identity: identity)
+      else { return }
+      let before = schedulerInvalidationRequestGeneration()
+      editor.rejectPaste()
+      requestDispatchBackstopInvalidation(schedulerInvalidationGenerationBeforeDispatch: before)
+      return
+    }
     let paths = parseDroppedPaths(pasteEvent.content)
     if !paths.isEmpty {
       let consumed = dispatchNonSpatialDrop(

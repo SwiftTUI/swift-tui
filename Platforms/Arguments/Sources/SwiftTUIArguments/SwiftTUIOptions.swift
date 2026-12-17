@@ -1,5 +1,5 @@
 public import ArgumentParser
-import SwiftTUIRuntime
+public import SwiftTUIRuntime
 
 /// The framework-owned option group flattened into every `SwiftTUICommand`.
 ///
@@ -45,6 +45,38 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
       "Start the sequential terminal reader. F12 switches modes. [env: \(SwiftTUIEnvironmentVariable.reader.rawValue)]"
   )
   public var reader: Bool?
+
+  /// Request a terminal keyboard protocol probe or leave terminal modes unchanged.
+  @Option(
+    name: .customLong("keyboard-reporting"),
+    help:
+      "Keyboard negotiation: automatic, classic or kitty. Kitty also probes tmux/screen panes. [env: \(SwiftTUIEnvironmentVariable.kittyKeyboard.rawValue)=0 disables probes]",
+    transform: { value in
+      guard let reporting = RuntimeConfiguration.KeyboardReporting(rawValue: value) else {
+        throw ValidationError("Expected automatic, classic or kitty for --keyboard-reporting.")
+      }
+      return reporting
+    })
+  public var keyboardReporting: RuntimeConfiguration.KeyboardReporting?
+
+  /// Decode a proxy's already translated input without a mode-changing handshake.
+  @Option(
+    name: .customLong("keyboard-protocol"),
+    help: "Decode a known proxy's keyboard input as xterm or kitty. Skips negotiation.",
+    transform: { value in
+      guard let mode = TerminalKeyboardProtocol(rawValue: value), mode != .classic else {
+        throw ValidationError("Expected xterm or kitty for --keyboard-protocol.")
+      }
+      return mode
+    })
+  public var keyboardProtocolHint: TerminalKeyboardProtocol?
+
+  /// Run the local key inspector without an application, debug output or companion.
+  @Flag(
+    name: .customLong("inspect-keyboard"),
+    help: "Show key names, modifiers and transport in a local TTY. Hides text and paste contents."
+  )
+  public var inspectKeyboard = false
 
   @Flag(
     name: .customLong("ascii"),

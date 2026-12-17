@@ -117,6 +117,28 @@ extension RunLoop {
     context.draftFocusedValuesRegistry = liveFocusedValuesRegistry
     context.draftScrollPositionRegistry = liveScrollPositionRegistry
     context.propagated.liveScrollPositionRegistry = liveScrollPositionRegistry
+    context.propagated.liveKeyHandlerRegistry = liveKeyHandlerRegistry
+    liveKeyHandlerRegistry.editingClock = { [weak self] in self?.frameClock() ?? .now() }
+    liveKeyHandlerRegistry.currentFocus = { [weak self] in
+      self?.pendingKeyFocus?.identity ?? self?.focusTracker.currentFocusIdentity
+    }
+    liveKeyHandlerRegistry.permitsEditorAction = { [weak self] identity in
+      guard let self else { return false }
+      return focusTracker.focusRegions.contains { $0.identity == identity }
+    }
+    liveKeyHandlerRegistry.focusEditor = { [weak self] identity in
+      guard let self, focusTracker.focusRegions.contains(where: { $0.identity == identity })
+      else { return }
+      requestKeyFocus(identity)
+      scheduler.requestInput()
+    }
+    liveKeyHandlerRegistry.traverseFocus = { [weak self] step in
+      guard let self else { return }
+      performFocusTraversal(step: step) {
+        step > 0 ? self.focusTracker.focusNext() : self.focusTracker.focusPrevious()
+      }
+      scheduler.requestInput()
+    }
     context.draftPreferenceObservationRegistry = livePreferenceObservationRegistry
     context.draftCommandRegistry = liveCommandRegistry
     context.draftDropDestinationRegistry = liveDropDestinationRegistry

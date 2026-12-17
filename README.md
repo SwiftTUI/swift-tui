@@ -123,6 +123,7 @@ on. `tail -F /tmp/swifttui/<binary>/latest.log` shows it.
 | **Primary repo**: build a terminal app | [`SwiftTUI/swift-tui`](https://github.com/SwiftTUI/swift-tui) |
 | **Run the web demo, read the intro** | <https://swifttui.sh> |
 | **Quick-start**: the Counter App demo | [`SwiftTUI/swift-tui-counter-demo`](https://github.com/SwiftTUI/swift-tui-counter-demo) |
+| **Edit a document or build a composer** | [Text editing and keyboard shortcuts](docs/TEXT-EDITING.md) |
 | **Read the documentation** | <https://swifttui.sh/docs/documentation/> |
 | &nbsp; | &nbsp; |
 | **Add feedback and ambient effects** | [`SwiftTUI/swift-tui-effects`](https://github.com/SwiftTUI/swift-tui-effects) |

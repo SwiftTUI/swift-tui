@@ -93,11 +93,7 @@ public struct DragGesture: Gesture {
 final class DragGestureRecognizer: GestureRecognizer {
   typealias Value = DragGesture.Value
 
-  struct Sample {
-    let location: Point
-    let time: MonotonicInstant
-    let pointer: PointerLocation
-  }
+  typealias Sample = PointerPath.Sample
 
   private(set) var minimumDistance: Double
   private(set) var coordinateSpace: CoordinateSpace
@@ -149,7 +145,9 @@ final class DragGestureRecognizer: GestureRecognizer {
         Sample(
           location: location,
           time: event.timestamp,
-          pointer: event.location
+          pointer: event.location, modifiers: event.sample.modifiers,
+          pointerID: event.sample.pointerID, clickCount: event.sample.clickCount,
+          isTouch: event.sample.isTouch, geometryRevision: event.sample.geometryRevision
         )
       ]
       if minimumDistance <= 0 {
@@ -169,7 +167,9 @@ final class DragGestureRecognizer: GestureRecognizer {
         Sample(
           location: location,
           time: event.timestamp,
-          pointer: event.location
+          pointer: event.location, modifiers: event.sample.modifiers,
+          pointerID: event.sample.pointerID, clickCount: event.sample.clickCount,
+          isTouch: event.sample.isTouch, geometryRevision: event.sample.geometryRevision
         )
       )
       namedCoordinateSpaces = event.namedCoordinateSpaces
@@ -192,7 +192,9 @@ final class DragGestureRecognizer: GestureRecognizer {
         Sample(
           location: location,
           time: event.timestamp,
-          pointer: event.location
+          pointer: event.location, modifiers: event.sample.modifiers,
+          pointerID: event.sample.pointerID, clickCount: event.sample.clickCount,
+          isTouch: event.sample.isTouch, geometryRevision: event.sample.geometryRevision
         )
       )
       namedCoordinateSpaces = event.namedCoordinateSpaces
@@ -258,7 +260,9 @@ final class DragGestureRecognizer: GestureRecognizer {
             namedCoordinateSpaces: namedCoordinateSpaces
           ),
           time: sample.time,
-          pointer: sample.pointer
+          pointer: sample.pointer, modifiers: sample.modifiers, button: sample.button,
+          pointerID: sample.pointerID, clickCount: sample.clickCount,
+          isTouch: sample.isTouch, geometryRevision: sample.geometryRevision
         )
       }
     )
@@ -302,15 +306,7 @@ final class DragGestureRecognizer: GestureRecognizer {
       x: start.x + predictedEndTranslation.dx,
       y: start.y + predictedEndTranslation.dy
     )
-    let path = PointerPath(
-      samples.map { sample in
-        PointerPath.Sample(
-          location: sample.location,
-          time: sample.time,
-          pointer: sample.pointer
-        )
-      }
-    )
+    let path = PointerPath(samples)
     return DragGesture.Value(
       time: now,
       location: location,

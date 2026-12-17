@@ -9,9 +9,10 @@ public import SwiftTUICore
 /// family.
 ///
 /// The configuration carries two captured slots and read-only render state. The
-/// protected slot is ``TextFieldStyleConfiguration/fieldContent``: it draws the
-/// text, the selection and the caret, and it gives assistive technology the text
-/// of the field. A body that omits it makes a field that still takes keys and
+/// protected slot, ``TextFieldStyleConfiguration/fieldContent``, draws the
+/// text, selection and caret in a horizontally scrolling viewport. Only
+/// ordinary fields expose their text and directed selection to assistive
+/// technology. A body that omits the slot makes a field that still takes keys and
 /// paste but shows no text. The focus stop, the text
 /// binding, key and paste handling, and the accessibility role stay with the
 /// primitive whatever the style returns.
@@ -151,35 +152,35 @@ public struct TextFieldStyleConfiguration: Sendable {
   /// The protected editing slot: the field's visible text, its selection runs,
   /// the owning field's identity, and the caret anchor.
   ///
-  /// A style must place it in the body. A body that leaves it out makes a field
-  /// that still takes keys and paste, but shows neither the text, the selection
-  /// nor the caret, and gives assistive technology no text. Padding, framing, and
-  /// coloring it are all safe.
+  /// Place it once in the body. The viewport accounts for padding and
+  /// framing when following the caret and mapping pointer positions.
+  /// Secure fields provide a masked projection and omit the accessible
+  /// selection.
   public struct FieldContent: View, Sendable {
+    package var presentation: TextInputLayoutContent?
     package var displayText: String
-    package var displayRuns: [TextInputDisplayRun]
     package var ownerIdentity: Identity?
     package var caretAnchor: CellPoint?
     package var accessibilityText: TextInputAccessibilityText?
     package var scrollsToCaret: Bool
+    var panel: EditorPanelPresentation?
 
     nonisolated package init(
       displayText: String,
-      displayRuns: [TextInputDisplayRun]? = nil,
+      presentation: TextInputLayoutContent? = nil,
       ownerIdentity: Identity? = nil,
       caretAnchor: CellPoint? = nil,
       accessibilityText: TextInputAccessibilityText? = nil,
-      scrollsToCaret: Bool = false
+      scrollsToCaret: Bool = false,
+      panel: EditorPanelPresentation? = nil
     ) {
+      self.presentation = presentation
       self.displayText = displayText
-      self.displayRuns =
-        displayRuns ?? [
-          TextInputDisplayRun(text: displayText, isSelected: false)
-        ]
       self.ownerIdentity = ownerIdentity
       self.caretAnchor = caretAnchor
       self.accessibilityText = accessibilityText
       self.scrollsToCaret = scrollsToCaret
+      self.panel = panel
     }
 
     /// Field content for a fixture-constructed configuration: it shows
@@ -188,7 +189,6 @@ public struct TextFieldStyleConfiguration: Sendable {
     nonisolated public init(displayText: String) {
       self.init(
         displayText: displayText,
-        displayRuns: nil,
         ownerIdentity: nil,
         caretAnchor: nil
       )
@@ -197,17 +197,21 @@ public struct TextFieldStyleConfiguration: Sendable {
     /// The captured field content.
     public var body: some View {
       TextFieldViewportLayout.shared {
-        TextInputContent(
-          displayText: displayText,
-          displayRuns: displayRuns,
-          ownerIdentity: ownerIdentity,
-          caretAnchor: caretAnchor,
-          accessibilityText: accessibilityText
-        )
-        .fixedSize(horizontal: true, vertical: false)
-        .layoutValue(key: TextFieldCaretColumn.self, value: scrollsToCaret ? caretAnchor?.x : nil)
+        if let presentation, let ownerIdentity {
+          TextInputContent(
+            presentation: presentation, ownerIdentity: ownerIdentity,
+            accessibilityText: accessibilityText
+          )
+          .fixedSize(horizontal: true, vertical: false)
+          .layoutValue(key: TextFieldCaretColumn.self, value: scrollsToCaret ? caretAnchor?.x : nil)
+        } else {
+          Text(verbatim: displayText).fixedSize(horizontal: true, vertical: false)
+        }
       }
       .clipped()
+      .overlay(alignment: panel?.alignment ?? .topLeading) {
+        if let panel { panel }
+      }
     }
   }
 
@@ -635,6 +639,8 @@ private struct TextFieldViewportLayout: SharedStatelessLayout, StackMinimumLayou
       child[TextFieldCaretColumn.self].map { max(0, $0 - max(0, bounds.size.width - 1)) } ?? 0
     child.place(
       at: .init(x: bounds.origin.x - offset, y: bounds.origin.y),
-      anchor: .topLeading, proposal: .init(width: ideal.width, height: ideal.height))
+      anchor: .topLeading, proposal: .init(width: ideal.width, height: ideal.height),
+      viewportContext: .init(
+        axes: .horizontal, viewportRect: bounds, contentOffset: .init(x: offset, y: 0)))
   }
 }

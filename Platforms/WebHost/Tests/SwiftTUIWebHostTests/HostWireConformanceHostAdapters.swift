@@ -37,7 +37,7 @@
       "\u{001E}caps:{\"acceptsDeltaFrames\":true}\n".utf8)
 
     private init() async throws {
-      let channel = WebHostSceneChannel()
+      let channel = WebHostSceneChannel(capturesTestRecords: true)
       let state = State()
       let transport = WebSocketHostWireTransport(
         surfaceSize: .init(width: 1, height: 1),

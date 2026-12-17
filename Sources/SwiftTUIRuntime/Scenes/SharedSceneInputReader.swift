@@ -128,8 +128,18 @@ package final class SharedSceneInputReader: @preconcurrency ScopedInputReading,
     (terminal as? any TerminalInputCapabilityConfiguring)?.updateInputCapabilities(capabilities)
   }
 
+  package nonisolated var hasIncompleteEnvelope: Bool {
+    handoff?.hasIncompleteEnvelope ?? false
+  }
+
   package nonisolated func replayProbeInput(_ bytes: [UInt8]) {
     handoff?.replayProbeInput(bytes)
+  }
+
+  package nonisolated func replayProbeInput(
+    _ bytes: [UInt8], keyboardProtocol: TerminalKeyboardProtocol
+  ) {
+    handoff?.replayProbeInput(bytes, keyboardProtocol: keyboardProtocol)
   }
 
   package nonisolated func withInputSuspended<T>(_ body: () throws -> T) rethrows -> T {

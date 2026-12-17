@@ -349,6 +349,7 @@ public struct State<Value> {
   /// owner. Initializing a graph slot is a read, never a render-time mutation.
   package init(
     initialValueFactory: @escaping @MainActor () -> Value,
+    dormantPolicy: DormantStateSlotPolicy = .owned,
     fileID: String = #fileID,
     line: UInt = #line,
     column: UInt = #column
@@ -357,6 +358,7 @@ public struct State<Value> {
       seedValue: initialValueFactory(),
       slotOrdinal: StateSlotOrdinals.authored(line: line, column: column),
       declarationFileID: fileID,
+      dormantPolicy: dormantPolicy,
       graphSeedFactory: initialValueFactory
     )
   }

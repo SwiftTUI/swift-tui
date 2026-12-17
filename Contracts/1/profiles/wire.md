@@ -93,6 +93,72 @@ the failed connection. Teardown retires its token and fragments/backlog. A repla
 new session even if it selects the same scene. `sharedViewport` requires
 `geometryRevisions`; pointer events echo the presented geometry/viewport.
 
+## Negotiated editing input
+
+A client declares `editingInputV2: true` and its local `editingConvention`
+(`apple`, `desktop` or `unknownBrowser`). Unrecognized conventions resolve to
+`unknownBrowser`. The client waits for a **presented** surface with an
+`editingInputV2` object before sending any of the following records. An older
+peer may ignore the declaration. Until acknowledgement, use only representable
+legacy input. Legacy key and pointer masks have three bits and reject every
+integer outside 0–7. Never strip an unrepresentable modifier.
+
+Each full or delta surface supplies a complete acknowledgement. A decoder
+uses this frame's object and never inherits the previous one. It gives the
+opaque UTF-8 `target`, positive `generation`, document `revision`, last processed
+`acknowledged` sequence (zero initially), Boolean `accepted` and `capture`
+array. A new focus, document, modal scope, panel mode, binding set or connection
+retires the generation. Only the listed cancelable chords can override browser
+defaults. Browser navigation and system commands retain priority. An active
+editing panel takes ordinary type-ahead. The optional `editor` names the focused
+text input. Its `editable` flag, `panelActive`, caret, anchor bounds, selection rectangles in
+scene cells and visible UTF-16 range describe the same committed presentation.
+The accessibility node with the same action target supplies the value and
+directed selection. Secure fields omit source text, selection, caret and ranges.
+
+The `key2`, `textEdit2` and `clipboardResult2` bodies are single JSON objects.
+See [the schemas](../schemas/host.schema.json) for field names and exact variants.
+Every body has a positive connection-local `sequence`, the exact `target` and
+`generation`. Sequence, generation, revision and request IDs are canonical
+UInt64 decimal strings. A sequence must exceed the last processed sequence.
+A rejected fresh request advances the acknowledgement with `accepted: false`
+and the current authoritative state. Malformed input has no effect.
+
+| Record | Semantics |
+| --- | --- |
+| `key2` | Named key or one non-control grapheme with modifier bits Shift 1, Alt 2, Control 4, Command 8, Hyper 16 and Meta 32. Phase is `press` or `repeat`. A character may include one alternate base character. Lock flags are metadata. |
+| `textEdit2` | Quote the base `revision`. Supply one command, or a half-open UTF-16 replacement range `start..<end`, `replacement`, resulting directed `anchor` and `head`, and a phase. Offsets are nonnegative JSON integers through 2,147,483,647. |
+| `clipboardResult2` | Return the current client's outstanding `requestID` once. A successful read carries `outcome: "text"` and `text`. A successful write uses `confirmed`. Other outcomes are `denied`, `failed` and `timeout`. A cut deletes its slice only after a matching confirmed write. |
+
+Use `insert` for typed insertion at the current selection, `commit` for the
+final IME or replacement edit, `paste` for literal paste and `selection` with a
+zero range and empty replacement for a selection-only move. Source and result
+offsets must be grapheme boundaries. Secure fields use their private selection
+for insertions and never issue clipboard writes. A filter in a panel receives
+an `insert` at a zero range. Neither case needs a copy of the underlying text.
+During composition the client retains the preedit locally and commits once.
+
+A plain-text drop uses `paste` with `dropX` and `dropY` in presented scene
+cells. Set range and selection fields to zero. The focused editable control
+maps the point to the nearest insertion position and inserts the dropped text.
+Reject a partial point, an out-of-bounds drop, a secure field or a stale target.
+
+Send one outstanding transaction and queue dependent operations in order.
+Advance only on the matching successful acknowledgement and an agreeing
+authoritative value and directed selection. On rejection, divergence, retirement
+or reset discard the dependent chain, restore the current frame and abandon
+unresolved clipboard work. A fresh gesture can request a new operation.
+
+The `mouse2` command prefixes the usual pointer sample with geometry revision,
+viewport revision (zero when absent), pointer ID (0–2,147,483,647), click
+count (0–255) and touch flag (0 or 1). Its independent modifier suffix accepts
+0–63. No other pointer command changes its mask.
+
+The editing limits are 512 captured chords, 16,384 UTF-8 bytes per target,
+256 UTF-8 bytes per character and 1,048,576 UTF-8 bytes per replacement or
+clipboard text. Escaping still counts toward the 4 MiB record budget, and
+the selected transport can have a tighter input limit.
+
 ## Relative accessibility paths
 
 The optional capability `relativeAccessibilityPaths` defaults to false.

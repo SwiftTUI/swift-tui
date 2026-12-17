@@ -198,12 +198,12 @@ struct AdversarialSetBTextInputTests {
   // digits as part of the word, as UAX #29 and the wrapper's own token rule do.
   @Test func setB106WordBoundariesKeepMidWordPunctuation() {
     let contraction = TextInputValue(text: "don't stop", selection: .caret(at: TextOffset(5)))
-    let back = reduce(contraction, .move(.wordBackward, selecting: false)).value.selection
+    let back = reduce(contraction, .move(.previousWord, selecting: false)).value.selection
     let deleted = reduce(contraction, .deleteBackward(granularity: .word)).value.text
     let fromStart = TextInputValue(text: "don't stop", selection: .caret(at: TextOffset(0)))
-    let forward = reduce(fromStart, .move(.wordForward, selecting: false)).value.selection
+    let forward = reduce(fromStart, .move(.wordEnd, selecting: false)).value.selection
     let decimal = TextInputValue(text: "3.14 x", selection: .caret(at: TextOffset(4)))
-    let decimalBack = reduce(decimal, .move(.wordBackward, selecting: false)).value.selection
+    let decimalBack = reduce(decimal, .move(.previousWord, selecting: false)).value.selection
     do {
       #expect(back == .caret(at: TextOffset(0)), "\(back)")
       #expect(deleted == " stop", "\(deleted)")
@@ -213,23 +213,23 @@ struct AdversarialSetBTextInputTests {
 
     // A trailing apostrophe or a space is still a boundary.
     let quoted = TextInputValue(text: "abc' def", selection: .caret(at: TextOffset(8)))
-    let quotedBack = reduce(quoted, .move(.wordBackward, selecting: false)).value.selection
+    let quotedBack = reduce(quoted, .move(.previousWord, selecting: false)).value.selection
     #expect(quotedBack == .caret(at: TextOffset(5)), "\(quotedBack)")
   }
 
   // Shift+Backspace and Shift+Delete delete like their unmodified keys; a
   // terminal that reports the shift bit must not turn them into no-ops.
   @Test func setB107ShiftedDeleteKeysStillDelete() throws {
-    let shiftBackspace = textInputCommand(
-      for: KeyPress(.backspace, modifiers: .shift), traits: .singleLine)
-    let shiftDelete = textInputCommand(
-      for: KeyPress(.delete, modifiers: .shift), traits: .multiline)
+    let shiftBackspace = TextEditingKeymap.automatic.command(
+      for: KeyPress(.backspace, modifiers: .shift))
+    let shiftDelete = TextEditingKeymap.automatic.command(
+      for: KeyPress(.delete, modifiers: .shift))
     do {
       #expect(
-        shiftBackspace == .deleteBackward(granularity: .character),
+        shiftBackspace == .delete(to: .left),
         "\(String(describing: shiftBackspace))")
       #expect(
-        shiftDelete == .deleteForward(granularity: .character), "\(String(describing: shiftDelete))"
+        shiftDelete == .delete(to: .right), "\(String(describing: shiftDelete))"
       )
     }
 

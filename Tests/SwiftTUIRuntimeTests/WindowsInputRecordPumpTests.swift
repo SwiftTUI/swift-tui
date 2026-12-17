@@ -22,10 +22,15 @@
       var name: String
       var records: [INPUT_RECORD]
       var expected: [String]
+      var modifiers: [EventModifiers]? = nil
+      var repeats: [Bool]? = nil
+      var capsLock: [Bool]? = nil
+      var numLock: [Bool]? = nil
     }
 
     private static func keyRecord(
-      _ unit: UInt16, down: Bool = true, repeatCount: UInt16 = 1, vk: UInt16 = 0
+      _ unit: UInt16, down: Bool = true, repeatCount: UInt16 = 1, vk: UInt16 = 0,
+      state: DWORD = 0
     ) -> INPUT_RECORD {
       var record = INPUT_RECORD()
       record.EventType = WORD(KEY_EVENT)
@@ -33,13 +38,14 @@
       key.bKeyDown = WindowsBool(down)
       key.wRepeatCount = repeatCount
       key.wVirtualKeyCode = vk
+      key.dwControlKeyState = state
       unsafe key.uChar.UnicodeChar = unit
       unsafe record.Event.KeyEvent = key
       return record
     }
 
     private final class EventBox: Sendable {
-      let events = Mutex<[String]>([])
+      let events = Mutex<[KeyPress]>([])
     }
 
     private func openConsole(_ name: String) throws -> Int32 {
@@ -74,6 +80,28 @@
       #expect(throws: WindowsConsoleReadError(code: UInt32(ERROR_INVALID_HANDLE))) {
         _ = try controller.read(from: input, maxBytes: 32, timeoutMilliseconds: 0)
       }
+    }
+
+    @Test("losing console output during startup restores input and reports the original error")
+    func startupRestoresInput() throws {
+      if unsafe GetConsoleWindow() == nil { _ = AllocConsole() }
+      let input = try openConsole("CONIN$")
+      defer { _ = _close(input) }
+      var original: DWORD = 0
+      try unsafe #require(GetConsoleMode(win32Handle(for: input), &original))
+      defer { _ = unsafe SetConsoleMode(win32Handle(for: input), original) }
+      let snapshot = TerminalModeSnapshot(
+        consoleInputMode: original, consoleOutputMode: 0,
+        inputCodePage: GetConsoleCP(), outputCodePage: GetConsoleOutputCP())
+      #expect(throws: TerminalHostError.failedToSetAttributes(errno: Int32(ERROR_INVALID_HANDLE))) {
+        try unsafe WindowsTerminalController.applyRawMode(
+          snapshot, input: win32Handle(for: input), output: nil)
+      }
+      var restored: DWORD = 0
+      try unsafe #require(GetConsoleMode(win32Handle(for: input), &restored))
+      #expect(restored == original)
+      #expect(GetConsoleCP() == snapshot.inputCodePage)
+      #expect(GetConsoleOutputCP() == snapshot.outputCodePage)
     }
 
     @Test("at-exit cleanup restores both console modes and code pages")
@@ -158,6 +186,42 @@
           records: [Self.keyRecord(0x1B), Self.keyRecord(0x5B), Self.keyRecord(0x41)],
           expected: ["arrowUp"]),
         .init(
+          name: "native-modified-navigation",
+          records: [
+            Self.keyRecord(
+              0, repeatCount: 2, vk: UInt16(VK_LEFT),
+              state: DWORD(LEFT_CTRL_PRESSED | SHIFT_PRESSED | CAPSLOCK_ON | NUMLOCK_ON)),
+            Self.keyRecord(0, down: false, vk: UInt16(VK_LEFT)),
+            Self.keyRecord(0, vk: UInt16(VK_DELETE), state: DWORD(RIGHT_CTRL_PRESSED | NUMLOCK_ON)),
+            Self.keyRecord(0, vk: UInt16(VK_F12), state: DWORD(LEFT_ALT_PRESSED | CAPSLOCK_ON)),
+          ],
+          expected: ["arrowLeft", "arrowLeft", "delete", "functionKey(12)"],
+          modifiers: [[.ctrl, .shift], [.ctrl, .shift], .ctrl, .alt],
+          repeats: [false, true, false, false],
+          capsLock: [true, true, false, true],
+          numLock: [true, true, true, false]),
+        .init(
+          name: "native-distinct-tab-and-return",
+          records: [
+            Self.keyRecord(9, vk: 0x49, state: DWORD(LEFT_CTRL_PRESSED)),
+            Self.keyRecord(9, vk: UInt16(VK_TAB)),
+            Self.keyRecord(13, vk: UInt16(VK_RETURN), state: DWORD(SHIFT_PRESSED)),
+            Self.keyRecord(13, vk: 0x4D, state: DWORD(LEFT_CTRL_PRESSED)),
+          ],
+          expected: ["character(\"i\")", "tab", "return", "character(\"m\")"],
+          modifiers: [.ctrl, [], .shift, .ctrl]),
+        .init(
+          name: "altgr-commit-and-virtual-terminal-translation",
+          records: [
+            Self.keyRecord(0x40, vk: 0x51, state: DWORD(LEFT_CTRL_PRESSED | RIGHT_ALT_PRESSED)),
+            Self.keyRecord(
+              0x20AC, vk: 0x45, state: DWORD(LEFT_CTRL_PRESSED | RIGHT_ALT_PRESSED | CAPSLOCK_ON)),
+            Self.keyRecord(0x1B), Self.keyRecord(0x5B), Self.keyRecord(0x31),
+            Self.keyRecord(0x3B), Self.keyRecord(0x35), Self.keyRecord(0x44),
+          ],
+          expected: ["character(\"@\")", "character(\"€\")", "arrowLeft"],
+          modifiers: [[], [], .ctrl]),
+        .init(
           name: "alt-numpad-composition",
           records: [Self.keyRecord(0x00F1, down: false, vk: UInt16(VK_MENU))],
           expected: ["character(\"\u{F1}\")"]),
@@ -173,7 +237,7 @@
       let reader = InputReader(fileDescriptor: rawFD)
       let consumer = Task.detached {
         for await press in reader.events() {
-          box.events.withLock { $0.append(String(describing: press.key)) }
+          box.events.withLock { $0.append(press) }
         }
       }
       defer { consumer.cancel() }
@@ -196,7 +260,16 @@
         try await Task.sleep(nanoseconds: 150_000_000)
 
         let all = box.events.withLock { $0 }
-        let received = Array(all[consumed...])
+        let presses = all[consumed...]
+        let received = presses.map { String(describing: $0.key) }
+        #expect(
+          presses.allSatisfy {
+            $0.metadata.convention == .desktop && $0.metadata.transport == .windows
+          })
+        if let expected = injectionCase.modifiers { #expect(presses.map(\.modifiers) == expected) }
+        if let expected = injectionCase.repeats { #expect(presses.map(\.isRepeat) == expected) }
+        if let expected = injectionCase.capsLock { #expect(presses.map(\.capsLock) == expected) }
+        if let expected = injectionCase.numLock { #expect(presses.map(\.numLock) == expected) }
         consumed = all.count
         #expect(
           received == injectionCase.expected,

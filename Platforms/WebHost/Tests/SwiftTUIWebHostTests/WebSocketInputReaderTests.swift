@@ -407,3 +407,105 @@ private actor RecordingInputTestSink: WebHostByteSink {
     batches
   }
 }
+
+extension WebSocketInputReaderTests {
+  @Test("close and direct replacement retire even an idle editor", arguments: [false, true])
+  func editingRetirementWake(replacement: Bool) async throws {
+    let transport = WebSocketHostWireTransport(
+      surfaceSize: .init(width: 2, height: 1), sink: RecordingInputTestSink())
+    let signals = InProcessSignalReader()
+    var iterator = signals.events().makeAsyncIterator()
+    let client = await ChannelClient.attached(transport: transport, signalReader: signals)
+    await client.feed("\u{1E}caps:{\"editingInputV2\":true,\"editingConvention\":\"apple\"}\n")
+    let lease = try #require(transport.browserEditingConnection?.lease)
+    let (_, events) = AsyncStream<InputEvent>.makeStream()
+    let (next, sender) = AsyncStream<WebHostSocketMessage>.makeStream()
+    var output: AsyncStream<WebHostSocketMessage>?
+    if replacement {
+      output = await client.channel.attach(client: next)
+      await client.reader.process(.connectionOpened(token: 2), yielding: events)
+    } else {
+      await client.channel.disconnect(connectionToken: 1)
+      await client.reader.process(.connectionClosed(token: 1), yielding: events)
+    }
+    signals.finish()
+    #expect(!lease.isCurrent)
+    #expect(transport.browserEditingConnection == nil)
+    #expect(await iterator.next() == "SIGWINCH")
+    #expect(await iterator.next() == "SIGWINCH")
+    #expect(await iterator.next() == nil)
+    await client.channel.shutdown()
+    sender.finish()
+    withExtendedLifetime(output) {}
+  }
+
+  @Test("typed browser input, capture and clipboard acknowledgement share a socket lease")
+  func editingInputLease() async throws {
+    let sink = RecordingInputTestSink()
+    let transport = WebSocketHostWireTransport(
+      surfaceSize: .init(width: 2, height: 1), sink: sink)
+    let channel = WebHostSceneChannel()
+    let reader = WebSocketInputReader(channel: channel, transport: transport)
+    let events = reader.scopedInputEvents()
+    var iterator = events.makeAsyncIterator()
+    let (client, send) = AsyncStream<WebHostSocketMessage>.makeStream()
+    let output = await channel.attach(client: client)
+    let key =
+      #"key2:{"sequence":"1","target":"editor","generation":"7","key":"arrowRight","modifiers":9,"phase":"repeat"}"#
+    let caps = #"caps:{"editingInputV2":true,"editingConvention":"apple"}"#
+    // The first key predates capabilities. The legacy key acts as a
+    // sentinel if the subsequent, negotiated key is lost.
+    send.yield(.text("\u{1E}\(key)\n\u{1E}\(caps)\n\u{1E}\(key)\n\u{1E}key:return:0\n"))
+    let negotiated = await iterator.next()
+    guard case .editing(let input) = negotiated?.payload, case .key(let press) = input.operation
+    else {
+      Issue.record("Missing negotiated key")
+      await channel.shutdown()
+      return
+    }
+    let lease = try #require(negotiated?.lease)
+    #expect(lease.isCurrent)
+    #expect(lease === transport.browserEditingConnection?.lease)
+    #expect(negotiated?.admission != nil)
+    #expect(press.metadata.convention == .apple)
+    #expect(press.metadata.isRepeat)
+    #expect(press == .init(.arrowRight, modifiers: [.shift, .command]))
+    #expect(await iterator.next()?.input == .key(.init(.return)))
+
+    var frame = SemanticFrame(
+      sequence: 1, raster: .init(size: .init(width: 2, height: 1), lines: ["A "]),
+      semantics: .init(), focusedIdentity: nil)
+    frame.semantics.browserEditing = .init(
+      target: "editor", generation: 7, revision: 8, acknowledged: 1,
+      accepted: true, capture: [press], editor: .textEditor, editable: true,
+      clipboard: .init(id: 2, operation: .cut, text: "selected", clientID: ObjectIdentifier(lease)),
+      client: lease.editingClient)
+    try transport.present(frame)
+    try await transport.drain()
+    let first = try #require(await sink.records().last)
+    #expect(first.contains(#""editingInputV2":{"target":"editor""#))
+    #expect(first.contains(#""operation":"cut","text":"selected""#))
+
+    let (next, nextSend) = AsyncStream<WebHostSocketMessage>.makeStream()
+    let nextOutput = await channel.attach(client: next)
+    #expect(!lease.isCurrent)
+    let desktop = #"caps:{"editingInputV2":true,"editingConvention":"desktop"}"#
+    nextSend.yield(.text("\u{1E}\(desktop)\n\u{1E}\(key)\n\u{1E}key:return:0\n"))
+    let replacement = await iterator.next()
+    if case .editing(let input) = replacement?.payload, case .key(let press) = input.operation {
+      #expect(press.metadata.convention == .desktop)
+      #expect(replacement?.lease === transport.browserEditingConnection?.lease)
+      #expect(replacement?.lease !== lease)
+    } else {
+      Issue.record("Replacement client did not negotiate a new convention")
+    }
+    try await transport.drain()
+    let replayed = try #require(await sink.records().last)
+    #expect(!replayed.contains("editingInputV2"))
+    #expect(!replayed.contains("selected"))
+    await channel.shutdown()
+    send.finish()
+    nextSend.finish()
+    withExtendedLifetime((output, nextOutput)) {}
+  }
+}

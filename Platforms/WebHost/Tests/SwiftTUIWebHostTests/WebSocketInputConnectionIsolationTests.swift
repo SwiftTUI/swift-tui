@@ -12,6 +12,20 @@ import Testing
 /// fragment at a connection boundary, and rechecking the token after a record
 /// is parsed but before it is applied.
 struct WebSocketInputConnectionIsolationTests {
+  @Test("closing a socket clears a partial edit without waiting for a replacement")
+  func closeRetiresParser() async throws {
+    let harness = await IsolationHarness.make()
+    await harness.feed(token: 1, "\u{1E}textEdit2:{\"replacement\":\"fragment")
+    let buffered = try #require(harness.lastParserObservation())
+    #expect(buffered.bufferedBytes > 0)
+    await harness.closeCurrentClient()
+    let (_, events) = AsyncStream<InputEvent>.makeStream()
+    await harness.reader.process(.connectionClosed(token: 1), yielding: events)
+    let reset = try #require(harness.lastParserObservation())
+    #expect(reset.token == nil)
+    #expect(reset.bufferedBytes == 0)
+  }
+
   @Test("a connection boundary clears buffered parser state")
   func connectionBoundaryClearsBufferedParserState() async throws {
     let harness = await IsolationHarness.make()
@@ -150,7 +164,7 @@ struct WebSocketInputConnectionIsolationTests {
     }
 
     init() {
-      let channel = WebHostSceneChannel()
+      let channel = WebHostSceneChannel(capturesTestRecords: true)
       let sink = DiscardingSink()
       let transport = WebSocketHostWireTransport(
         surfaceSize: .init(width: 1, height: 1),

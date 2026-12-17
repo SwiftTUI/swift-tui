@@ -14,16 +14,75 @@ public struct EventModifiers: OptionSet, Equatable, Hashable, Sendable {
     self.rawValue = rawValue
   }
 
+  /// The Shift key modifier.
   public static let shift = Self(rawValue: 1 << 0)
+  /// The Alt or Option key modifier.
   public static let alt = Self(rawValue: 1 << 1)
   /// The Control key modifier.
   public static let ctrl = Self(rawValue: 1 << 2)
+  /// The Command, Super, or Windows key when delivered by the host.
+  public static let command = Self(rawValue: 1 << 3)
+  /// Another spelling of the Command modifier for Super keyboards.
+  public static let superKey = command
+  /// The Hyper modifier, distinct from Super and Control.
+  public static let hyper = Self(rawValue: 1 << 4)
+  /// The Meta modifier reported separately by a terminal keyboard protocol.
+  public static let meta = Self(rawValue: 1 << 5)
 }
 
 /// One press of a key: the ``Key`` and the modifiers that were held.
 public struct KeyPress: Equatable, Hashable, Sendable {
   public var key: Key
   public var modifiers: EventModifiers
+  package var metadata = KeyEventMetadata()
+
+  /// The shifted key reported alongside the primary key by the input device.
+  public var shiftedKey: Key? { metadata.shiftedKey }
+  /// The corresponding key on the base layout, when reported.
+  public var baseKey: Key? { metadata.baseKey }
+  /// Text the host committed as part of this event, if explicitly supplied.
+  public var committedText: String? { metadata.committedText }
+  /// Whether the host explicitly reported a key repeat.
+  public var isRepeat: Bool { metadata.isRepeat }
+  /// Whether the host reported Caps Lock as active.
+  public var capsLock: Bool { metadata.capsLock }
+  /// Whether the host reported Num Lock as active.
+  public var numLock: Bool { metadata.numLock }
+
+  package init(_ key: Key, modifiers: EventModifiers = [], metadata: KeyEventMetadata) {
+    self.key = key
+    self.modifiers = modifiers
+    self.metadata = metadata
+  }
+
+  /// Compares the logical key and held modifiers, including simultaneous modifiers.
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.modifiers == rhs.modifiers && lhs.key == rhs.key
+  }
+
+  /// Hashes the same chord independently of repeat state and keyboard layout.
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(key)
+    hasher.combine(modifiers)
+  }
+
+  // Only ASCII shortcut letters fold. Preserve all produced text and the
+  // original key for app code, especially Shift-only punctuation and letters.
+  package var shortcut: KeyPress {
+    guard !modifiers.subtracting(.shift).isEmpty,
+      case .character(let character) = key, let ascii = character.asciiValue,
+      (65...90).contains(ascii)
+    else { return self }
+    return KeyPress(.character(Character(Unicode.Scalar(ascii + 32))), modifiers: modifiers)
+  }
+
+  package var alternateShortcut: KeyPress? {
+    guard !modifiers.subtracting(.shift).isEmpty,
+      let base = metadata.baseKey, base != key
+    else { return nil }
+    let alternate = KeyPress(base, modifiers: modifiers).shortcut
+    return alternate == shortcut ? nil : alternate
+  }
 
   public init(_ key: Key, modifiers: EventModifiers = []) {
     self.key = key
@@ -85,15 +144,21 @@ package final class KeyHandlerRegistry: Equatable {
       case focused(FocusedKeyPressHandler)
     }
     private let action: Action
+    package var capturedKey: KeyPress?
+    package var editor: (any TextEditingEndpoint)?
 
     package init(
       phase: KeyPressPhase = .control,
       requiresFocusedTarget: Bool = false,
+      capturedKey: KeyPress? = nil,
+      editor: (any TextEditingEndpoint)? = nil,
       handler: @escaping KeyPressHandler
     ) {
       self.phase = phase
       self.requiresFocusedTarget = requiresFocusedTarget
       self.action = .key(handler)
+      self.capturedKey = capturedKey
+      self.editor = editor
     }
 
     package init(focusedHandler: @escaping FocusedKeyPressHandler) {
@@ -165,6 +230,28 @@ package final class KeyHandlerRegistry: Equatable {
     }
   }
 
+  package let editingClipboard = TextEditingClipboard()
+  package private(set) var lastEditorDocument: ObjectIdentifier?
+  private var lastEditorReaders: Set<Identity> = []
+
+  /// A toolbar may borrow focus, but another editor permanently supersedes
+  /// its target, even if no proxy was queried while that editor had focus.
+  package func commitEditorFocus(_ focus: Identity?, invalidator: any Invalidating) {
+    guard let focus, let editor = textEditor(identity: focus) else { return }
+    let readers = editor.commitEditorFocus()
+    if editor.documentID != lastEditorDocument {
+      let affected = lastEditorReaders.union(readers)
+      lastEditorDocument = editor.documentID
+      if !affected.isEmpty { invalidator.requestInvalidation(of: affected) }
+    }
+    lastEditorReaders = readers
+  }
+  package var traverseFocus: (@MainActor (Int) -> Void)?
+  package var focusEditor: (@MainActor (Identity) -> Void)?
+  package var permitsEditorAction: (@MainActor (Identity) -> Bool)?
+  package var editingClock: (@MainActor () -> MonotonicInstant)?
+  package var currentFocus: (@MainActor () -> Identity?)?
+
   private var keyPressHandlers: [Identity: ContributedHandlers<KeyPressRegistration>] = [:]
   private var pasteHandlers: [Identity: ContributedHandlers<PasteHandler>] = [:]
   private var ownersByIdentity: [Identity: RuntimeRegistrationOwnerKey] = [:]
@@ -185,12 +272,15 @@ package final class KeyHandlerRegistry: Equatable {
     identity: Identity,
     phase: KeyPressPhase = .control,
     requiresFocusedTarget: Bool = false,
+    capturedKey: KeyPress? = nil,
+    editor: (any TextEditingEndpoint)? = nil,
     keyPressHandler: @escaping KeyPressHandler
   ) {
     register(
       identity: identity,
       registration: .init(
-        phase: phase, requiresFocusedTarget: requiresFocusedTarget, handler: keyPressHandler
+        phase: phase, requiresFocusedTarget: requiresFocusedTarget,
+        capturedKey: capturedKey, editor: editor, handler: keyPressHandler
       ))
   }
 
@@ -279,6 +369,24 @@ package final class KeyHandlerRegistry: Equatable {
       }
     }
     return false
+  }
+
+  package func textEditor(identity: Identity) -> (any TextEditingEndpoint)? {
+    keyPressHandlers[identity]?.flattened.reversed().compactMap(\.editor).first
+  }
+
+  package func capturedKeys(
+    identity: Identity, convention: TextEditingConvention
+  ) -> [KeyPress] {
+    guard let registrations = keyPressHandlers[identity]?.flattened else { return [] }
+    var keys: [KeyPress] = []
+    for registration in registrations {
+      if let key = registration.capturedKey { keys.append(key) }
+      if let editor = registration.editor {
+        keys += editor.capturedKeys(convention: convention)
+      }
+    }
+    return keys
   }
 
   package func hasHandler(

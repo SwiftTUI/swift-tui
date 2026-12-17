@@ -1144,7 +1144,7 @@ extension FrameworkStressTextContentTests {
     defer { harness.shutdown() }
 
     _ = try harness.focus(TextContent030Fixture.fieldIdentity)
-    _ = try harness.pressKey(KeyPress(.character("a"), modifiers: .ctrl))
+    _ = try harness.pressKey(KeyPress(.character("a"), modifiers: .alt))
     _ = try harness.paste("👋🏿Z")
 
     #expect(text.value == "👋🏿Z")

@@ -44,6 +44,28 @@ Its in-process action acknowledgements are correlated separately from the
 browser wire acknowledgement, so either input can follow the other before a
 frame commits. It does not reuse the test-support linear snapshot renderer.
 
+### Reviewing a text draft
+
+Start with `--reader`. At a text control, `edit` makes a private draft.
+`read` gives its text and position. `select START END` uses zero-based Swift
+Character offsets in either direction. Use `insert TEXT`, `replace TEXT`,
+`append-line TEXT` or `delete` to edit. `commands` lists enabled command
+IDs. Try `do move.rowStart`, `do startSelection`, `do move.rowEnd`, `read`,
+`do finishSelection` and `do copyWithinApp`. The reader uses the committed
+content width when available and describes logical lines without a viewport.
+`do undo` and `do redo` operate on draft history. `save` checks the live
+target and sends one directed edit or selection. `cancel` discards the draft.
+Protected input withholds draft text and commands. Ctrl+C retains its reader
+exit behavior.
+
+The focused nonsecure editor also advertises named actions for the Edit
+menu and available commands. The visual panel shares the editor focus stop.
+Status announcements report selection mode, failed clipboard operations and
+history actions. Caret position, clipped selection rectangles, visual row
+ranges and pointer hits come from the same placed layout. The public
+selection binding uses Character offsets. Host and accessibility requests
+use UTF-16. See [Text editing](TEXT-EDITING.md) for a keyboard walkthrough.
+
 ## Assistive action contract
 
 `AccessibilityNode.actionTarget` identifies one live control in one scene. It
@@ -74,7 +96,8 @@ Supported primitive routes:
 | Button and activating controls | activate | none |
 | Toggle, DisclosureGroup | activate, setValue | boolean |
 | Slider, Stepper | increment, decrement, setValue | number |
-| TextField, TextEditor | setValue, editText, selectText | text |
+| TextField, TextEditor | setValue, editText, selectText and focused custom actions | text |
+| Selectable-only TextField, TextEditor | selectText and permitted focused custom actions | text |
 | SecureField | setValue, editText | omitted |
 
 Text edits carry a replacement string and directed UTF-16 anchor/head offsets.

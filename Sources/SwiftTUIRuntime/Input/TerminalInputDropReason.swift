@@ -20,6 +20,8 @@ package enum TerminalInputDropReason: String, DropReason, CaseIterable {
   /// A bracketed paste began, and its end did not arrive in time. What did
   /// arrive is delivered as the paste.
   case unterminatedPaste
+  /// The parser ignored the entire paste through its matching end marker.
+  case oversizedPaste
 
   package func issue(detail: String?) -> RuntimeIssue {
     RuntimeIssue(
@@ -35,6 +37,8 @@ package enum TerminalInputDropReason: String, DropReason, CaseIterable {
       "The terminal sent a control sequence that has no meaning. SwiftTUI dropped it."
     case .unterminatedSequence:
       "The terminal sent a control sequence without its end. SwiftTUI dropped it."
+    case .oversizedPaste:
+      "Paste exceeded 8 MiB. SwiftTUI discarded it without changing the document."
     case .unterminatedPaste:
       "The terminal sent a paste without its end. SwiftTUI delivered the part that arrived."
     }

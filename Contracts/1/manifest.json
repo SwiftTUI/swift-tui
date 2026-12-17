@@ -4,19 +4,19 @@
   "profile": "swifttui.host-wire/2",
   "minimumReader": "v4",
   "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "contentSHA256": "5dc5d38aa9a0c9a08bba0d61c9278010397159beb9fd3122b0cee7d1b814c90b",
+  "contentSHA256": "1e4e55d2cf5417b1215bb46f7bab5f30d24c4f2d88bb3caa0006461cbe7decd1",
   "files": {
     "README.md": {
       "sha256": "a16552dc692caec6058ad04aaf53bb92f8b006ed451584682bd0ed0659b85d47",
       "bytes": 4968
     },
     "bindings/HostContract.swift": {
-      "sha256": "4d3efda96fa95e9d62398b5ddf8e8698175e8cc4e3a9819ae451737786037ff9",
-      "bytes": 5587
+      "sha256": "16759aa40050e04f7fe1a79b364b803d619d7494c751840e8f3c95a1ade572aa",
+      "bytes": 7622
     },
     "bindings/HostContract.ts": {
-      "sha256": "6bea95080171e4095df12a8f3061f948b1a98e81403976dc05c140f64b5b2a31",
-      "bytes": 5572
+      "sha256": "a7f87954857d60dff66616e93835d9e05c58150bf0abb66b4eaab3f84f1f7302",
+      "bytes": 7483
     },
     "conformance/requirements-schema.txt": {
       "sha256": "756cc9e506ae4ee1a6f6c0507088b5cfc0dc8ba350fb2d2d46f1ffa72033adb6",
@@ -35,8 +35,8 @@
       "bytes": 9463
     },
     "fixtures/schema-cases.json": {
-      "sha256": "e1622a769b49b222c84d0c65d20fb1481694befdfbc30af94046dd4da85cd565",
-      "bytes": 13440
+      "sha256": "a8bf71be6f207b8e24540778b57f2f801f9fbe278c4d7c41a8bd224890bbc26e",
+      "bytes": 24171
     },
     "fixtures/trace-admission.json": {
       "sha256": "2fd25b81a3a1ac530c10ead0b30ae842e615ddf847c7331d739d8468b304c089",
@@ -47,20 +47,20 @@
       "bytes": 18415
     },
     "generate.py": {
-      "sha256": "a9d370bb63c7c2a61fb085b01ae0f9c8505a4f9869d370dc8a7caaef2ac34cc2",
-      "bytes": 5386
+      "sha256": "394dcc2c9fd636948fa34d9b6bd7c625c52c45655334019ad5529ca4e153e80c",
+      "bytes": 5455
     },
     "grammar/attach.abnf": {
       "sha256": "445c6305ffda3d37c123d4a9e82091d6fc7988cf7fbddd0d1526a6ba18c55c27",
       "bytes": 561
     },
     "grammar/host.abnf": {
-      "sha256": "236c9e4c4b0d681d55550b0b437bad29cc43a6c05f2943bd63c4a48eaf83969b",
-      "bytes": 2648
+      "sha256": "e148faec79dbb97e19e37a4bd38153f85f1aa49c42d200a26449234ba0781186",
+      "bytes": 3214
     },
     "profiles/companion.md": {
-      "sha256": "14759e734992ab2267d33ff4fc4ed4ef7f8aa4bbbe96cee57d4b751f1e649151",
-      "bytes": 3422
+      "sha256": "01e2d79774761930bfaf2e5d36c0643b5a2d64c0951a47736bc32fce5d1394de",
+      "bytes": 3851
     },
     "profiles/swift-source.md": {
       "sha256": "b6028c97b49057da4808ba25fe23e29ab6fbd19048798d8cb737bca221e04f69",
@@ -71,12 +71,12 @@
       "bytes": 3829
     },
     "profiles/wasi-command.md": {
-      "sha256": "7d52d0832c4a4ec9c5a27f57d51f975302aabda4769629f7badb9fecbae09651",
-      "bytes": 3322
+      "sha256": "d9eb49e312a443771ad83984d3860c8d85e355bb208813ebaa67a9736cb1ca8e",
+      "bytes": 3627
     },
     "profiles/wire.md": {
-      "sha256": "88aef6da9936ac813af3ac8f4c0de776fce142fe72b53d8ff0874f39c7349cb2",
-      "bytes": 8640
+      "sha256": "b98fbb6e6a8098ce3fb6aaedd2eabe27a2bc95a7390412b3d189fa6d81ddd369",
+      "bytes": 13301
     },
     "schemas/capabilities.schema.json": {
       "sha256": "f64d70f60be266e0d7e20a4be204c2f9668c4af88d2864a9436ef3086a523b8c",
@@ -91,8 +91,8 @@
       "bytes": 4044
     },
     "schemas/host.schema.json": {
-      "sha256": "3b03c2101e05bdc546972601e58e0604f48276d64a47dc07614366f13ef50c47",
-      "bytes": 30433
+      "sha256": "fe198a61f01fcaa0d683c398c3e9765ef0b1bde7e038a833abae678e99574ac0",
+      "bytes": 43144
     },
     "schemas/records.schema.json": {
       "sha256": "0dfaa528499a02a820c3769533d8aced3f1cd888cc10cc1ee14d42a494dd2cf9",
@@ -103,8 +103,8 @@
       "bytes": 180
     },
     "swift/inventory.jsonl": {
-      "sha256": "b97e5139c2aef90b4667f8d3c668b08e00e177cac12694e505519833adb238c9",
-      "bytes": 3408854
+      "sha256": "e326907db7d2e9f5e8db9e27c9f35398a37047f94e6fdcee7fa3bf79c7d5c738",
+      "bytes": 3517955
     }
   },
   "runner": "conformance/run.py",
@@ -114,6 +114,7 @@
     "styleAppend": "styleAppend",
     "geometry": "geometryRevisions",
     "viewport": "geometryRevisions+sharedViewport",
-    "relativeAccessibilityPaths": "relativeAccessibilityPaths"
+    "relativeAccessibilityPaths": "relativeAccessibilityPaths",
+    "editingInputV2": "editingInputV2"
   }
 }

@@ -142,7 +142,7 @@ public enum SwiftTUILauncher {
     webRunner: @MainActor (A, RuntimeConfiguration) async throws -> Void,
     terminalRunner: @MainActor (A, RuntimeConfiguration) async throws -> Void
   ) async throws {
-    if configuration.web != nil {
+    if configuration.web != nil && !configuration.inspectKeyboard {
       try await webRunner(app, configuration)
       return
     }

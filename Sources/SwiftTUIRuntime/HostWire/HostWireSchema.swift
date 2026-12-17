@@ -86,6 +86,7 @@ package enum HostWireSchema {
       .init("accessibilityNodes", wire: .key("accessibilityTree")),
       .init("accessibilityAnnouncements", wire: .key("accessibilityAnnouncements")),
       .init("accessibilityActionResponse", wire: .key("accessibilityActionResponse")),
+      .init("browserEditing", wire: .key("editingInputV2")),
       .init("accessibilityFocusRequest", wire: .key("accessibilityFocusRequest")),
       .init("scrollRegions", wire: .key("scrollRegions")),
       .init("dragRegions", wire: .key("dragRegions")),
@@ -96,6 +97,7 @@ package enum HostWireSchema {
       .init("recordsEncoded", wire: .derived("gen/baselineGen")),
       .init("geometryRevisionsEnabled", wire: .derived("gates geometryRevision")),
       .init("sharedViewportEnabled", wire: .derived("gates viewportRevision")),
+      .init("editingInputV2Enabled", wire: .derived("gates focus-scoped editingInputV2")),
       .init(
         "relativeAccessibilityPathsEnabled",
         wire: .derived("permits [parentIndex, suffix] in accessibilityTree[].id")),
@@ -242,12 +244,14 @@ package enum HostWireSchema {
       .init(
         "programmaticScrollRoutes", wire: .notSerialized("programmatic scroll commands stay local")),
       .init("scrollTargets", wire: .notSerialized("runtime scroll-to lookup")),
-      .init("textInputContentWidths", wire: .notSerialized("runtime caret movement")),
+      .init("textInputViewports", wire: .notSerialized("runtime editing geometry")),
+      .init("textInputOptions", wire: .notSerialized("runtime editing options")),
       .init("selectionRoutes", wire: .notSerialized("local selection dispatch")),
       .init("namedCoordinateSpaces", wire: .notSerialized("runtime geometry lookup")),
       .init("accessibilityNodes", wire: .derived("accessibilityTree with focus applied")),
       .init("accessibilityAnnouncements", wire: .key("accessibilityAnnouncements")),
       .init("accessibilityActionResponse", wire: .key("accessibilityActionResponse")),
+      .init("browserEditing", wire: .key("editingInputV2")),
       .init("accessibilityFocusRequest", wire: .key("accessibilityFocusRequest")),
       .init("accessibilityWarnings", wire: .notSerialized("runtime diagnostics")),
       .init("activeCommandScopePath", wire: .notSerialized("local command dispatch scope")),
@@ -480,6 +484,16 @@ package enum HostWireSchema {
   /// capability, so it is manifest-owned by ``DeliveryUplink`` and does not
   /// add a capability bit.
   package static let capabilityMappings: [CapabilityMapping] = [
+    .init(
+      "editingInputV2", defaultValue: "false",
+      wasi: "env SWIFTTUI_HOST_WIRE_EDITING_INPUT_V2",
+      webSocket: "caps record key editingInputV2"
+    ),
+    .init(
+      "editingConvention", defaultValue: "unknownBrowser",
+      wasi: "env SWIFTTUI_HOST_WIRE_EDITING_CONVENTION",
+      webSocket: "caps record key editingConvention"
+    ),
     .init(
       "sharedViewport", defaultValue: "false",
       wasi: "not applied; WASI owns its requested grid",

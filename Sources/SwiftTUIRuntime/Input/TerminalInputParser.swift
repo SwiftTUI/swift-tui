@@ -5,17 +5,64 @@ import SwiftTUICore
 public struct TerminalInputParser: Sendable {
   private var bufferedBytes: [UInt8] = []
   private var mouseCoordinateMode: MouseCoordinateMode
+  private var keyboardProtocol: TerminalKeyboardProtocol
+  private var envelopeProtocol: TerminalKeyboardProtocol?
+  private(set) var windowsConsole = false
+  private var discardingCSI = false
+  private var discardingPaste = false
+  // Only a runtime consumer can dispatch rejection feedback to an editor.
+  // Standalone parsers and keyboard-only projections never see a sentinel.
+  var reportsRejectedPastes = false
+  private var pasteSearchOffset = 0
+  private var controlSearchOffset = 0
+  private var clippedControl = false
+
+  // Keep retained storage bounded even when a terminator never arrives.
+  static let maximumPasteBytes = 8 * 1024 * 1024
+  private static let maximumControlBytes = 8 * 1024
+  private static let maximumParameterBytes = 1024
+
+  /// Only a probe parser asks for reports. Other readers always consume
+  /// private replies without interpreting them as input, even after a timeout.
+  var collectsKeyboardReplies = false
+  private(set) var keyboardFlagsReply: Int?
+  private(set) var receivedDeviceAttributes = false
+  // The live reader never stores OSC contents. A synchronous clipboard
+  // query opts into capturing its own packets, using the same framing.
+  var clipboardProbe: TerminalClipboardProbe?
+
+  var hasIncompleteEnvelope: Bool { !bufferedBytes.isEmpty || discardingCSI }
+
+  var activeKeyboardProtocol: TerminalKeyboardProtocol {
+    envelopeProtocol ?? keyboardProtocol
+  }
+
   /// What the parser dropped and its owner did not report yet.
   package private(set) var drops = DropTally<TerminalInputDropReason>()
 
+  /// Decode UTF-8, VT keys and unambiguous enhanced keys without probing.
   public init() {
-    self.init(mouseCoordinateMode: .cells)
+    self.init(keyboardProtocol: .classic)
+  }
+
+  /// Decode bytes under a known protocol. Does not send any terminal commands.
+  public init(keyboardProtocol: TerminalKeyboardProtocol) {
+    self.init(mouseCoordinateMode: .cells, keyboardProtocol: keyboardProtocol)
   }
 
   package init(
-    mouseCoordinateMode: MouseCoordinateMode
+    mouseCoordinateMode: MouseCoordinateMode,
+    keyboardProtocol: TerminalKeyboardProtocol = .classic,
+    windowsConsole: Bool = false
   ) {
     self.mouseCoordinateMode = mouseCoordinateMode
+    self.keyboardProtocol = keyboardProtocol
+    self.windowsConsole = windowsConsole
+  }
+
+  /// A mode change only applies to envelopes that begin after it.
+  mutating func updateKeyboardProtocol(_ mode: TerminalKeyboardProtocol) {
+    keyboardProtocol = mode
   }
 
   /// Refreshes interpretation without discarding an incomplete input sequence.
@@ -31,35 +78,63 @@ public struct TerminalInputParser: Sendable {
 
   /// Feeds raw bytes into the parser and returns any completed input events.
   public mutating func feed(_ bytes: [UInt8]) -> [InputEvent] {
-    bufferedBytes.append(contentsOf: bytes)
-
     var events: [InputEvent] = []
-    // Each step but an incomplete one takes bytes off the buffer, so the loop
-    // ends. Draining never recurses.
-    parsing: while !bufferedBytes.isEmpty {
-      switch parseNextStep() {
-      case .event(let event): events.append(event)
-      case .unsupported, .dropped: continue
-      case .incomplete: break parsing
+    var remaining = bytes[...]
+    while !remaining.isEmpty {
+      // Chunk bulk input so neither discarded payloads nor a long run of
+      // ordinary keystrokes materialize an unbounded working buffer.
+      let batch = remaining.prefix(4096)
+      bufferedBytes.append(contentsOf: batch)
+      remaining = remaining.dropFirst(batch.count)
+      parsing: while !bufferedBytes.isEmpty {
+        switch parseNextStep() {
+        case .event(let event):
+          events.append(withSource(event))
+        case .unsupported, .dropped:
+          break
+        case .incomplete:
+          envelopeProtocol = activeKeyboardProtocol
+          break parsing
+        }
+        envelopeProtocol = nil
       }
     }
     return events
   }
 
-  /// True when an incomplete escape envelope cannot yet be
-  /// disambiguated between a bare Escape keypress and the first byte of a
-  /// longer escape sequence. The input reader arms an idle escape-timeout whenever
-  /// this is set and calls ``flush()`` on expiry; an arriving continuation
-  /// byte clears it by completing (or advancing) the sequence instead.
+  private func withSource(_ event: InputEvent) -> InputEvent {
+    guard case .key(var press) = event else { return event }
+    if windowsConsole {
+      press.metadata.convention = .desktop
+      press.metadata.transport = .windows
+    } else {
+      switch activeKeyboardProtocol {
+      case .classic: press.metadata.transport = .classic
+      case .xterm: press.metadata.transport = .xterm
+      case .kitty: press.metadata.transport = .kitty
+      }
+    }
+    return .key(press)
+  }
+
+  /// The short idle timer resolves *ambiguous* Alt chords and a lone Escape.
+  /// A complete introducer with parameters is already unambiguous. In particular,
+  /// a slow paste or an OSC reply must not turn into keystrokes after a pause.
+  var needsIdleFlush: Bool {
+    bufferedBytes.count <= 2 && bufferedBytes.first == 0x1B
+      // A clipboard reply can pause immediately after the OSC introducer.
+      // Resolving it as Alt+] would turn the entire payload into input.
+      && bufferedBytes.last != 0x5D
+      && isAwaitingEscapeDisambiguation && !discardingCSI
+  }
+
+  /// A pending envelope that an explicit flush can resolve or discard.
+  /// The live reader times out only ambiguous prefixes. Complete paste
+  /// and control introducers stay framed until their terminator or EOF.
   package var isAwaitingEscapeDisambiguation: Bool {
     if bufferedBytes.count == 1 && bufferedBytes[0] == 0x1B {
       return true
     }
-    // An unterminated control string (OSC/DCS/PM/APC) is also byte-wise
-    // ambiguous: two bytes may be a typed Alt+letter chord, and a longer
-    // prefix may be a control string whose writer died before the ST
-    // terminator (F139). The idle flush resolves both; without it the
-    // parser would buffer — and eat — all input forever.
     return isIncompleteSS3 || bufferedBytes.first == 0x9B
       || bufferedBytes.starts(with: [0x1B, 0x5B])
       || unterminatedControlStringIntroducer != nil
@@ -103,21 +178,36 @@ public struct TerminalInputParser: Sendable {
     guard isAwaitingEscapeDisambiguation else {
       return []
     }
+    defer {
+      envelopeProtocol = nil
+      controlSearchOffset = 0
+      clippedControl = false
+      pasteSearchOffset = 0
+    }
     let csiPrefix = bufferedBytes.first == 0x9B ? 1 : 2
     if bufferedBytes.dropFirst(csiPrefix).starts(with: [0x32, 0x30, 0x30, 0x7E]) {
       // A paste can hold a secret, so the issue has its length and not its text.
-      drops.add(.unterminatedPaste, detail: "\(bufferedBytes.count - csiPrefix - 4) bytes")
-      let content = String(decoding: bufferedBytes.dropFirst(csiPrefix + 4), as: UTF8.self)
-      bufferedBytes.removeAll(keepingCapacity: true)
+      guard !discardingPaste else { return [] }
+      defer { bufferedBytes.removeAll() }
+      let payload = bufferedBytes.dropFirst(csiPrefix + 4)
+      guard payload.count <= Self.maximumPasteBytes else {
+        drops.add(.oversizedPaste, detail: nil)
+        return reportsRejectedPastes ? [.paste(.oversized)] : []
+      }
+      guard let content = String(validating: payload, as: UTF8.self) else {
+        drops.add(.invalidUTF8, detail: "\(payload.count) paste bytes")
+        return []
+      }
+      drops.add(.unterminatedPaste, detail: "\(payload.count) bytes")
       return [.paste(PasteEvent(content: content))]
     }
     if isIncompleteSS3 || bufferedBytes == [0x1B, 0x5B] {
       let character = Character(UnicodeScalar(bufferedBytes[1]))
       bufferedBytes.removeAll(keepingCapacity: true)
-      return [.key(KeyPress(.character(character), modifiers: .alt))]
+      return [withSource(.key(KeyPress(.character(character), modifiers: .alt)))]
     }
     if bufferedBytes.first == 0x9B || bufferedBytes.starts(with: [0x1B, 0x5B]) {
-      drops.add(.unterminatedSequence, detail: RuntimeIssue.detail(ofBytes: bufferedBytes))
+      drops.add(.unterminatedSequence, detail: "\(bufferedBytes.count) CSI bytes")
       bufferedBytes.removeAll(keepingCapacity: true)
       return []
     }
@@ -129,31 +219,54 @@ public struct TerminalInputParser: Sendable {
       let isBareChord = bufferedBytes.count == 2 && bufferedBytes[0] == 0x1B
       defer { bufferedBytes.removeAll(keepingCapacity: true) }
       guard isBareChord else {
-        // A control string can hold the clipboard, so the issue has only the
-        // command and the length.
-        let command = bufferedBytes.prefix(8).prefix { $0 != 0x3B }
+        // Keep only a complete numeric OSC opcode. A malformed header,
+        // DCS, PM or APC may contain user data directly after the prefix.
+        let prefixLength = bufferedBytes.first == 0x1B ? 2 : 1
+        var command = bufferedBytes.prefix(prefixLength)
+        if introducer == 0x5D || introducer == 0x9D {
+          let header = bufferedBytes.dropFirst(prefixLength).prefix(6)
+          let digits = header.prefix { (0x30...0x39).contains($0) }
+          if header.dropFirst(digits.count).first == 0x3B {
+            command = bufferedBytes.prefix(prefixLength + digits.count)
+          }
+        }
         drops.add(
           .unterminatedSequence,
           detail: "\(RuntimeIssue.detail(ofBytes: command)), \(bufferedBytes.count) bytes")
         return []
       }
       let character = Character(UnicodeScalar(introducer))
-      return [.key(KeyPress(.character(character), modifiers: .alt))]
+      return [withSource(.key(KeyPress(.character(character), modifiers: .alt)))]
     }
     bufferedBytes.removeFirst()
-    return [.key(KeyPress(.escape))]
+    return [withSource(.key(KeyPress(.escape)))]
   }
 }
 
 /// A keyboard-only view of ``TerminalInputParser``.
 public struct KeyParser: Sendable {
-  private var parser = TerminalInputParser()
+  private var parser: TerminalInputParser
 
-  public init() {}
+  /// Read the unambiguous subset of terminal key sequences.
+  public init() { self.init(keyboardProtocol: .classic) }
+
+  /// Use a known modifier encoding without writing to the terminal.
+  public init(keyboardProtocol: TerminalKeyboardProtocol) {
+    parser = .init(keyboardProtocol: keyboardProtocol)
+  }
 
   /// Feeds raw bytes into the parser and returns only keyboard events.
   public mutating func feed(_ bytes: [UInt8]) -> [KeyPress] {
-    parser.feed(bytes).compactMap {
+    Self.keys(from: parser.feed(bytes))
+  }
+
+  /// Resolve a pending Escape after a timeout or discard unfinished input at EOF.
+  public mutating func flush() -> [KeyPress] {
+    Self.keys(from: parser.flush())
+  }
+
+  private static func keys(from events: [InputEvent]) -> [KeyPress] {
+    events.compactMap {
       guard case .key(let keyPress) = $0 else {
         return nil
       }
@@ -191,7 +304,12 @@ extension TerminalInputParser {
     case .success(.event(let event)): return .event(event)
     case .success(.unsupported): return .unsupported
     case .failure(let reason):
-      drops.add(reason, detail: RuntimeIssue.detail(ofBytes: bufferedBytes.prefix(count)))
+      // CSI-u and modifyOtherKeys can contain the entire committed text.
+      // Never put their scalar values into the issue mailbox.
+      let csi = bufferedBytes.first == 0x9B || bufferedBytes.starts(with: [0x1B, 0x5B])
+      let detail =
+        csi ? "\(count) CSI bytes" : RuntimeIssue.detail(ofBytes: bufferedBytes.prefix(count))
+      drops.add(reason, detail: detail)
       return .dropped
     }
   }
@@ -205,6 +323,14 @@ extension TerminalInputParser {
       return .incomplete
     }
 
+    if discardingCSI {
+      let excess = bufferedBytes.prefix { (0x20...0x3F).contains($0) }.count
+      bufferedBytes.removeFirst(excess)
+      guard let next = bufferedBytes.first else { return .incomplete }
+      discardingCSI = false
+      if (0x40...0x7E).contains(next) { bufferedBytes.removeFirst() }
+      return .unsupported
+    }
     switch firstByte {
     case 0x00:
       bufferedBytes.removeFirst()
@@ -390,6 +516,13 @@ extension TerminalInputParser {
 
   /// Scan one complete CSI envelope before interpreting any parameters.
   /// Unsupported replies and intermediate-byte commands stay atomic too.
+  private mutating func discardOversizedCSI(_ count: Int) -> Step {
+    discardingCSI = true
+    drops.add(.malformedParameter, detail: "oversized CSI")
+    bufferedBytes.removeFirst(count)
+    return .dropped
+  }
+
   private mutating func parseCSI(prefixLength: Int) -> Step {
     guard bufferedBytes.count > prefixLength else { return .incomplete }
     if bufferedBytes.dropFirst(prefixLength).starts(with: [0x32, 0x30, 0x30, 0x7E]) {
@@ -409,14 +542,17 @@ extension TerminalInputParser {
     while index < bufferedBytes.count, (0x30...0x3F).contains(bufferedBytes[index]) {
       index += 1
     }
+    if index - prefixLength > Self.maximumParameterBytes { return discardOversizedCSI(index) }
     let parameters = Array(bufferedBytes[prefixLength..<index])
     let parameterEnd = index
     while index < bufferedBytes.count, (0x20...0x2F).contains(bufferedBytes[index]) {
       index += 1
     }
+    if index - prefixLength > Self.maximumParameterBytes { return discardOversizedCSI(index) }
     guard index < bufferedBytes.count else { return .incomplete }
-    // Preserve atomic recovery for malformed Kitty event subparameters.
-    if parameters.contains(0x3A), bufferedBytes[index] != 0x75 {
+    // A non-numeric event type followed by the CSI-u final is a single
+    // malformed report. A valid repeat/release must complete immediately.
+    if parameters.last == 0x3A, bufferedBytes[index] != 0x75 {
       guard index + 1 < bufferedBytes.count else { return .incomplete }
       if bufferedBytes[index + 1] == 0x75 {
         return drop(index + 2, .malformedParameter)
@@ -431,33 +567,33 @@ extension TerminalInputParser {
     // An intermediate byte makes a command or a reply, and so does a private
     // marker (`<`, `=`, `>` or `?`). A key has neither.
     guard index == parameterEnd, !(0x3C...0x3F).contains(parameters.first ?? 0) else {
+      if clipboardProbe != nil, final == 0x79, index == parameterEnd + 1,
+        bufferedBytes[parameterEnd] == 0x24
+      {
+        clipboardProbe?.modeReport(parameters)
+      }
+      if collectsKeyboardReplies, index == parameterEnd, parameters.first == 0x3F {
+        let body = parameters.dropFirst()
+        if final == 0x75, keyboardFlagsReply == nil, !body.isEmpty,
+          body.allSatisfy({ (0x30...0x39).contains($0) })
+        {
+          keyboardFlagsReply = Int(String(decoding: body, as: UTF8.self))
+        } else if final == 0x63, !body.isEmpty,
+          body.allSatisfy({ (0x30...0x39).contains($0) || $0 == 0x3B })
+        {
+          receivedDeviceAttributes = true
+        }
+      }
       bufferedBytes.removeFirst(index + 1)
       return .unsupported
     }
     let meaning = Result { () throws(TerminalInputDropReason) -> Meaning in
-      switch final {
-      case 0x7E: return try tildeKey(parameterBytes: parameters)
-      case 0x75: return try kittyKey(parameterBytes: parameters)
-      case 0x5A where parameters.isEmpty: return .event(.key(KeyPress(.tab, modifiers: .shift)))
-      default: return try csiKey(final: final, parameterBytes: parameters)
+      guard let key = try keyboardEvent(final: final, parameters: parameters) else {
+        return .unsupported
       }
+      return .event(.key(key))
     }
     return consume(index + 1, as: meaning)
-  }
-
-  /// An arrow, Home, End or F1 to F4: `ESC [ <final>`, or
-  /// `ESC [ 1 ; <modifiers> <final>`. A cursor position report ends in the
-  /// final byte of F3, and has another first parameter.
-  private func csiKey(
-    final: UInt8, parameterBytes: [UInt8]
-  ) throws(TerminalInputDropReason) -> Meaning {
-    guard let key = csiTerminalKey(from: final) else { return .unsupported }
-    if parameterBytes.isEmpty { return .event(.key(KeyPress(key))) }
-    let groups = parameterBytes.split(separator: 0x3B, omittingEmptySubsequences: false)
-    guard groups.count == 2, groups[0] == [0x31],
-      let modifiers = try csiModifiers(from: groups[1])
-    else { return .unsupported }
-    return .event(.key(KeyPress(key, modifiers: modifiers)))
   }
 
   /// Takes a control string off the buffer. The host asks for some of them, and
@@ -472,8 +608,22 @@ extension TerminalInputParser {
         terminatesWithBEL: terminatesWithBEL
       )
     else {
+      if bufferedBytes.count > Self.maximumControlBytes {
+        // The payload is opaque. Retain the introducer, the command and
+        // enough trailing bytes for a split UTF-8 scalar or ESC-backslash.
+        bufferedBytes = Array(bufferedBytes.prefix(8)) + bufferedBytes.suffix(4)
+        clippedControl = true
+      }
+      controlSearchOffset = max(prefixLength, bufferedBytes.count - 1)
       return .incomplete
     }
+    if clipboardProbe != nil && terminatesWithBEL {
+      clipboardProbe?.osc(
+        bufferedBytes[prefixLength..<end],
+        clipped: clippedControl || end > Self.maximumControlBytes)
+    }
+    clippedControl = false
+    controlSearchOffset = 0
     bufferedBytes.removeFirst(end)
     return .unsupported
   }
@@ -482,12 +632,12 @@ extension TerminalInputParser {
     prefixLength: Int,
     terminatesWithBEL: Bool
   ) -> Int? {
-    var index = prefixLength
+    var index = max(controlSearchOffset, prefixLength)
     while index < bufferedBytes.count {
       if terminatesWithBEL, bufferedBytes[index] == 0x07 {
         return index + 1
       }
-      if bufferedBytes[index] == 0x9C {
+      if bufferedBytes[index] == 0x9C, !isUTF8Continuation(at: index) {
         return index + 1
       }
       if bufferedBytes[index] == 0x1B {
@@ -503,250 +653,74 @@ extension TerminalInputParser {
     return nil
   }
 
-  /// Maps a VT220 tilde key envelope (`ESC [ n [;mod] ~`) to
-  /// an input event, honoring any xterm modifier parameter. Unknown numbers
-  /// (unassigned VT220 slots) consume the envelope and map to nothing — the
-  /// pre-F14 fall-through corrupted input with a stray Escape plus a literal
-  /// '~', so consuming whole envelopes is load-bearing either way.
-  private func tildeKey(
-    parameterBytes: [UInt8]
-  ) throws(TerminalInputDropReason) -> Meaning {
-    let groups = parameterBytes.split(
-      separator: 0x3B,  // ';'
-      omittingEmptySubsequences: false
-    )
-    if groups.count == 3, groups[0] == [0x32, 0x37] {
-      guard let modifiers = try csiModifiers(from: groups[1]),
-        let key = try kittyKey(fromCodePoint: asciiInteger(from: groups[2]))
-      else { return .unsupported }
-      return .event(.key(KeyPress(key, modifiers: modifiers)))
-    }
-    guard groups.count <= 2 else {
-      return .unsupported
-    }
-    let keyID = try asciiInteger(from: groups[0])
-    guard
-      let modifiers: EventModifiers = try groups.count > 1 ? csiModifiers(from: groups[1]) : []
-    else { return .unsupported }
-    let key: Key
-    switch keyID {
-    case 1, 7:
-      key = .home
-    case 2:
-      key = .insert
-    case 3:
-      key = .delete
-    case 4, 8:
-      key = .end
-    case 5:
-      key = .pageUp
-    case 6:
-      key = .pageDown
-    // The VT220 function-key map is discontiguous (16, 22, 27, and 30 are
-    // unassigned): 11–15 = F1–F5, 17–21 = F6–F10, 23–24 = F11–F12, and the
-    // less common 25–26 = F13–F14, 28–29 = F15–F16, 31–34 = F17–F20.
-    case 11...15:
-      key = .functionKey(keyID - 10)
-    case 17...21:
-      key = .functionKey(keyID - 11)
-    case 23...24:
-      key = .functionKey(keyID - 12)
-    case 25...26:
-      key = .functionKey(keyID - 12)
-    case 28...29:
-      key = .functionKey(keyID - 13)
-    case 31...34:
-      key = .functionKey(keyID - 14)
-    default:
-      return .unsupported
-    }
-    return .event(.key(KeyPress(key, modifiers: modifiers)))
-  }
-
-  /// Maps a kitty keyboard envelope (`ESC [ <params> u`)
-  /// to an input event. Parameter layout per the kitty keyboard protocol:
-  /// `<code>[:<shifted>[:<base>]] [; <modifiers>[:<event>] [; <text…>]]`.
-  /// Only the base code point, the modifier bitmask, and the event type are
-  /// consulted; the alternate-key and associated-text sections arrive only
-  /// under enhancement flags this host never requests and are tolerated by
-  /// ignoring them. Key releases, modifier bitmasks the framework cannot
-  /// represent, and functional code points with no `Key` mapping are
-  /// unsupported.
-  private func kittyKey(
-    parameterBytes: [UInt8]
-  ) throws(TerminalInputDropReason) -> Meaning {
-    let sections = parameterBytes.split(
-      separator: 0x3B,  // ';'
-      omittingEmptySubsequences: false
-    )
-    let keyParts = sections[0].split(
-      separator: 0x3A,  // ':'
-      omittingEmptySubsequences: false
-    )
-    let keyCode = try asciiInteger(from: keyParts[0])
-
-    var modifiers: EventModifiers = []
-    if sections.count > 1, !sections[1].isEmpty {
-      let modifierParts = sections[1].split(
-        separator: 0x3A,  // ':'
-        omittingEmptySubsequences: false
-      )
-      let modifierValue = try asciiInteger(from: modifierParts[0])
-      guard modifierValue >= 1 else {
-        throw .malformedParameter
-      }
-      // Event-type subparameter: 1 = press, 2 = repeat, 3 = release.
-      // Releases arrive only under enhancement flags this host never
-      // requests; swallow them so a stray one can never double-fire.
-      if modifierParts.count > 1 {
-        switch try asciiInteger(from: modifierParts[1]) {
-        case 1, 2:
-          break
-        case 3:
-          return .unsupported
-        default:
-          throw .malformedParameter
+  /// Only a prefix of the end marker needs to be examined again on the next
+  /// read. Keep that prefix and the opener when discarding an oversized paste
+  /// so its entire suffix remains data, including Return or embedded escapes.
+  private mutating func parseBracketedPaste(prefixLength: Int) -> Step {
+    let start = prefixLength + 4
+    let marker: [UInt8] = [0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E]
+    let c1Marker: [UInt8] = [0x9B, 0x32, 0x30, 0x31, 0x7E]
+    var index = max(start, pasteSearchOffset)
+    while index < bufferedBytes.count {
+      let byte = bufferedBytes[index]
+      if byte == 0x1B || (byte == 0x9B && !isUTF8Continuation(at: index)) {
+        let end = byte == 0x1B ? marker : c1Marker
+        if bufferedBytes[index...].starts(with: end) {
+          defer {
+            if index > 4096 {
+              bufferedBytes = Array(bufferedBytes.dropFirst(index + end.count))
+            } else {
+              bufferedBytes.removeFirst(index + end.count)
+            }
+            pasteSearchOffset = 0
+            discardingPaste = false
+          }
+          guard !discardingPaste else { return .unsupported }
+          guard index - start <= Self.maximumPasteBytes else {
+            drops.add(.oversizedPaste, detail: nil)
+            return reportsRejectedPastes ? .event(.paste(.oversized)) : .dropped
+          }
+          guard let content = String(validating: bufferedBytes[start..<index], as: UTF8.self) else {
+            drops.add(.invalidUTF8, detail: "\(index - start) paste bytes")
+            return .dropped
+          }
+          return .event(.paste(PasteEvent(content: content)))
         }
       }
-      // Kitty encodes the modifier parameter as 1 + bitmask: shift=1,
-      // alt=2, ctrl=4, super=8, hyper=16, meta=32, caps_lock=64,
-      // num_lock=128. Lock-state bits do not change the key; drop them.
-      // Any other bit the framework cannot represent swallows the event:
-      // delivering super+j as a plain "j" would type text the user never
-      // intended.
-      guard let decoded = keyboardModifiers(value: modifierValue, ignoringLocks: true) else {
-        return .unsupported
+      index += 1
+    }
+    let alreadyDiscarding = discardingPaste
+    if discardingPaste || bufferedBytes.count - start > Self.maximumPasteBytes + marker.count - 1 {
+      if !discardingPaste { drops.add(.oversizedPaste, detail: nil) }
+      discardingPaste = true
+      // Include three bytes before any split C1 marker to rule out a
+      // continuation byte inside a valid UTF-8 scalar.
+      let tail = marker.count - 1 + 3
+      if bufferedBytes.count - start > tail {
+        bufferedBytes = Array(bufferedBytes.prefix(start)) + bufferedBytes.suffix(tail)
       }
-      modifiers = decoded
     }
-
-    guard let key = try kittyKey(fromCodePoint: keyCode) else {
-      return .unsupported
-    }
-    return .event(.key(KeyPress(key, modifiers: modifiers)))
-  }
-
-  /// Maps a kitty key code point to its `Key`. Text code points map to
-  /// `.character`; keys with legacy escape encodings (arrows, Home/End,
-  /// Insert/Delete, PageUp/PageDown, F1–F12) keep those encodings even in
-  /// enhanced mode, so only the code points kitty actually ships as CSI u
-  /// need mapping here. Functional code points in the protocol's
-  /// private-use block with no `Key` case return nil: they are unsupported.
-  private func kittyKey(
-    fromCodePoint code: Int
-  ) throws(TerminalInputDropReason) -> Key? {
-    switch code {
-    case 9:
-      return .tab
-    case 13:
-      return .return
-    case 27:
-      return .escape
-    case 32:
-      return .space
-    case 127:
-      return .backspace
-    // F1–F24 occupy 57364–57387. F1–F12 normally arrive in legacy form,
-    // but the block is contiguous and reserved, so map it whole.
-    case 57364...57387:
-      return .functionKey(code - 57363)
-    case 57414:
-      return .return  // keypad Enter — no legacy CSI form of its own
-    case 57344...63743:
-      // Remaining private-use functional codes (lock/media/keypad keys,
-      // F25+) have no Key mapping; consume their envelopes silently.
-      return nil
-    case 33...0x10FFFF:
-      guard let scalar = UnicodeScalar(code) else {
-        throw .malformedParameter
-      }
-      return .character(Character(scalar))
-    default:
-      throw .malformedParameter
-    }
-  }
-
-  /// Maps an SS3 final byte (`ESC O <final>`) to its key. PC-style function
-  /// keys F1–F4 plus the application-cursor-mode aliases for the arrows,
-  /// Home/End, and keypad Enter.
-  private func ss3Key(from finalByte: UInt8) -> Key? {
-    switch finalByte {
-    case 0x50: return .functionKey(1)  // P
-    case 0x51: return .functionKey(2)  // Q
-    case 0x52: return .functionKey(3)  // R
-    case 0x53: return .functionKey(4)  // S
-    case 0x41: return .arrowUp  // A
-    case 0x42: return .arrowDown  // B
-    case 0x43: return .arrowRight  // C
-    case 0x44: return .arrowLeft  // D
-    case 0x48: return .home  // H
-    case 0x46: return .end  // F
-    case 0x4D: return .return  // M (keypad Enter)
-    default: return nil
-    }
-  }
-
-  /// The modifiers of a key in CSI form, or `nil` for a chord that the
-  /// framework does not support. A sub-parameter (`:`) carries an event type. It
-  /// arrives only under an enhancement flag that this host never requests.
-  private func csiModifiers(
-    from bytes: ArraySlice<UInt8>
-  ) throws(TerminalInputDropReason) -> EventModifiers? {
-    guard !bytes.contains(0x3A) else { return nil }
-    let value = try asciiInteger(from: bytes)
-    // Legacy zero has the default value, one. Never subtract from zero or
-    // silently turn unsupported Meta/Super chords into unmodified input.
-    return keyboardModifiers(value: max(1, value), ignoringLocks: false)
-  }
-
-  private func keyboardModifiers(value: Int, ignoringLocks: Bool) -> EventModifiers? {
-    guard value >= 1 else { return nil }
-    let bitmask = (value - 1) & ~(ignoringLocks ? (64 | 128) : 0)
-    guard bitmask & ~7 == 0 else { return nil }
-    var modifiers: EventModifiers = []
-    if bitmask & 1 != 0 { modifiers.insert(.shift) }
-    if bitmask & 2 != 0 { modifiers.insert(.alt) }
-    if bitmask & 4 != 0 { modifiers.insert(.ctrl) }
-    return modifiers
-  }
-
-  private func csiTerminalKey(from byte: UInt8) -> Key? {
-    switch byte {
-    case 0x41: return .arrowUp
-    case 0x42: return .arrowDown
-    case 0x43: return .arrowRight
-    case 0x44: return .arrowLeft
-    case 0x48: return .home
-    case 0x46: return .end
-    // Modified F1–F4 arrive in CSI form (`ESC [ 1 ; <mod> P…S`) even on
-    // terminals that send the unmodified keys as SS3.
-    case 0x50: return .functionKey(1)
-    case 0x51: return .functionKey(2)
-    case 0x52: return .functionKey(3)
-    case 0x53: return .functionKey(4)
-    default: return nil
-    }
-  }
-
-  /// Parses a bracketed-paste envelope: `ESC [ 2 0 0 ~ <payload> ESC [ 2 0 1 ~`.
-  ///
-  /// On entry the buffer is guaranteed to begin with the 6-byte start marker.
-  /// If the matching end marker is already buffered, the whole envelope is
-  /// consumed and a `.paste` event is returned.  Otherwise the buffer is left
-  /// untouched so the caller can wait for more bytes.
-  private mutating func parseBracketedPaste(prefixLength: Int) -> Step {
-    let payloadStart = prefixLength + 4
-    let endMarkers: [[UInt8]] = [
-      [0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E], [0x9B, 0x32, 0x30, 0x31, 0x7E],
-    ]
-    for index in payloadStart..<bufferedBytes.count {
-      for marker in endMarkers where bufferedBytes[index...].starts(with: marker) {
-        let content = String(decoding: bufferedBytes[payloadStart..<index], as: UTF8.self)
-        bufferedBytes.removeFirst(index + marker.count)
-        return .event(.paste(PasteEvent(content: content)))
-      }
+    pasteSearchOffset = max(start, bufferedBytes.count - (marker.count - 1))
+    if reportsRejectedPastes && !alreadyDiscarding && discardingPaste {
+      return .event(.paste(.oversized))
     }
     return .incomplete
+  }
+
+  /// 0x9B and 0x9C introduce and terminate eight-bit controls only at
+  /// scalar boundaries. For example, U+00DB contains 0x9B in UTF-8.
+  private func isUTF8Continuation(at index: Int) -> Bool {
+    for distance in 1...3 where index >= distance {
+      let byte = bufferedBytes[index - distance]
+      switch byte {
+      case 0x80...0xBF: continue
+      case 0xC2...0xDF: return distance == 1
+      case 0xE0...0xEF: return distance <= 2
+      case 0xF0...0xF4: return true
+      default: return false
+      }
+    }
+    return false
   }
 
   private mutating func parseSGRMouseSequence(prefixLength: Int) -> Step {
@@ -762,6 +736,7 @@ extension TerminalInputParser {
       index += 1
     }
 
+    if index - prefixLength > Self.maximumParameterBytes { return discardOversizedCSI(index) }
     guard index < bufferedBytes.count else {
       return .incomplete
     }
@@ -874,7 +849,7 @@ extension TerminalInputParser {
     )
   }
 
-  private func asciiInteger(
+  func asciiInteger(
     from bytes: ArraySlice<UInt8>
   ) throws(TerminalInputDropReason) -> Int {
     guard !bytes.isEmpty else {

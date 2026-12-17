@@ -116,6 +116,7 @@ struct HostWireSchemaContractTests {
       "damage": ("HostWireFrameModel", "damage"),
       "accessibilityAnnouncements": ("HostWireFrameModel", "accessibilityAnnouncements"),
       "accessibilityActionResponse": ("HostWireFrameModel", "accessibilityActionResponse"),
+      "editingInputV2": ("HostWireFrameModel", "browserEditing"),
       "accessibilityFocusRequest": ("HostWireFrameModel", "accessibilityFocusRequest"),
       "scrollRegions": ("HostWireFrameModel", "scrollRegions"),
       "dragRegions": ("HostWireFrameModel", "dragRegions"),

@@ -1,167 +1,201 @@
-package struct TextInputLineMetric: Equatable, Sendable {
-  package var lineIndex: Int
-  package var lineStart: TextOffset
-  package var lineEnd: TextOffset
-  package var column: Int
+import SwiftTUICore
+import Synchronization
+
+/// A tokenizer can tailor the Unicode default for a dictionary language.
+/// Its input is one whitespace-delimited run. Ranges use Character offsets.
+public struct TextWordTokenizer: Sendable {
+  fileprivate final class Identity: Sendable {}
+  fileprivate let identity = Identity()
+  private let tokenize: @Sendable (String) -> [Range<Int>]
+
+  /// Creates a local tokenizer. The editor discards invalid and overlapping ranges.
+  public init(_ tokenize: @escaping @Sendable (String) -> [Range<Int>]) {
+    self.tokenize = tokenize
+  }
+
+  /// Swift's Unicode word boundaries, including intraword apostrophes,
+  /// numeric punctuation and identifier connectors.
+  public static let unicode = Self { token in
+    var start = token.startIndex
+    var offset = 0
+    var result: [Range<Int>] = []
+    for boundary in token.matches(of: /\b/.wordBoundaryKind(.default)) {
+      let end = boundary.range.lowerBound
+      guard start < end else { continue }
+      let run = token[start..<end]
+      let next = offset + run.count
+      if run.unicodeScalars.contains(where: {
+        $0 == "_" || $0.properties.isAlphabetic || $0.properties.numericType != nil
+      }) {
+        result.append(offset..<next)
+      }
+      start = end
+      offset = next
+    }
+    return result
+  }
+
+  /// Splits a run using longest matches in a locale-specific word list.
+  /// Unrecognized spans fall back to Unicode word boundaries.
+  public static func dictionary(_ words: Set<String>) -> Self {
+    let lengths = Set(words.lazy.filter { !$0.isEmpty }.map(\.count)).sorted(by: >)
+    return Self { token in
+      let letters = Array(token)
+      var ranges: [Range<Int>] = []
+      var start = 0
+      var offset = 0
+      func flush() {
+        guard start < offset else { return }
+        for range in unicode.ranges(in: String(letters[start..<offset])) {
+          ranges.append((start + range.lowerBound)..<(start + range.upperBound))
+        }
+      }
+      while offset < letters.count {
+        if let length = lengths.first(where: {
+          $0 <= letters.count - offset && words.contains(String(letters[offset..<(offset + $0)]))
+        }) {
+          flush()
+          ranges.append(offset..<(offset + length))
+          offset += length
+          start = offset
+        } else {
+          offset += 1
+        }
+      }
+      flush()
+      return ranges
+    }
+  }
+
+  /// Returns ordered, nonoverlapping word ranges in this run.
+  public func ranges(in token: String) -> [Range<Int>] {
+    let count = token.count
+    var end = 0
+    return tokenize(token).filter { range in
+      guard !range.isEmpty, range.lowerBound >= end, range.upperBound <= count else {
+        return false
+      }
+      end = range.upperBound
+      return true
+    }
+  }
 }
 
-package enum TextInputStringMetrics {
-  package static func stringIndex(
-    for offset: TextOffset,
-    in text: String
-  ) -> String.Index {
-    let clamped = min(offset.rawValue, text.count)
-    return text.index(text.startIndex, offsetBy: clamped)
+extension TextInputSource {
+  /// Separators occupy a source grapheme. The character immediately before
+  /// a separator belongs to the preceding line, the one after it to the next.
+  func line(at offset: Int, paragraph: Bool = false, includingBreak: Bool = false) -> Range<Int> {
+    run(at: offset, separatedBy: paragraph ? .paragraph : .line, includingBreak: includingBreak)
   }
 
-  package static func replacing(
-    range: TextRange,
-    in text: String,
-    with replacement: String
-  ) -> (text: String, caret: TextOffset) {
-    let result = text.replacingCharacters(
-      in: range.lowerBound.rawValue..<range.upperBound.rawValue, with: replacement)
-    return (result.text, TextOffset(result.caret))
+  func selectedLines(_ selection: TextSelection) -> Range<Int> {
+    let range = selection.range.offsets
+    let start = line(at: range.lowerBound).lowerBound
+    let last = max(range.lowerBound, range.upperBound - 1)
+    return start..<line(at: last, includingBreak: true).upperBound
   }
 
-  package static func substring(
-    range: TextRange,
-    in text: String
-  ) -> String {
-    let clampedRange = range.clamped(to: TextOffset(text.count))
-    let lower = stringIndex(for: clampedRange.lowerBound, in: text)
-    let upper = stringIndex(for: clampedRange.upperBound, in: text)
-    return String(text[lower..<upper])
+  func word(
+    at offset: Int, tokenizer: TextWordTokenizer = .unicode
+  ) -> Range<Int>? {
+    if let next = adjacentWord(at: offset, forward: true, tokenizer: tokenizer),
+      next.contains(offset)
+    {
+      return next
+    }
+    if let previous = adjacentWord(at: offset, forward: false, tokenizer: tokenizer),
+      previous.upperBound == offset
+    {
+      return previous
+    }
+    return nil
   }
 
-  package static func lineMetric(
-    for offset: TextOffset,
-    in text: String
-  ) -> TextInputLineMetric {
-    let clamped = min(offset.rawValue, text.count)
-    let starts = lineStarts(in: text)
-    var lineIndex = 0
-    for index in starts.indices {
-      if starts[index] <= clamped {
-        lineIndex = index
+  /// Only tokenize the runs being crossed. Looking up one word in a large
+  /// document does not flatten the entire source into a Character array.
+  func adjacentWord(
+    at offset: Int, forward: Bool, tokenizer: TextWordTokenizer = .unicode
+  ) -> Range<Int>? {
+    var position = min(max(offset, 0), count)
+    while forward ? position < count : position > 0 {
+      let offset = forward ? position : position - 1
+      if text[index(at: offset)].isWhitespace {
+        let spaces = run(at: offset, separatedBy: .nonWhitespace)
+        position = forward ? spaces.upperBound : spaces.lowerBound
+        continue
+      }
+      let token = run(at: offset, separatedBy: .whitespace)
+      let spans: [Range<Int>]
+      if token.count > 512, let longWordCache {
+        spans = longWordCache.ranges(in: token, tokenizer: tokenizer) { substring(token) }
       } else {
-        break
+        spans = tokenizer.ranges(in: substring(token))
       }
-    }
-
-    let start = starts[lineIndex]
-    let end: Int
-    if starts.indices.contains(lineIndex + 1) {
-      end = starts[lineIndex + 1] - 1
-    } else {
-      end = text.count
-    }
-    let clampedToLine = min(max(clamped, start), end)
-    return TextInputLineMetric(
-      lineIndex: lineIndex,
-      lineStart: TextOffset(start),
-      lineEnd: TextOffset(end),
-      column: clampedToLine - start
-    )
-  }
-
-  package static func offset(
-    lineIndex: Int,
-    column: Int,
-    in text: String
-  ) -> TextOffset {
-    let starts = lineStarts(in: text)
-    guard !starts.isEmpty else {
-      return TextOffset(0)
-    }
-    let clampedLine = min(max(0, lineIndex), starts.count - 1)
-    let start = starts[clampedLine]
-    let end: Int
-    if starts.indices.contains(clampedLine + 1) {
-      end = starts[clampedLine + 1] - 1
-    } else {
-      end = text.count
-    }
-    return TextOffset(start + min(max(0, column), end - start))
-  }
-
-  package static func lineCount(in text: String) -> Int {
-    lineStarts(in: text).count
-  }
-
-  package static func wordBoundaryBefore(
-    _ offset: TextOffset,
-    in text: String
-  ) -> TextOffset {
-    let characters = Array(text)
-    var index = min(offset.rawValue, characters.count)
-    guard index > 0 else {
-      return TextOffset(0)
-    }
-
-    index -= 1
-    while index > 0 && !isWordCharacter(at: index, in: characters) {
-      index -= 1
-    }
-    guard isWordCharacter(at: index, in: characters) else {
-      return TextOffset(0)
-    }
-    while index > 0 && isWordCharacter(at: index - 1, in: characters) {
-      index -= 1
-    }
-    return TextOffset(index)
-  }
-
-  package static func wordBoundaryAfter(
-    _ offset: TextOffset,
-    in text: String
-  ) -> TextOffset {
-    let characters = Array(text)
-    var index = min(offset.rawValue, characters.count)
-    guard index < characters.count else {
-      return TextOffset(characters.count)
-    }
-
-    if isWordCharacter(at: index, in: characters) {
-      while index < characters.count && isWordCharacter(at: index, in: characters) {
-        index += 1
+      let relative = position - token.lowerBound
+      var low = 0
+      var high = spans.count
+      while low < high {
+        let mid = low + (high - low) / 2
+        if forward ? spans[mid].upperBound <= relative : spans[mid].lowerBound < relative {
+          low = mid + 1
+        } else {
+          high = mid
+        }
       }
-    } else {
-      while index < characters.count && !isWordCharacter(at: index, in: characters) {
-        index += 1
+      let selected = forward ? low : low - 1
+      if spans.indices.contains(selected) {
+        let match = spans[selected]
+        return (token.lowerBound + match.lowerBound)..<(token.lowerBound + match.upperBound)
       }
-      while index < characters.count && isWordCharacter(at: index, in: characters) {
-        index += 1
+      position = forward ? token.upperBound : token.lowerBound
+    }
+    return nil
+  }
+
+  func words(tokenizer: TextWordTokenizer = .unicode) -> [Range<Int>] {
+    var words: [Range<Int>] = []
+    var start = text.startIndex
+    var offset = 0
+    func append(until end: String.Index) {
+      guard start < end else { return }
+      let run = String(text[start..<end])
+      for range in tokenizer.ranges(in: run) {
+        words.append((offset + range.lowerBound)..<(offset + range.upperBound))
       }
+      offset += run.count
     }
-    return TextOffset(index)
+    for index in text.indices where text[index].isWhitespace {
+      append(until: index)
+      start = text.index(after: index)
+      offset += 1
+    }
+    append(until: text.endIndex)
+    return words
+  }
+}
+
+/// Cache one large run per immutable source. A spelling request can share
+/// the source with a live view. Invoke application code outside the lock
+/// and retain only the tokenizer's identity, never the application closure.
+final class LongWordCache: Sendable {
+  private struct Entry: Sendable {
+    let range: Range<Int>
+    let tokenizer: TextWordTokenizer.Identity
+    let spans: [Range<Int>]
   }
 
-  private static func lineStarts(in text: String) -> [Int] {
-    var starts = [0]
-    for (offset, character) in text.enumerated() where character.isNewline {
-      starts.append(offset + 1)
-    }
-    return starts
-  }
+  private let entry = Mutex<Entry?>(nil)
 
-  private static func isWordCharacter(at index: Int, in characters: [Character]) -> Bool {
-    let character = characters[index]
-    if isWordCharacter(character) { return true }
-    guard index > 0, index + 1 < characters.count else { return false }
-    switch character {
-    case "'", "’":
-      return isWordCharacter(characters[index - 1]) && isWordCharacter(characters[index + 1])
-    case ".", ",":
-      return characters[index - 1].isNumber && characters[index + 1].isNumber
-    default:
-      return false
+  func ranges(in range: Range<Int>, tokenizer: TextWordTokenizer, load: () -> String) -> [Range<
+    Int
+  >] {
+    if let cached = entry.withLock({ $0 }), cached.range == range,
+      cached.tokenizer === tokenizer.identity
+    {
+      return cached.spans
     }
-  }
-
-  private static func isWordCharacter(_ character: Character) -> Bool {
-    character.unicodeScalars.contains { scalar in
-      scalar == "_" || scalar.properties.isAlphabetic || scalar.properties.numericType != nil
-    }
+    let result = tokenizer.ranges(in: load())
+    entry.withLock { $0 = Entry(range: range, tokenizer: tokenizer.identity, spans: result) }
+    return result
   }
 }

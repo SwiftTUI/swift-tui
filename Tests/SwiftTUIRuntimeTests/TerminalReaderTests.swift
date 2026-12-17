@@ -359,6 +359,57 @@ struct TerminalReaderTests {
     #expect(commands.editor == nil)
   }
 
+  @Test("reader commands use the last placed width and a private history")
+  func readerEditingCommands() throws {
+    var commands = TerminalReaderCommands()
+    var editor = node("Draft", role: .textEditor)
+    editor.actionTarget = "draft#1"
+    editor.control = .init(actions: [.editText, .selectText], value: .text("abcdef"))
+    var initial = frame(1, [editor])
+    let rect = CellRect(origin: .zero, size: .init(width: 4, height: 2))
+    initial.semantics.textInputViewports[editor.identity] = .init(
+      viewportRect: rect, contentBounds: rect)
+    initial.semantics.textInputOptions[editor.identity] = .init(showsWrapMarkers: false)
+    _ = commands.model.update(initial)
+    _ = commands.command("edit")
+    #expect(commands.command("commands").output.contains("move.rowStart"))
+    _ = commands.command("select 2 2")
+    _ = commands.command("do move.rowStart")
+    _ = commands.command("do startSelection")
+    let row = commands.command("do move.rowEnd").output
+    #expect(row.contains("Selection 0 to 4"))
+    #expect(row.contains("Row 1"))
+    _ = commands.command("do copyWithinApp")
+    _ = commands.command("do finishSelection")
+    _ = commands.command("do move.documentEnd")
+    _ = commands.command("do pasteWithinApp")
+    #expect(commands.editor?.text == "abcdefabcd")
+    _ = commands.command("do undo")
+    #expect(commands.editor?.text == "abcdef")
+    _ = commands.command("do redo")
+    #expect(commands.editor?.text == "abcdefabcd")
+    #expect(commands.pendingRequest == nil)
+    _ = commands.command("cancel")
+    #expect(commands.editor == nil)
+    _ = commands.command("edit")
+    #expect(commands.editor?.text == "abcdef")
+    #expect(commands.command("do undo").output.contains("unavailable"))
+  }
+
+  @Test("reading without a measured viewport announces a logical line")
+  func readerLogicalLine() {
+    var commands = TerminalReaderCommands()
+    var editor = node("Draft", role: .textEditor)
+    editor.actionTarget = "draft#1"
+    editor.control = .init(actions: [.selectText], value: .text("a\nb"))
+    _ = commands.model.update(frame(1, [editor]))
+    _ = commands.command("edit")
+    #expect(commands.command("read").output.contains("Logical line 2"))
+    #expect(!commands.command("commands").output.contains("insertNewline"))
+    #expect(commands.command("do delete.left").output.contains("unavailable"))
+    #expect(commands.editor?.text == "a\nb")
+  }
+
   @Test("untouched protected drafts never submit an action", arguments: [false, true])
   func untouchedSecureDraft(supportsSelection: Bool) {
     var commands = TerminalReaderCommands()

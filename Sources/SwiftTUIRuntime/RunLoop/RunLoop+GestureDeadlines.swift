@@ -12,6 +12,12 @@ extension RunLoop {
   package func drainGestureDeadlines(at instant: MonotonicInstant) {
     var invalidatedIdentities: Set<Identity> = []
     let routedIdentity = pointerInteraction.pointerHandlerIdentity
+    if let owner = routedIdentity {
+      liveKeyHandlerRegistry.textEditor(identity: owner)?.handleEditingDeadline(at: instant)
+    }
+    if let focus = focusTracker.currentFocusIdentity, focus != routedIdentity {
+      liveKeyHandlerRegistry.textEditor(identity: focus)?.handleEditingDeadline(at: instant)
+    }
     for (identity, recognizer) in liveGestureRegistry.activeRecognizers() {
       let outcome = recognizer.handleDeadlineClassified(at: instant)
       if outcome != .ignored {

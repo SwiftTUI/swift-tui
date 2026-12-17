@@ -81,7 +81,8 @@ The Swift encoder currently emits four record types:
 
 The input parser accepts terminal bytes mixed with RS-prefixed control
 records: `geometry`, `resize`, `style`, `caps`, `pointer`, `resync`,
-`accessibility`, `key`, `mouse`, `mouseGeometry`, `mouseViewport`, and `paste`.
+`accessibility`, `key`, `mouse`, `mouseGeometry`, `mouseViewport`, `paste`,
+and the negotiated `key2`, `textEdit2`, `clipboardResult2` and `mouse2` forms.
 It buffers a partial control record until newline. Malformed or unknown controls
 are dropped. They are not terminal input. The `accessibility` record format is
 documented in [ACCESSIBILITY.md](ACCESSIBILITY.md). The `geometry`,
@@ -470,7 +471,7 @@ asynchronous send, or a consumer eviction does not roll the encoder state back.
 
 ## Capability ingress
 
-`HostWireSchema.capabilityMappings` defines the following five capabilities.
+`HostWireSchema.capabilityMappings` defines the following capabilities.
 
 | Capability | Default | Effect |
 | --- | --- | --- |
@@ -479,6 +480,8 @@ asynchronous send, or a consumer eviction does not roll the encoder state back.
 | `geometryRevisions` | `false` | Full and delta frames acknowledge geometry support with revision zero, then echo the positive revision captured before layout. |
 | `sharedViewport` | `false` | With `geometryRevisions`, permit a producer-bounded common grid and optional `viewportRevision`; used by terminal companions. |
 | `relativeAccessibilityPaths` | `false` | Permit a node to refer to a parent earlier in the same accessibility tree. |
+| `editingInputV2` | `false` | Publish a focus-scoped capture list and acknowledge versioned browser input on full and delta surfaces. |
+| `editingConvention` | `unknownBrowser` | Resolve keyboard bindings for this input device. Recognized values are `apple`, `desktop` and `unknownBrowser`. |
 
 Absence begins with full-frame output. A rejected declaration leaves the
 existing state unchanged. Each accepted declaration constructs the whole
@@ -501,6 +504,48 @@ The ingress lifecycle differs by transport:
 
 `SWIFTTUI_SURFACE_MAX_VERSION` is retired and inert. Versions are decoder
 shape guards, not negotiated ceilings.
+
+## Browser editing
+
+Advertise `editingInputV2` and `editingConvention` in the WebSocket declaration.
+A WASI host sets `SWIFTTUI_HOST_WIRE_EDITING_INPUT_V2=1` and
+`SWIFTTUI_HOST_WIRE_EDITING_CONVENTION` at module startup. The client waits
+for an `editingInputV2` object in a painted surface. The
+[wire profile](../Contracts/1/profiles/wire.md#negotiated-editing-input)
+defines the records, limits, admission rules and acknowledgement lifecycle.
+The [host schema](../Contracts/1/schemas/host.schema.json) contains executable
+definitions for the frame field and each JSON body.
+
+The active record identifies the focused control by its opaque action target
+and generation. A focused editor also supplies its revision, editability and
+visible selection geometry. The accessibility tree supplies the native
+input's value and directed UTF-16 selection. Secure input publishes neither.
+The capture list combines active application shortcuts, exact key handlers and
+editor bindings for the client's convention. The browser reserves system and
+navigation commands and keeps marked text in the native element until commit.
+
+The following payloads illustrate a captured Command+Right, a final composition
+and a failed clipboard read. Each line begins with RS on the wire and ends in LF.
+
+```text
+key2:{"sequence":"1","target":"field","generation":"3","key":"arrowRight","modifiers":8,"phase":"press"}
+textEdit2:{"sequence":"2","target":"field","generation":"3","revision":"6","phase":"commit","start":0,"end":0,"replacement":"日","anchor":1,"head":1}
+clipboardResult2:{"sequence":"3","target":"field","generation":"3","requestID":"2","outcome":"denied"}
+```
+
+Every surface repeats the last processed sequence and its acceptance. Repeated
+paints cannot enqueue duplicate clipboard operations. A browser keeps a
+single outstanding transaction and a FIFO of dependent edits. A rejection,
+target change or divergence restores the current document. A reconnect
+retires pending edits and requests before the new client negotiates.
+
+With a legacy peer, use `key`, `paste` and typed accessibility actions.
+The legacy key and pointer masks are 0–7. Reject a larger mask as a whole.
+Only negotiated `key2` and `mouse2` records can carry Command and the other
+high bits. A `mouse2` sample carries the geometry revision, viewport revision,
+pointer ID, click count and touch flag ahead of the normal sample fields.
+Zero revisions denote absent correlations. On a negotiated editor a plain-text
+drop uses a `textEdit2` paste at a validated cell in the editor's viewport.
 
 ## Relative accessibility paths
 

@@ -43,6 +43,7 @@ public struct TerminalSignal: Hashable, Sendable, CustomStringConvertible {
     case sigbus
     case sigfpe
     case sigtrap
+    case sigtstp
     case sigcont
     case sigpipe
   }
@@ -85,6 +86,7 @@ public struct TerminalSignal: Hashable, Sendable, CustomStringConvertible {
   public static let sigfpe = Self(.sigfpe)
   /// Issued when a trap instruction or debugger breakpoint is hit.
   public static let sigtrap = Self(.sigtrap)
+  package static let sigtstp = Self(.sigtstp)
   public static let sigcont = Self(.sigcont)
   /// Signal when a write is performed on a closed fd
   public static let sigpipe = Self(.sigpipe)
@@ -124,6 +126,8 @@ extension TerminalSignal.Wrapped: CustomStringConvertible {
       return "SIGFPE"
     case .sigtrap:
       return "SIGTRAP"
+    case .sigtstp:
+      return "SIGTSTP"
     case .sigcont:
       return "SIGCONT"
     case .sigpipe:
@@ -166,6 +170,8 @@ extension TerminalSignal.Wrapped {
         return SIGFPE
       case .sigtrap:
         return SIGTRAP
+      case .sigtstp:
+        return SIGTSTP
       case .sigcont:
         return SIGCONT
       case .sigpipe:

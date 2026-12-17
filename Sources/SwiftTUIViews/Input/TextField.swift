@@ -5,6 +5,8 @@ public struct TextField<Label: View>: PrimitiveView, IterativeResolvableView {
   package var text: Binding<String>
   package var prompt: Text?
   @State private var textInputValue = TextInputValue()
+  @State(initialValueFactory: { TextEditingSession() }, dormantPolicy: .transient)
+  private var editingSession: TextEditingSession
   private var label: Label
   private var showsLabel: Bool
   private var titleAccessibilityLabel: String?
@@ -64,43 +66,32 @@ extension TextField {
       isEnabled: isEnabled,
       isFocused: isFocused && showsFocusEffect
     )
-    let synchronizedValue = textInputValue.synchronized(with: text.wrappedValue)
-
-    registerTextInputBinding(
-      text,
-      value: $textInputValue,
-      traits: .singleLine,
-      authoringScope: authoringScope,
-      in: context
-    )
+    let editor = registerTextInputBinding(
+      text, value: $textInputValue, session: editingSession, traits: .singleLine,
+      isFocused: isFocused, authoringScope: authoringScope, in: context)
+    let synchronizedValue = editor.displayValue
+    let panel = editor.panelPresentation
     let display = TextInputDisplay(
       value: synchronizedValue,
       traits: .singleLine,
       prompt: prompt?.content,
-      isFocused: isFocused,
+      isFocused: isFocused && !panel.capturesInput,
       cursorFollowsFocus: cursorFollowsFocus,
-      width: nil
-    )
-    let fallbackDisplay = TextInputDisplay(
-      value: synchronizedValue,
-      traits: .singleLine,
-      prompt: prompt?.content,
-      isFocused: isFocused,
-      cursorFollowsFocus: false,
-      width: nil
+      width: nil, spellingRanges: editingSession.spellingRanges, cache: editingSession.cache,
+      revision: editingSession.displayRevision
     )
     let configuration = TextFieldStyleConfiguration(
-      displayText: fallbackDisplay.displayText,
+      displayText: display.fallbackDisplayText,
       fieldContent: .init(
         displayText: display.displayText,
-        displayRuns: display.displayRuns,
+        presentation: display.presentation,
         ownerIdentity: context.identity,
         caretAnchor: display.caretAnchor,
         accessibilityText: .init(
           text: synchronizedValue.text,
           anchor: synchronizedValue.selection.anchor.rawValue,
           head: synchronizedValue.selection.head.rawValue),
-        scrollsToCaret: isFocused
+        scrollsToCaret: isFocused, panel: panel
       ),
       isShowingPrompt: display.isShowingPrompt,
       label: .init(
@@ -129,15 +120,13 @@ extension TextField {
         children: [child],
         environmentSnapshot: context.environment,
         transactionSnapshot: context.transaction,
-        semanticMetadata: focusableControlMetadata(
-          focusInteractions: .edit,
-          accessibilityRole: .textField
-        ).namingControl(with: label).merging(
-          SemanticMetadata(accessibilityLabel: titleAccessibilityLabel)
-        ).accessibilityControl(
-          .init(
-            actions: [.focus, .setValue, .editText, .selectText],
-            value: .text(synchronizedValue.text)))
+        semanticMetadata: editor.accessibilityMetadata(
+          focusableControlMetadata(
+            focusInteractions: .edit,
+            accessibilityRole: .textField
+          ).namingControl(with: label).merging(
+            SemanticMetadata(accessibilityLabel: titleAccessibilityLabel)
+          ))
       )
 
     }

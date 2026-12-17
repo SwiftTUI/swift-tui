@@ -153,7 +153,7 @@ struct AdversarialSetAEditorRuntimeTests {
         })
     }
     defer { h.shutdown() }
-    try h.pressKey(.init(.character("a"), modifiers: .ctrl))
+    try h.pressKey(.init(.character("a"), modifiers: .alt))
     try h.pressKey(.init(.character("x"), modifiers: .ctrl))
     #expect(box.copied.isEmpty && box.writes == 0)
     #expect(box.text == "sensitive")

@@ -91,6 +91,7 @@ public final class RunLoop<State: Equatable & Sendable, Content: View>:
   /// may replace `routingSemanticSnapshot`, but it cannot issue tokens.
   package var presentedSemanticSnapshot = SemanticSnapshot()
   package var accessibilityTargetLifetimes = AccessibilityTargetLifetimes()
+  var browserEditing = BrowserEditingState()
   package let accessibilityFocusCoordinator = AccessibilityFocusCoordinator()
   /// The most recent keyboard focus traversal, kept until the next input
   /// event. If the region the traversal landed on vanishes from the semantic

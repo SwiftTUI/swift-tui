@@ -958,3 +958,6 @@ bridge	wasiBridge	member	internal	manual	STUI-944
 appendStableTaskLifecycleEvents	appendStableLifecycleEvents	member	internal	all	STUI-1734
 StateOwnerKind	StateLocationFallback	type	internal	all	STUI-767
 ownerKind	fallback	member	internal	path:swift-tui/Sources/SwiftTUIViews/State/State.swift	STUI-767
+committedTextInputContentWidths	committedTextInputViewports	member	internal	all	STUI-1804
+textInputContentWidths	textInputViewports	member	internal	all	STUI-1804
+Sources/SwiftTUIViews/Input/TextInputLayoutMap.swift	Sources/SwiftTUICore/Content/TextInputLayoutMap.swift	file	internal	path:swift-tui/*	STUI-1804

@@ -3,6 +3,11 @@
   import SwiftTUIVendorUnixSignals
   import Synchronization
   import SwiftTUIRuntime
+  #if os(macOS)
+    import Darwin
+  #elseif os(Linux)
+    import Glibc
+  #endif
 
   /// Reads Unix signals for the runtime, as values (``runtimeSignals()``) or as
   /// text (``events()``).
@@ -15,6 +20,10 @@
 
     /// Creates a signal reader for the supplied signals.
     public init(signals: [TerminalSignal]? = nil) {
+      self.signals = signals ?? Self.defaults
+    }
+
+    private static var defaults: [TerminalSignal] {
       // Treat both hangup and an externally delivered quit as orderly exits.
       var defaults: [TerminalSignal] = [.sigint, .sigterm, .sighup, .sigquit, .sigwinch]
       #if DEBUG && (os(macOS) || os(Linux))
@@ -24,7 +33,13 @@
           defaults.append(.sigusr1)
         }
       #endif
-      self.signals = signals ?? defaults
+      return defaults
+    }
+
+    /// Only the primary, interactive terminal owns process job control.
+    /// Explicit signal readers retain the caller's signal policy.
+    package static func interactiveTerminal() -> SignalReader {
+      SignalReader(signals: defaults + [.sigtstp, .sigcont])
     }
 
     public func events() -> AsyncStream<String> { stream { $0.description } }
@@ -39,6 +54,11 @@
         return taken
       }
       let signals = self.signals
+      // Capture the run loop's action before creating the forwarding task.
+      // Browser and injected runtime signals never reach this Unix source.
+      #if os(macOS) || os(Linux)
+        let handoff = signals.contains(.sigtstp) ? TerminalHandoffAction.current : nil
+      #endif
       return makeTaskBackedAsyncStream { continuation in
         let sequence: UnixSignalsSequence
         if let armed {
@@ -46,11 +66,50 @@
         } else {
           sequence = await UnixSignalsSequence(trapping: signals)
         }
-        for await signal in sequence { continuation.yield(transform(signal)) }
+        #if os(macOS) || os(Linux)
+          var awaitingContinue = false
+        #endif
+        for await signal in sequence {
+          #if os(macOS) || os(Linux)
+            if let handoff {
+              if signal == .sigcont {
+                awaitingContinue = false
+                continue
+              }
+              if signal == .sigtstp {
+                // Signal registration may replay the initial receipt. A
+                // duplicate must not stop the app again as it wakes up.
+                guard !awaitingContinue else { continue }
+                do {
+                  try await handoff {
+                    try Task.checkCancellation()
+                    // The handoff has already restored cooked mode and left
+                    // the screen. Stop only this process. SIGCONT returns
+                    // here and the handoff re-enters, probes and redraws.
+                    guard raise(SIGSTOP) == 0 else { throw JobControlFailure.stop }
+                  }
+                  awaitingContinue = true
+                  continue
+                } catch TerminalHandoffError.alreadyInProgress {
+                  // recovery-ok: an external operation already owns the terminal.
+                  continue
+                } catch is CancellationError {
+                  // recovery-ok: the terminal session is finishing.
+                  return
+                } catch {
+                  // recovery-ok: preserve the normal signal exit policy if the
+                  // handoff could not establish a safe stop or restore the TTY.
+                }
+              }
+            }
+          #endif
+          continuation.yield(transform(signal))
+        }
         continuation.finish()
       }
     }
 
+    private enum JobControlFailure: Error { case stop }
   }
 
   extension TerminalSignal {

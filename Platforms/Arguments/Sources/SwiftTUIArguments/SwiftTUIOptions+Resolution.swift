@@ -105,6 +105,10 @@ extension SwiftTUIOptions {
     configuration.companionPort = companionPort ?? baseline.companionPort
     configuration.printCompanionURL = companionURL
     configuration.terminalReader = reader ?? baseline.terminalReader
+    configuration.keyboardReporting =
+      baseline.keyboardReporting == .classic ? .classic : keyboardReporting ?? .automatic
+    configuration.keyboardProtocolHint = keyboardProtocolHint
+    configuration.inspectKeyboard = inspectKeyboard
     configuration.accessibilityPreferences = preferences
     configuration.issues = baseline.issues
     return configuration

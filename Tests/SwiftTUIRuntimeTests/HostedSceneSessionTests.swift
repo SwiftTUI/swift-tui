@@ -394,7 +394,7 @@ struct HostedSceneSessionTests {
 
     await surfaceRecorder.updates.wait { surfaceRecorder.surfaceCount >= 1 }
 
-    session.send(.key(.init(.character("a"), modifiers: .ctrl)))
+    session.send(.key(.init(.character("a"), modifiers: .alt)))
     session.send(.key(.init(.character("c"), modifiers: .ctrl)))
 
     await clipboardRecorder.updates.wait { clipboardRecorder.writes == ["hello"] }

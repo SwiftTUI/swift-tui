@@ -7,8 +7,6 @@ import SwiftTUICore
     var cachedGraphicsCapabilities: TerminalGraphicsCapabilities?
     var hasProbedSGRPixelsMode = false
     var cachedSGRPixelsModeSupport: Bool?
-    var hasProbedKittyKeyboardSupport = false
-    var cachedKittyKeyboardSupport = false
   }
 
   extension POSIXTerminalHost {
@@ -119,34 +117,14 @@ import SwiftTUICore
       return capabilities
     }
 
-    /// Probes once for the kitty keyboard protocol (`CSI ? u` flags query,
-    /// piggybacking `CSI c` as the guaranteed terminator). Skipped inside
-    /// terminal multiplexers — tmux/screen pass the push through to panes
-    /// they don't own — and disabled by `SWIFTTUI_KITTY_KEYBOARD=0`.
-    func probeKittyKeyboardSupportIfNeeded() -> Bool {
-      if capabilityProbe.hasProbedKittyKeyboardSupport {
-        return capabilityProbe.cachedKittyKeyboardSupport
-      }
-      capabilityProbe.hasProbedKittyKeyboardSupport = true
-      capabilityProbe.cachedKittyKeyboardSupport = false
-
-      guard FeatureFlags.booleanValue(environment[.kittyKeyboard]) != false else {
-        return false
-      }
-      guard !isInsideTerminalMultiplexer else {
-        return false
-      }
-      guard
-        controller.isATTY(inputFileDescriptor),
-        controller.isATTY(outputFileDescriptor)
-      else {
-        return false
-      }
-
-      let response = inputCapabilityReply(to: .kittyKeyboardFlags)
-      let supported = parseKittyKeyboardFlagsReport(from: response) != nil
-      capabilityProbe.cachedKittyKeyboardSupport = supported
-      return supported
+    /// A parser hint only changes decoding. A forced probe targets the
+    /// current pane directly and never sends a multiplexer passthrough.
+    var mayNegotiateKeyboard: Bool {
+      !readerMode && keyboardProtocolHint == nil && keyboardReporting != .classic
+        && FeatureFlags.booleanValue(environment[.kittyKeyboard]) != false
+        && (keyboardReporting == .kitty || !isInsideTerminalMultiplexer)
+        && environment["TERM"]?.lowercased() != "dumb"
+        && controller.isATTY(inputFileDescriptor) && controller.isATTY(outputFileDescriptor)
     }
 
     /// Runs `body` with the live input reader suspended, when a gate is

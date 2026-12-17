@@ -1,72 +1,40 @@
 import SwiftTUICore
 
+/// The protected text leaf carries the source projection through placement.
+/// Neither selection nor a synthetic cursor becomes part of the measured text.
 package struct TextInputContent: View, Sendable {
-  package var displayText: String
-  package var displayRuns: [TextInputDisplayRun]
-  package var ownerIdentity: Identity?
-  package var caretAnchor: CellPoint?
-  package var wrappedCaretOffset: Int?
-  package var accessibilityText: TextInputAccessibilityText?
+  let presentation: TextInputLayoutContent
+  let ownerIdentity: Identity
+  let accessibilityText: TextInputAccessibilityText?
 
   nonisolated package init(
-    displayText: String,
-    displayRuns: [TextInputDisplayRun]? = nil,
-    ownerIdentity: Identity? = nil,
-    caretAnchor: CellPoint? = nil,
-    wrappedCaretOffset: Int? = nil,
-    accessibilityText: TextInputAccessibilityText? = nil
+    presentation: TextInputLayoutContent, ownerIdentity: Identity
   ) {
-    self.displayText = displayText
-    self.displayRuns = displayRuns ?? Self.unselectedRuns(for: displayText)
+    self.init(
+      presentation: presentation, ownerIdentity: ownerIdentity,
+      accessibilityText: .init(
+        text: presentation.text, anchor: presentation.selection.anchor.rawValue,
+        head: presentation.selection.head.rawValue))
+  }
+
+  nonisolated package init(
+    presentation: TextInputLayoutContent, ownerIdentity: Identity,
+    accessibilityText: TextInputAccessibilityText?
+  ) {
+    self.presentation = presentation
     self.ownerIdentity = ownerIdentity
-    self.caretAnchor = caretAnchor
-    self.wrappedCaretOffset = wrappedCaretOffset
     self.accessibilityText = accessibilityText
   }
 
-  @ViewBuilder
   package var body: some View {
-    if let ownerIdentity, let caretAnchor {
-      renderedText
-        .semanticMetadata(
-          .init(
-            textInputAccessibilityCursorAnchor: .init(
-              ownerIdentity: ownerIdentity,
-              anchor: caretAnchor,
-              wrappedText: wrappedCaretOffset == nil ? nil : displayText,
-              characterOffset: wrappedCaretOffset ?? 0,
-              text: accessibilityText
-            )
-          )
-        )
-    } else {
-      renderedText
-    }
-  }
-
-  private var renderedText: Text {
-    guard displayRuns.contains(where: \.isSelected) else {
-      return Text(displayText)
-    }
-
-    var richContent = Text.RichContent(stringLiteral: "")
-    richContent.fragments = displayRuns.compactMap { run in
-      guard !run.text.isEmpty else {
-        return nil
-      }
-      return run.isSelected
-        ? .text(Text(run.text).reverse())
-        : .literal(run.text)
-    }
-    return Text(richContent)
-  }
-
-  nonisolated private static func unselectedRuns(
-    for displayText: String
-  ) -> [TextInputDisplayRun] {
-    guard !displayText.isEmpty else {
-      return []
-    }
-    return [TextInputDisplayRun(text: displayText, isSelected: false)]
+    Text(verbatim: presentation.text)
+      .layoutMetadata(
+        LayoutMetadata().holdingTextInputContent(of: ownerIdentity)
+          .presentingTextInput(presentation)
+      )
+      .semanticMetadata(
+        .init(
+          textInputAccessibilityCursorAnchor: .init(
+            ownerIdentity: ownerIdentity, anchor: .zero, text: accessibilityText)))
   }
 }

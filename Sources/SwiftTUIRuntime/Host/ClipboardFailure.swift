@@ -8,6 +8,10 @@ package struct ClipboardFailure: Error {
     case noClipboard
     /// The host has a clipboard and did not take the text.
     case refused
+    /// The clipboard owner explicitly denied the requested operation.
+    case permissionDenied
+    /// No completion arrived within the transfer deadline.
+    case timedOut
     /// The text is longer than one record of the host wire.
     case overWireBudget
     /// A program that the application started has the terminal.
@@ -28,6 +32,14 @@ package struct ClipboardFailure: Error {
 }
 
 extension ClipboardFailure {
+  var editorOutcome: EditorClipboardOutcome {
+    switch reason {
+    case .permissionDenied: .denied
+    case .timedOut: .timeout
+    default: .failed
+    }
+  }
+
   /// The failure that `error` is. An error of another type came from the
   /// channel to the host.
   init(_ error: any Error) {
@@ -42,7 +54,7 @@ extension ClipboardFailure {
 
   private var origin: RuntimeIssue.Origin {
     switch reason {
-    case .noClipboard, .refused, .overWireBudget: .host
+    case .noClipboard, .refused, .permissionDenied, .timedOut, .overWireBudget: .host
     case .terminalHandoff: .app
     case .commandFailed, .transport: .system
     }

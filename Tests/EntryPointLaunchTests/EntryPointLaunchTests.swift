@@ -7,6 +7,7 @@
   import SwiftTUIArguments
   import SwiftTUICore
   import SwiftTUIPTYPrimitives
+  @_spi(Testing) import SwiftTUITestSupport
   import Testing
 
   // Signal constants (`SIGKILL`) come from the platform C library; `dladdr` is
@@ -626,6 +627,190 @@
     }
 
     // MARK: - Harness
+
+    /// Complete the same source edits with three keyboard transports and the
+    /// compatibility map. Each send waits for the preceding visible state.
+    @Test(
+      "the four-cell editing exercise works through a real PTY",
+      arguments: ["menu", "kitty", "vt", "classic", "partial", "literal"])
+    func editingJourney(mode: String) async throws {
+      let size = CellSize(width: 72, height: 12)
+      let enhanced = mode == "kitty" || mode == "partial"
+      var environment = Self.fixtureEnvironment()
+      environment["SWIFTTUI_FIXTURE_EDITOR"] = mode
+      if !enhanced { environment["SWIFTTUI_KITTY_KEYBOARD"] = "0" }
+      let executable = try Self.fixtureExecutableURL(named: "EntryPointFixtureRunner")
+      let pty = ChildProcessPty(
+        executable: executable.path, arguments: [], environment: environment, workingDirectory: nil,
+        initialSize: size)
+      try await pty.start()
+      let watchdogTask = Self.watchdog(after: .seconds(25)) { try? await pty.sendSignal(SIGKILL) }
+      defer { watchdogTask.cancel() }
+
+      func menu(_ label: String) -> String { "\u{7}" + label + "\r" }
+      let persistent = mode != "vt" && mode != "kitty"
+      let start: String
+      if mode == "kitty" {
+        start = "\u{1B}[1;9D\u{1B}[1;10C"
+      } else if mode == "vt" {
+        start = "\u{1B}[H\u{1B}[1;2F"
+      } else {
+        start = menu("Row Start") + menu("Start Selection") + "\u{5}"
+      }
+      let finish = persistent ? menu("Finish Selection") : ""
+      var steps: [(screen: String, input: String)] = [
+        ("DOC[abcdef] RANGE[2,2,down]", start),
+        ("DOC[abcdef] RANGE[0,4,up]", menu("Copy Within App") + finish + menu("Document End")),
+        ("DOC[abcdef] RANGE[6,6,", menu("Paste Within App")),
+        ("DOC[abcdefabcd] RANGE[10,10,", "\u{1A}"),
+        ("DOC[abcdef] RANGE[6,6,", menu("Redo")),
+        ("DOC[abcdefabcd] RANGE[10,10,", menu("Find") + "ef\r"),
+        ("DOC[abcdefabcd] RANGE[4,6,", "!\t?"),
+        ("DOC[abcd!abcd] RANGE[5,5,down] NEXT[?]", "\u{3}"),
+      ]
+      // The compatibility map still has a real path to Select All.
+      if mode == "classic" {
+        steps.insert(("DOC[abcdef] RANGE[0,6,", menu("Document Start") + start), at: 1)
+        steps[0].input = "\u{1}"
+      }
+      if mode == "literal" {
+        steps.removeLast(2)
+        steps += [
+          ("DOC[abcdefabcd] RANGE[4,6,", menu("Paste Literally") + "one\rtwo\u{7}\r"),
+          ("DOC[abcdone|twoabcd] RANGE[11,11,down] NEXT[] SEND[0]", "\r"),
+          ("SEND[1]", "\u{1A}"),
+          ("DOC[abcdefabcd] RANGE[4,6,", "!\t?"),
+          ("DOC[abcd!abcd] RANGE[5,5,down] NEXT[?] SEND[1]", "\u{3}"),
+        ]
+      }
+      var screen = ANSIVisibleScreen(size: size)
+      var bytes: [UInt8] = []
+      var replies = 0
+      for await chunk in await pty.pair.read() {
+        bytes.append(contentsOf: chunk)
+        screen.feed(Array(chunk))
+        if enhanced && replies < 2 {
+          let output = String(decoding: bytes, as: UTF8.self)
+          let queries = output.components(separatedBy: "\u{1B}[?u").count - 1
+          if queries > replies {
+            let flags = replies == 0 ? 0 : (mode == "partial" ? 1 : 5)
+            try await pty.pair.write(Array("\u{1B}[?\(flags)u".utf8))
+            replies += 1
+          }
+        }
+        if let next = steps.first, screen.renderedText.contains(next.screen) {
+          steps.removeFirst()
+          try await pty.pair.write(Array(next.input.utf8))
+        }
+      }
+      let exit = await pty.waitForExit()
+      #expect(steps.isEmpty, "Missing \(steps.first?.screen ?? "") in \(screen.renderedText)")
+      #expect(exit == .exited(code: 0))
+      let output = String(decoding: bytes, as: UTF8.self)
+      #expect(output.contains("\u{1B}[>5u") == enhanced)
+      #expect(output.contains("\u{1B}[<u") == enhanced)
+    }
+
+    @Test("External job control restores the PTY and reprobes, while Control+Z stays a key")
+    func terminalJobControl() async throws {
+      let size = CellSize(width: 80, height: 12)
+      let executable = try Self.fixtureExecutableURL(named: "EntryPointFixtureAtMain")
+      let pty = ChildProcessPty(
+        executable: executable.path, arguments: ["--inspect-keyboard"],
+        environment: Self.fixtureEnvironment(), workingDirectory: nil, initialSize: size)
+      try await pty.start()
+      let child = await pty.pid
+      try #require(child > 0)
+      let pair = await pty.pair
+      let terminal = try #require(pair)
+      let slavePath = await terminal.slavePath
+      let watchdog = Self.watchdog(after: .seconds(25)) { try? await pty.sendSignal(SIGKILL) }
+      defer { watchdog.cancel() }
+
+      enum Stage { case entered, key, leaving, resumed, finished, exiting }
+      var stage = Stage.entered
+      var screen = ANSIVisibleScreen(size: size)
+      var bytes: [UInt8] = []
+      var replies = 0
+      var stops = 0
+      do {
+        for await chunk in await terminal.read() {
+          bytes.append(contentsOf: chunk)
+          screen.feed(Array(chunk))
+          let output = String(decoding: bytes, as: UTF8.self)
+          let queries = output.components(separatedBy: "\u{1B}[?u\u{1B}[c").count - 1
+          if queries > replies {
+            let flags = replies.isMultiple(of: 2) ? 0 : 5
+            try await terminal.write(Array("\u{1B}[?\(flags)u\u{1B}[?62;4c".utf8))
+            replies += 1
+          }
+          switch stage {
+          case .entered where screen.renderedText.contains("Keyboard inspector"):
+            stage = .key
+            // A resumed inspector keeps the previous key. Send a different
+            // chord to require a fresh input event and repaint on each cycle.
+            try await terminal.write(stops == 0 ? [0x1A] : Array("\u{1B}[1;5D".utf8))
+          case .key where screen.renderedText.contains(stops == 0 ? "Ctrl+Character" : "Ctrl+Left"):
+            stage = .leaving
+            try #require(kill(child, SIGTSTP) == 0)
+          case .leaving where output.components(separatedBy: "\u{1B}[?1049l").count == stops + 2:
+            // Wait for the kernel's stop notification. A SIGCONT sent on
+            // seeing the reset bytes alone could race the actual stop.
+            try #require(await Self.waitForTerminalStop(child))
+            #expect(Self.hasCookedMode(slavePath))
+            let pop = try #require(output.range(of: "\u{1B}[<u", options: .backwards))
+            let leave = try #require(output.range(of: "\u{1B}[?1049l", options: .backwards))
+            #expect(pop.upperBound <= leave.lowerBound)
+            stops += 1
+            screen = ANSIVisibleScreen(size: size)
+            stage = stops == 1 ? .entered : .resumed
+            try #require(kill(child, SIGCONT) == 0)
+          case .resumed where screen.renderedText.contains("Keyboard inspector"):
+            stage = .finished
+            try await terminal.write(Array("\u{1B}[1;9D".utf8))
+          case .finished where screen.renderedText.contains("Command/Super+Left"):
+            stage = .exiting
+            try await terminal.write([0x03])
+          default: break
+          }
+        }
+      } catch {
+        try? await pty.sendSignal(SIGKILL)
+        _ = await pty.waitForExit()
+        throw error
+      }
+      let exit = await pty.waitForExit()
+      #expect(
+        exit == .exited(code: 0),
+        "stage \(stage), stops \(stops), replies \(replies), last frame \(screen.renderedText)")
+      #expect(stops == 2 && replies == 6)
+      let output = String(decoding: bytes, as: UTF8.self)
+      for command in ["\u{1B}[>5u", "\u{1B}[<u", "\u{1B}[?1049h", "\u{1B}[?1049l"] {
+        #expect(output.components(separatedBy: command).count == 4)
+      }
+    }
+
+    private static func waitForTerminalStop(_ child: pid_t) async -> Bool {
+      await withCheckedContinuation { continuation in
+        DispatchQueue.global().async {
+          var info = unsafe siginfo_t()
+          var result: Int32 = 0
+          repeat {
+            result = unsafe waitid(P_PID, id_t(child), &info, WSTOPPED)
+          } while result < 0 && errno == EINTR
+          continuation.resume(returning: result == 0)
+        }
+      }
+    }
+
+    private static func hasCookedMode(_ path: String) -> Bool {
+      let fd = path.withCString { unsafe open($0, O_RDONLY | O_NONBLOCK | O_NOCTTY) }
+      guard fd >= 0 else { return false }
+      defer { _ = close(fd) }
+      var attributes = termios()
+      let required = tcflag_t(ICANON | ECHO | ISIG)
+      return unsafe tcgetattr(fd, &attributes) == 0 && attributes.c_lflag & required == required
+    }
 
     private struct FixtureRun {
       var output: String

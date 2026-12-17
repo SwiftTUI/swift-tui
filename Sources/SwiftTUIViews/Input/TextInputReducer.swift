@@ -1,5 +1,13 @@
+import SwiftTUICore
+
+/// Pure source and selection operations. Every entry path uses replacement
+/// here, including an empty insertion (deletion) and whole-value host edits.
 package struct TextInputReducer: Sendable {
-  package init() {}
+  let tokenizer: TextWordTokenizer
+
+  package init(tokenizer: TextWordTokenizer = .unicode) {
+    self.tokenizer = tokenizer
+  }
 
   package func reduce(
     _ value: TextInputValue,
@@ -9,310 +17,223 @@ package struct TextInputReducer: Sendable {
   ) -> TextInputMutation {
     let value = value.clampingSelection()
     switch command {
-    case .insertText(let text):
-      return insert(text, into: value, traits: traits)
-    case .replaceSelection(let text):
-      return insert(text, into: value, traits: traits)
-    case .deleteBackward(let granularity):
-      return deleteBackward(granularity: granularity, in: value)
-    case .deleteForward(let granularity):
-      return deleteForward(granularity: granularity, in: value)
+    case .insertText(let text), .replaceSelection(let text):
+      return replace(value, range: value.selection.range.offsets, with: text, traits: traits)
+    case .deleteBackward(let granularity), .deleteForward(let granularity):
+      let backward = command == .deleteBackward(granularity: granularity)
+      let target: TextEditingMovement =
+        switch granularity {
+        case .character: backward ? .left : .right
+        case .word: backward ? .previousWord : .wordEnd
+        case .line: backward ? .lineStart : .lineEnd
+        }
+      return delete(to: target, in: value, traits: traits, layout: layout, crossLine: true)
+    case .delete(let target):
+      return delete(to: target, in: value, traits: traits, layout: layout)
     case .move(let movement, let selecting):
-      return move(movement, in: value, selecting: selecting, layout: layout)
+      return move(movement, in: value, selecting: selecting, layout: layout, traits: traits)
     case .setSelection(let selection):
-      var next = value
-      next.selection = selection
-      next.preferredVisualColumn = nil
-      return TextInputMutation(value: next.clampingSelection(), shouldRequestFrame: true)
+      return select(selection, in: value)
+    case .select(let unit):
+      return select(selection(of: unit, in: value, layout: layout), in: value)
     case .selectAll:
-      var next = value
-      next.selection = TextSelection(anchor: TextOffset(0), head: TextOffset(value.text.count))
-      next.preferredVisualColumn = nil
-      return TextInputMutation(value: next, shouldRequestFrame: next != value)
-    case .copySelection:
-      return copySelection(in: value, traits: traits)
-    case .cutSelection:
-      return cutSelection(in: value, traits: traits)
+      return select(.init(anchor: TextOffset(0), head: TextOffset(value.source.count)), in: value)
+    case .copySelection, .cutSelection:
+      guard !traits.isSecure, !value.selection.isCollapsed else { return .init(value: value) }
+      let range = value.selection.range.offsets
+      var mutation =
+        command == .copySelection
+        ? TextInputMutation(value: value)
+        : replace(value, range: range, with: "", traits: traits)
+      mutation.clipboardText = value.source.substring(range)
+      return mutation
     case .pasteClipboard:
-      return TextInputMutation(value: value)
+      return .init(value: value)
     }
   }
 
-  private func insert(
-    _ text: String,
-    into value: TextInputValue,
-    traits: TextInputTraits
+  package func replace(
+    _ value: TextInputValue, range: Range<Int>, with text: String,
+    traits: TextInputTraits, selection: TextSelection? = nil
   ) -> TextInputMutation {
-    let insertedText = sanitizedInsertion(text, traits: traits)
-    let range = value.selection.range
-    let replacement = TextInputStringMetrics.replacing(
-      range: range,
-      in: value.text,
-      with: insertedText
-    )
-    let caret = replacement.caret
-    let nextValue = TextInputValue(
-      text: replacement.text,
-      selection: .caret(at: caret)
-    )
+    guard range.lowerBound >= 0, range.upperBound <= value.source.count else {
+      return .init(value: value)
+    }
+    let inserted = traits.isMultiline ? text : String(text.filter { !$0.isNewline })
+    let result = value.source.replacing(range, with: inserted)
+    let next = TextInputValue(
+      source: result.source, selection: selection ?? .caret(at: TextOffset(result.caret))
+    ).clampingSelection()
+    let changed = result.change.changesBytes
     return TextInputMutation(
-      value: nextValue,
-      changedRange: TextRange(
-        lowerBound: range.lowerBound,
-        upperBound: caret
-      ),
-      insertedText: insertedText,
-      shouldWriteBinding: replacement.text != value.text,
-      shouldRequestFrame: true
-    )
+      value: next,
+      change: changed ? result.change : nil,
+      changedRange: inserted.isEmpty
+        ? .init(offsets: range)
+        : .init(lowerBound: TextOffset(range.lowerBound), upperBound: TextOffset(result.caret)),
+      insertedText: inserted, shouldWriteBinding: changed,
+      shouldRequestFrame: changed || value.selection != next.selection)
   }
 
-  private func deleteBackward(
-    granularity: TextGranularity,
-    in value: TextInputValue
-  ) -> TextInputMutation {
-    if !value.selection.isCollapsed {
-      return delete(range: value.selection.range, in: value)
+  /// Installs an already validated host snapshot as one reversible edit.
+  func reconcile(_ value: TextInputValue, with next: TextInputValue) -> TextInputMutation {
+    guard let change = value.source.change(to: next.source) else {
+      return select(next.selection, in: value)
     }
-    guard value.selection.head.rawValue > 0 else {
-      return TextInputMutation(value: value)
-    }
-    let lowerBound = backwardDeletionBoundary(granularity: granularity, in: value)
-    guard lowerBound < value.selection.head else {
-      return TextInputMutation(value: value)
-    }
-    let range = TextRange(
-      lowerBound..<value.selection.head
-    )
-    return delete(range: range, in: value)
+    return .init(
+      value: next, change: change, changedRange: .init(offsets: change.range),
+      insertedText: change.inserted, shouldWriteBinding: true, shouldRequestFrame: true)
   }
 
-  private func deleteForward(
-    granularity: TextGranularity,
-    in value: TextInputValue
-  ) -> TextInputMutation {
-    if !value.selection.isCollapsed {
-      return delete(range: value.selection.range, in: value)
-    }
-    guard value.selection.head.rawValue < value.text.count else {
-      return TextInputMutation(value: value)
-    }
-    let upperBound = forwardDeletionBoundary(granularity: granularity, in: value)
-    guard value.selection.head < upperBound else {
-      return TextInputMutation(value: value)
-    }
-    let range = TextRange(
-      value.selection.head..<upperBound
-    )
-    return delete(range: range, in: value)
+  private func select(_ selection: TextSelection, in value: TextInputValue) -> TextInputMutation {
+    var next = value
+    next.selection = selection
+    next.preferredVisualColumn = nil
+    next = next.clampingSelection()
+    return .init(
+      value: next,
+      shouldRequestFrame: value.selection != next.selection || value.preferredVisualColumn != nil)
   }
 
-  private func backwardDeletionBoundary(
-    granularity: TextGranularity,
-    in value: TextInputValue
-  ) -> TextOffset {
-    switch granularity {
-    case .character:
-      return TextOffset(value.selection.head.rawValue - 1)
+  func selection(
+    of unit: TextEditingUnit, in value: TextInputValue, layout: TextInputLayoutMap?
+  ) -> TextSelection {
+    let position = value.selection.headPosition
+    let offset = position.offset.rawValue
+    let range: Range<Int>
+    switch unit {
     case .word:
-      return TextInputStringMetrics.wordBoundaryBefore(value.selection.head, in: value.text)
-    case .line:
-      let metric = TextInputStringMetrics.lineMetric(for: value.selection.head, in: value.text)
-      if metric.lineStart < value.selection.head {
-        return metric.lineStart
+      range =
+        value.source.word(at: offset, tokenizer: tokenizer)
+        ?? offset..<min(offset + 1, value.source.count)
+    case .row:
+      if let layout {
+        return .init(anchor: layout.rowStart(for: position), head: layout.rowEnd(for: position))
       }
-      return TextOffset(value.selection.head.rawValue - 1)
+      range = value.source.line(at: offset)
+    case .line, .paragraph:
+      range = value.source.line(at: offset, paragraph: unit == .paragraph, includingBreak: true)
     }
-  }
-
-  private func forwardDeletionBoundary(
-    granularity: TextGranularity,
-    in value: TextInputValue
-  ) -> TextOffset {
-    switch granularity {
-    case .character:
-      return TextOffset(value.selection.head.rawValue + 1)
-    case .word:
-      return TextInputStringMetrics.wordBoundaryAfter(value.selection.head, in: value.text)
-    case .line:
-      let metric = TextInputStringMetrics.lineMetric(for: value.selection.head, in: value.text)
-      if value.selection.head < metric.lineEnd {
-        return metric.lineEnd
-      }
-      return TextOffset(value.selection.head.rawValue + 1)
-    }
+    return .init(anchor: TextOffset(range.lowerBound), head: TextOffset(range.upperBound))
   }
 
   private func delete(
-    range: TextRange,
-    in value: TextInputValue
+    to target: TextEditingMovement, in value: TextInputValue, traits: TextInputTraits,
+    layout: TextInputLayoutMap?, crossLine: Bool = false
   ) -> TextInputMutation {
-    let replacement = TextInputStringMetrics.replacing(
-      range: range,
-      in: value.text,
-      with: ""
-    )
-    return TextInputMutation(
-      value: TextInputValue(
-        text: replacement.text,
-        selection: .caret(at: replacement.caret)
-      ),
-      changedRange: range,
-      shouldWriteBinding: true,
-      shouldRequestFrame: true
-    )
-  }
-
-  private func copySelection(
-    in value: TextInputValue,
-    traits: TextInputTraits
-  ) -> TextInputMutation {
-    guard !traits.isSecure, !value.selection.isCollapsed else {
-      return TextInputMutation(value: value)
+    var range = value.selection.range.offsets
+    if range.isEmpty {
+      let head = value.selection.head.rawValue
+      let destination: Int
+      switch target {
+      // Backspace and forward delete remove adjacent source graphemes even
+      // where visually adjacent directional runs have different source order.
+      case .left: destination = max(0, head - 1)
+      case .right: destination = min(value.source.count, head + 1)
+      default:
+        destination =
+          move(
+            target, in: value, selecting: true, layout: layout, traits: traits
+          ).value.selection.head.rawValue
+      }
+      if crossLine && head == destination && (target == .lineStart || target == .lineEnd) {
+        return delete(
+          to: target == .lineStart ? .left : .right, in: value, traits: traits, layout: layout)
+      }
+      range = min(head, destination)..<max(head, destination)
     }
-    return TextInputMutation(
-      value: value,
-      clipboardText: TextInputStringMetrics.substring(
-        range: value.selection.range,
-        in: value.text
-      )
-    )
+    guard !range.isEmpty else { return .init(value: value) }
+    return replace(value, range: range, with: "", traits: traits)
   }
 
-  private func cutSelection(
-    in value: TextInputValue,
-    traits: TextInputTraits
+  func move(
+    _ movement: TextEditingMovement, in value: TextInputValue,
+    selecting: Bool, layout: TextInputLayoutMap?, traits: TextInputTraits
   ) -> TextInputMutation {
-    guard !traits.isSecure, !value.selection.isCollapsed else {
-      return TextInputMutation(value: value)
-    }
-    let range = value.selection.range
-    let clipboardText = TextInputStringMetrics.substring(
-      range: range,
-      in: value.text
-    )
-    let replacement = TextInputStringMetrics.replacing(
-      range: range,
-      in: value.text,
-      with: ""
-    )
-    return TextInputMutation(
-      value: TextInputValue(
-        text: replacement.text,
-        selection: .caret(at: replacement.caret)
-      ),
-      changedRange: range,
-      clipboardText: clipboardText,
-      shouldWriteBinding: true,
-      shouldRequestFrame: true
-    )
-  }
-
-  private func move(
-    _ movement: TextMovement,
-    in value: TextInputValue,
-    selecting: Bool,
-    layout: TextInputLayoutMap?
-  ) -> TextInputMutation {
-    let target: TextOffset
-    let preferredVisualColumn: Int?
+    let source = value.source
+    let head = value.selection.headPosition
+    let offset = head.offset.rawValue
+    var target = head
+    var column: Int?
+    func point(_ offset: Int) -> TextInputPosition { .init(offset: TextOffset(offset)) }
     switch movement {
-    case .left:
-      target =
-        !selecting && !value.selection.isCollapsed
-        ? value.selection.range.lowerBound
-        : TextOffset(max(0, value.selection.head.rawValue - 1))
-      preferredVisualColumn = nil
-    case .right:
-      target =
-        !selecting && !value.selection.isCollapsed
-        ? value.selection.range.upperBound
-        : TextOffset(min(value.text.count, value.selection.head.rawValue + 1))
-      preferredVisualColumn = nil
+    case .left, .right:
+      let right = movement == .right
+      if !selecting && !value.selection.isCollapsed {
+        let anchor = value.selection.anchorPosition
+        let anchorFirst: Bool
+        if let layout {
+          let a = layout.caretPoint(for: anchor)
+          let b = layout.caretPoint(for: head)
+          anchorFirst = a.y == b.y ? a.x < b.x : a.y < b.y
+        } else {
+          anchorFirst = anchor.offset < head.offset
+        }
+        target = anchorFirst == right ? head : anchor
+      } else if let layout {
+        target = layout.visualPosition(from: head, delta: right ? 1 : -1)
+      } else {
+        target = point(right ? min(offset + 1, source.count) : max(0, offset - 1))
+      }
+    case .rowStart:
+      target = layout?.rowStart(for: head) ?? point(source.line(at: offset).lowerBound)
+    case .rowEnd:
+      target = layout?.rowEnd(for: head) ?? point(source.line(at: offset).upperBound)
     case .lineStart:
-      target =
-        TextInputStringMetrics.lineMetric(
-          for: value.selection.head,
-          in: value.text
-        ).lineStart
-      preferredVisualColumn = nil
+      target = point(source.line(at: offset).lowerBound)
     case .lineEnd:
-      target =
-        TextInputStringMetrics.lineMetric(
-          for: value.selection.head,
-          in: value.text
-        ).lineEnd
-      preferredVisualColumn = nil
+      target = point(source.line(at: offset).upperBound)
+    case .paragraphStart:
+      var start = source.line(at: offset, paragraph: true).lowerBound
+      if offset == start && start > 0 {
+        start = source.line(at: start - 1, paragraph: true).lowerBound
+      }
+      target = point(start)
+    case .paragraphEnd:
+      var end = source.line(at: offset, paragraph: true).upperBound
+      if offset == end && end < source.count {
+        end = source.line(at: end + 1, paragraph: true).upperBound
+      }
+      target = point(end)
     case .documentStart:
-      target = TextOffset(0)
-      preferredVisualColumn = nil
+      target = point(0)
     case .documentEnd:
-      target = TextOffset(value.text.count)
-      preferredVisualColumn = nil
-    case .wordBackward:
-      target = TextInputStringMetrics.wordBoundaryBefore(value.selection.head, in: value.text)
-      preferredVisualColumn = nil
-    case .wordForward:
-      target = TextInputStringMetrics.wordBoundaryAfter(value.selection.head, in: value.text)
-      preferredVisualColumn = nil
-    case .up:
-      let moved = verticalMove(delta: -1, in: value, layout: layout)
-      target = moved.offset
-      preferredVisualColumn = moved.preferredVisualColumn
-    case .down:
-      let moved = verticalMove(delta: 1, in: value, layout: layout)
-      target = moved.offset
-      preferredVisualColumn = moved.preferredVisualColumn
+      target = point(source.count)
+    case .previousWord:
+      let word =
+        traits.isSecure
+        ? nil
+        : source.adjacentWord(at: offset, forward: false, tokenizer: tokenizer)
+      target = point(word?.lowerBound ?? 0)
+    case .wordEnd, .nextWord:
+      var word =
+        traits.isSecure
+        ? nil
+        : source.adjacentWord(at: offset, forward: true, tokenizer: tokenizer)
+      if movement == .nextWord, let current = word, current.contains(offset) {
+        word = source.adjacentWord(at: current.upperBound, forward: true, tokenizer: tokenizer)
+      }
+      target = point((movement == .nextWord ? word?.lowerBound : word?.upperBound) ?? source.count)
+    case .up, .down, .pageUp, .pageDown:
+      guard traits.isMultiline else { return .init(value: value) }
+      let map = layout ?? TextInputLayoutMapBuilder.build(for: value.text, width: nil)
+      let page = movement == .pageUp || movement == .pageDown
+      let distance = page ? max(1, map.viewport.size.height - 1) : 1
+      let moved = map.verticalPosition(
+        from: head, delta: movement == .up || movement == .pageUp ? -distance : distance,
+        preferredVisualColumn: value.preferredVisualColumn)
+      target = moved.position
+      column = moved.preferredVisualColumn
     }
-
     var next = value
     next.selection =
       selecting
-      ? TextSelection(anchor: value.selection.anchor, head: target)
+      ? .init(anchor: value.selection.anchorPosition, head: target)
       : .caret(at: target)
-    next.preferredVisualColumn = preferredVisualColumn
-    return TextInputMutation(value: next, shouldRequestFrame: next != value)
-  }
-
-  private func verticalMove(
-    delta: Int,
-    in value: TextInputValue,
-    layout: TextInputLayoutMap?
-  ) -> (offset: TextOffset, preferredVisualColumn: Int?) {
-    if let layout {
-      return layout.verticalOffset(
-        from: value.selection.head,
-        delta: delta,
-        preferredVisualColumn: value.preferredVisualColumn
-      )
-    }
-
-    let metric = TextInputStringMetrics.lineMetric(
-      for: value.selection.head,
-      in: value.text
+    next.preferredVisualColumn = column
+    return .init(
+      value: next,
+      shouldRequestFrame: next.selection != value.selection || column != value.preferredVisualColumn
     )
-    let preferredColumn = value.preferredVisualColumn ?? metric.column
-    let lineCount = TextInputStringMetrics.lineCount(in: value.text)
-    let targetLine = metric.lineIndex + delta
-    if targetLine < 0 { return (TextOffset(0), preferredColumn) }
-    if targetLine >= lineCount { return (TextOffset(value.text.count), preferredColumn) }
-    return (
-      TextInputStringMetrics.offset(
-        lineIndex: targetLine,
-        column: preferredColumn,
-        in: value.text
-      ),
-      preferredColumn
-    )
-  }
-
-  private func sanitizedInsertion(
-    _ text: String,
-    traits: TextInputTraits
-  ) -> String {
-    guard !traits.isMultiline else {
-      return text
-    }
-    return String(text.filter { !$0.isNewline })
   }
 }

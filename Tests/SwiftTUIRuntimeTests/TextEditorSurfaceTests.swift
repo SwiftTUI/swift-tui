@@ -183,7 +183,7 @@ struct TextEditorSurfaceTests {
     #expect(box.value == "hello world")
 
     #expect(
-      registry.dispatch(identity: identity, keyPress: KeyPress(.character("a"), modifiers: .ctrl)))
+      registry.dispatch(identity: identity, keyPress: KeyPress(.character("a"), modifiers: .alt)))
     #expect(registry.dispatch(identity: identity, keyPress: KeyPress(.character("Z"))))
     #expect(box.value == "Z")
   }

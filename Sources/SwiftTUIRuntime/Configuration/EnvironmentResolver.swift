@@ -115,7 +115,14 @@ extension RuntimeConfiguration {
     configuration.companion =
       reader.value(.companion, expecting: "auto, on or off", CompanionMode.init(rawValue:)) ?? .auto
     configuration.companionPort = port(.companionPort)
-    configuration.terminalReader = preference(.reader) == true
+    // When the interactive terminal cannot address cells, start in the
+    // sequential reader. Both --no-reader and an explicit preference win.
+    configuration.terminalReader =
+      preference(.reader)
+      ?? (isStdoutTTY && environment["TERM"]?.lowercased() == "dumb")
+    if FeatureFlags.booleanValue(environment[.kittyKeyboard]) == false {
+      configuration.keyboardReporting = .classic
+    }
 
     reader.checkProcessSettings()
     configuration.issues = reader.issues

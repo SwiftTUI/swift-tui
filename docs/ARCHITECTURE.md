@@ -48,10 +48,12 @@ actions against that committed snapshot.
 The browser and terminal reader share the `AccessibilityTextInput` selection
 in `SwiftTUIGraph/Semantics/`. `SwiftTUICore/Content/AccessibilityTextInputLayout.swift`
 converts the anchor and head from source grapheme offsets to UTF-16 code units.
-The semantic pass computes the visible caret separately from the placed text.
-`TextField` and `TextEditor` supply the selection through their content slots.
-`SecureField` omits it. The host wire carries the directed selection and cursor
-anchor for ordinary editors.
+The semantic pass uses the same placed rows as painting to find the visible
+source range, selection rectangles and directed endpoint cells. The unclipped
+head position drives scroll reveal. The screen reader announces a field or
+editor through its named control. The protected display leaf contributes no
+second text node. `SecureField` omits the source and selection, and lays out
+only its masked projection.
 
 Collection-binding `ForEach` lookup lives in
 `SwiftTUIViews/Collections/ForEachBinding.swift`. Rows share an ID-to-indices
@@ -469,14 +471,72 @@ dedicated boundary tests remain the certification evidence.
 `ControlStyleRow.swift` provides pure row composition across the bound-control,
 value-control, and menu families. Toggle and disclosure primitives retain activation,
 enablement guards, and semantic roles. `Input/TextEditorStyles.swift` surrounds
-the editor's protected content; `TextEditor.swift` owns the binding, selection,
-and scroll position. Caret navigation uses the width of the committed frame.
+the editor's protected content. `TextEditor.swift` owns the binding, selection
+and scroll position. The protected slot publishes the inner viewport after
+padding and scroll tracks, the content bounds and the ancestor clip. A scroll
+changes the transform used by the pointer, paint and accessibility passes.
 Single-line text fields keep a clipped, caret-following viewport inside their
 protected `fieldContent` slot, shared by plain, bordered, secure, and custom
 styles. Editing, layout, and caret geometry use Unicode grapheme boundaries and
 `Character.isNewline` for logical lines. Rich text attributes each whole grapheme
 to the run containing its first scalar; a style seam cannot split a glyph.
 Circular indeterminate progress composes the environment-styled `Spinner`.
+
+`SwiftTUICore/Content/TextInputLayoutMap.swift` indexes the editable rows by
+grapheme offset and affinity. Upstream keeps a shared wrap boundary on the
+preceding row and downstream places it on the next row. Logical source ranges
+retain hidden separators. The caret, wrap markers and selected separator cues
+are paint operations and do not change the source or its measured line breaks.
+`TextInputLayoutCache` keys geometry by the editor's revision, inner width,
+wrapping, writing direction, tab stops and markers. A replacement reflows the
+affected paragraphs, reusing other rows' clusters and adjusting their source,
+UTF-16 and cell origins. A binding version certifies an unchanged source.
+Unversioned bindings first check for shared string storage. Separately
+allocated values require exact UTF-8 equality because a normalization change
+can preserve Swift string equality while moving UTF-16 boundaries.
+
+The caret at a full right edge shares the last cell without shifting the
+insertion point. A selected newline uses the spare cell after a row, or
+shares its final glyph when full. A wrapped row can reserve a marker cell
+at either end of an oversized word. The source map excludes both markers
+from selection. A tab advances to the next cell stop, four cells apart by
+default. A wide grapheme in a one-cell viewport shows an ellipsis while
+retaining its entire source range, even under horizontal scrolling.
+
+The portable editor resolves directional levels per paragraph with
+[Unicode Bidirectional Algorithm](https://www.unicode.org/reports/tr9/tr9-52.html)
+data from Unicode 18.0.0. It reorders each wrapped row for the cell renderer
+and keeps graphemes intact, so one logical selection can paint several spans
+on a row. Hosts drawing these cells receive visual order. Native text controls
+use the logical source and their own layout mapping. A terminal that reorders
+cells independently, shapes cursive text or gives a glyph a different cell
+width can display a different result. Regenerate the tables with
+`python3 Scripts/generate_bidi_data.py`. Append `--check --conformance` to
+verify the committed tables against the pinned inputs and run both Unicode
+bidi test suites. `--data DIR` accepts a directory containing the five input
+files by basename for offline checks. See `Vendor/Unicode/LICENSE.txt`.
+
+`Scripts/benchmark_text_input_layout.sh` measures the optimized layout on
+200,000 ASCII characters in a 5,000-paragraph document, a single long token
+and a single paragraph of prose. It checks reuse during 100,000 navigation
+and hit-test queries, times typing, paste and resize, and reports the
+change in live heap blocks and bytes on macOS.
+
+By default, a change to a single paragraph reflows that paragraph. A
+printable edit in a long ASCII paragraph can resume at a preceding wrap
+whose first word is unchanged. If wrapping reaches the same word break
+after the edit, the remaining rows can keep their glyphs. The cache checks
+up to 16 following rows and 8 KiB of text for a matching break. For an
+unbroken sequence of ASCII letters and digits the widths of all the full
+rows are invariant. The cache updates the affected glyphs in those rows
+and resumes the shared wrapping routine for the tail. Both optimizations
+require a left-to-right paragraph.
+
+Append `--runtime` to include an 80-by-24 focused `TextEditor` in
+`RunLoopTestHarness`. This second set of timings includes event dispatch,
+layout, semantics and synchronous rendering for each navigation or edit.
+It compares small and large state-backed editors, including a bound
+selection at the midpoint of the prose, and the unversioned binding path.
 
 `Controls/SliderStyles.swift` and `StepperStyles.swift` own the value-control
 style contracts and built-ins. Numeric normalization, formatting, and typed updates remain in

@@ -1,5 +1,16 @@
 import SwiftTUICore
 
+/// How a byte stream encodes keyboard modifiers. This only selects decoding.
+/// Use ``RuntimeConfiguration/keyboardReporting`` to control negotiation.
+public enum TerminalKeyboardProtocol: String, Sendable {
+  /// Decode the common subset of VT, xterm and Kitty. Discard ambiguous modifiers.
+  case classic
+  /// Interpret modifier bit 8 as xterm Meta.
+  case xterm
+  /// Interpret modifier bit 8 as Command or Super, with separate Hyper and Meta bits.
+  case kitty
+}
+
 package enum MouseCoordinateMode: Equatable, Sendable {
   case disabled
   case cells
@@ -53,12 +64,18 @@ package enum MouseCoordinateMode: Equatable, Sendable {
 package struct ResolvedTerminalInputCapabilities: Equatable, Sendable {
   package var mouseCoordinateMode: MouseCoordinateMode
   package var pointerInputCapabilities: PointerInputCapabilities
+  package var keyboardProtocol: TerminalKeyboardProtocol
+  package var reportsRejectedPastes: Bool
 
   package init(
     mouseCoordinateMode: MouseCoordinateMode = .cells,
-    pointerInputCapabilities: PointerInputCapabilities? = nil
+    pointerInputCapabilities: PointerInputCapabilities? = nil,
+    keyboardProtocol: TerminalKeyboardProtocol = .classic,
+    reportsRejectedPastes: Bool = false
   ) {
     self.mouseCoordinateMode = mouseCoordinateMode
+    self.keyboardProtocol = keyboardProtocol
+    self.reportsRejectedPastes = reportsRejectedPastes
     self.pointerInputCapabilities =
       pointerInputCapabilities ?? mouseCoordinateMode.pointerInputCapabilities
   }

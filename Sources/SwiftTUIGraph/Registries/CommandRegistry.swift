@@ -12,7 +12,7 @@ package struct KeyBinding: Equatable, Hashable, Sendable {
   package var modifiers: EventModifiers
 
   package init(key: Key, modifiers: EventModifiers) {
-    self.key = key
+    self.key = KeyPress(key, modifiers: modifiers).shortcut.key
     self.modifiers = modifiers
   }
 

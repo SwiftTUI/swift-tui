@@ -219,6 +219,7 @@ package struct HostWireFrameModel {
   package private(set) var accessibilityNodes: [WireAccessibilityNode]
   package let accessibilityAnnouncements: [WireAnnouncement]
   package let accessibilityActionResponse: AccessibilityActionResponse?
+  package private(set) var browserEditing: BrowserEditingSnapshot?
   package let accessibilityFocusRequest: AccessibilityFocusRequest?
   package let scrollRegions: [WireScrollRegion]
   package let dragRegions: [CellRect]
@@ -231,6 +232,7 @@ package struct HostWireFrameModel {
   package func omittingAccessibilityTree() -> Self {
     var copy = self
     copy.accessibilityNodes = []
+    copy.browserEditing = nil
     return copy
   }
 
@@ -274,6 +276,7 @@ package struct HostWireFrameModel {
       WireAccessibilityNode(node, focusedIdentity: focusedIdentity)
     }
     accessibilityActionResponse = semanticSnapshot?.accessibilityActionResponse
+    browserEditing = semanticSnapshot?.browserEditing
     accessibilityFocusRequest = semanticSnapshot?.accessibilityFocusRequest
     accessibilityAnnouncements = (semanticSnapshot?.accessibilityAnnouncements ?? [])
       .map(WireAnnouncement.init)
@@ -444,6 +447,7 @@ package struct HostWireEncodingState: Sendable {
   package var geometryRevisionsEnabled: Bool
   package var sharedViewportEnabled: Bool
   package var relativeAccessibilityPathsEnabled: Bool
+  package var editingInputV2Enabled: Bool
   package var deltaEnabled: Bool
   /// Whether deltas may carry only the styles appended since their baseline,
   /// keyed by `stylesBase`. Negotiated, because the shape mis-indexes on a
@@ -464,6 +468,7 @@ package struct HostWireEncodingState: Sendable {
     geometryRevisionsEnabled: Bool = false,
     sharedViewportEnabled: Bool = false,
     relativeAccessibilityPathsEnabled: Bool = false,
+    editingInputV2Enabled: Bool = false,
     styleAppendEnabled: Bool = false,
     announcesDebugBuild: Bool = false,
     knownImageIDs: Set<ImageWireID> = [],
@@ -477,6 +482,7 @@ package struct HostWireEncodingState: Sendable {
     self.geometryRevisionsEnabled = geometryRevisionsEnabled
     self.sharedViewportEnabled = sharedViewportEnabled
     self.relativeAccessibilityPathsEnabled = relativeAccessibilityPathsEnabled
+    self.editingInputV2Enabled = editingInputV2Enabled
     self.styleAppendEnabled = styleAppendEnabled
     self.announcesDebugBuild = announcesDebugBuild
     self.knownImageIDs = knownImageIDs

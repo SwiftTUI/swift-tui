@@ -3090,6 +3090,30 @@
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
     },
+    "Tests/SwiftTUIRuntimeTests/TerminalClipboardProtocolTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUIRuntimeTests/TextEditingFixtureTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUIRuntimeTests/TextEditingJourneyTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUIRuntimeTests/TextEditorGeometryTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUIRuntimeTests/TextInputCompositionRuntimeTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
+    "Tests/SwiftTUIRuntimeTests/TextEditingPointerTests.swift": {
+      "category": "runtime-integration",
+      "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
+    },
     "Tests/SwiftTUIRuntimeTests/TextInputRuntimeIntegrationTests.swift": {
       "category": "runtime-integration",
       "reason": "Exercises the composed renderer, run loop, host, or a runtime-backed fixture."
@@ -3702,6 +3726,10 @@
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
     },
+    "Tests/SwiftTUIViewsTests/TextEditingDocumentTests.swift": {
+      "category": "view-authoring",
+      "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
+    },
     "Tests/SwiftTUIViewsTests/TextInputReducerTests.swift": {
       "category": "view-authoring",
       "reason": "Authored views, modifiers, styles and recognizers resolved against Core without a runtime host."
@@ -3805,6 +3833,10 @@
     "Platforms/CLI/Tests/SwiftTUICLITests/NativeAccessibilityPreferencesTests.swift": {
       "category": "target-contract",
       "reason": "Desktop accessibility preferences that a local terminal session inherits."
+    },
+    "Platforms/CLI/Tests/SwiftTUICLITests/NativeTextEditingServicesTests.swift": {
+      "category": "target-contract",
+      "reason": "Opt-in terminal writing services preserve locale and explicit provider scope."
     },
     "Platforms/CLI/Tests/SwiftTUICLITests/POSIXReadinessSourceTests.swift": {
       "category": "target-contract",

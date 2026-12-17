@@ -163,6 +163,11 @@ public struct ResolveContext: Equatable, Sendable {
     get { propagated.draftScrollPositionRegistry }
     set { propagated.draftScrollPositionRegistry = newValue }
   }
+  /// The committed registry resolves editor proxies and async completions.
+  package var liveKeyHandlerRegistry: KeyHandlerRegistry? {
+    propagated.liveKeyHandlerRegistry ?? draftKeyHandlerRegistry
+  }
+
   /// The registry that receives committed scroll geometry and published
   /// registrations — the pre-draft ("live") instance, surviving the frame
   /// head's draft-registry replacement the way `invalidationProxy` does.
@@ -220,6 +225,7 @@ public struct ResolveContext: Equatable, Sendable {
   /// through to the *draft* registry, and imperative bridges resume talking to
   /// an instance that is discarded at the end of the frame.
   package struct DraftSurvivingRegistries {
+    fileprivate var keyHandler: KeyHandlerRegistry?
     fileprivate var scrollPosition: ScrollPositionRegistry?
     fileprivate var focusBinding: FocusBindingRegistry?
     fileprivate var gesture: GestureRegistry?
@@ -228,6 +234,7 @@ public struct ResolveContext: Equatable, Sendable {
   /// Captures the registries that must outlive the frame head's draft swap.
   package func capturingDraftSurvivingRegistries() -> DraftSurvivingRegistries {
     DraftSurvivingRegistries(
+      keyHandler: draftKeyHandlerRegistry,
       scrollPosition: draftScrollPositionRegistry,
       focusBinding: draftFocusBindingRegistry,
       gesture: draftGestureRegistry
@@ -243,6 +250,9 @@ public struct ResolveContext: Equatable, Sendable {
     from captured: DraftSurvivingRegistries
   ) -> Self {
     var seeded = self
+    if seeded.propagated.liveKeyHandlerRegistry == nil {
+      seeded.propagated.liveKeyHandlerRegistry = captured.keyHandler
+    }
     if seeded.propagated.liveScrollPositionRegistry == nil {
       seeded.propagated.liveScrollPositionRegistry = captured.scrollPosition
     }
@@ -869,6 +879,8 @@ extension ResolveContext {
     /// member of ``RuntimeRegistrationSet``: `replacingRuntimeRegistrations`
     /// must leave it untouched so it survives frame-draft replacement.
     package var liveScrollPositionRegistry: ScrollPositionRegistry?
+    /// Editor readers route to the committed handler after the draft swap.
+    package var liveKeyHandlerRegistry: KeyHandlerRegistry?
     /// See ``ResolveContext/liveFocusBindingRegistry``. Same draft-survival
     /// contract as `liveScrollPositionRegistry`.
     package var liveFocusBindingRegistry: FocusBindingRegistry?
@@ -1161,6 +1173,7 @@ extension ResolveContext {
       && lhs.draftFocusedValuesRegistry == rhs.draftFocusedValuesRegistry
       && lhs.draftScrollPositionRegistry == rhs.draftScrollPositionRegistry
       && lhs.propagated.liveScrollPositionRegistry == rhs.propagated.liveScrollPositionRegistry
+      && lhs.propagated.liveKeyHandlerRegistry == rhs.propagated.liveKeyHandlerRegistry
       && lhs.propagated.liveFocusBindingRegistry == rhs.propagated.liveFocusBindingRegistry
       && lhs.propagated.liveGestureRegistry == rhs.propagated.liveGestureRegistry
       && lhs.draftPreferenceObservationRegistry == rhs.draftPreferenceObservationRegistry

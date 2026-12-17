@@ -2,7 +2,7 @@ import SwiftTUICore
 
 /// One layout and semantic graph, presented to the terminal and its browser companion.
 /// Owned by the scene's main-actor runtime, like POSIXTerminalHost itself.
-package final class SharedSceneHost: LayoutConfigurationHost,
+package final class SharedSceneHost: LayoutConfigurationHost, BrowserEditingHost,
   SemanticFrameHost, TerminalCommandHost,
   TerminalCursorFocusHost, TerminalInputCapabilityProviding,
   ClipboardWritingHost, ClipboardReadingHost,
@@ -17,6 +17,11 @@ package final class SharedSceneHost: LayoutConfigurationHost,
   private var lastGrid: CellSize?
   private var viewportRevision: UInt64 = 1
   private var repaintTerminal = true
+
+  package var browserEditingConnection: BrowserEditingConnection? {
+    guard browserIsConnected() else { return nil }
+    return (browser as? any BrowserEditingHost)?.browserEditingConnection
+  }
 
   package init(
     terminal: any HostMetricsProvider,
@@ -151,15 +156,18 @@ package final class SharedSceneHost: LayoutConfigurationHost,
             detail: String(describing: error)))
       }
     }
+    // The terminal reader can retain a semantic frame across detachment.
+    // Only the browser connection owns its clipboard text and edit grants.
+    var terminalFrame = frame
+    terminalFrame.semantics.browserEditing = nil
     guard terminalIsAttached else {
       if let reader = terminal as? TerminalReaderHost {
-        _ = try reader.present(frame, terminalAttached: false)
+        _ = try reader.present(terminalFrame, terminalAttached: false)
       }
       return metrics
     }
     do {
       if let target = terminal as? any SemanticFrameHost {
-        var terminalFrame = frame
         if repaintTerminal { terminalFrame.rasterDamage = nil }
         metrics = try target.present(terminalFrame)
       } else if let target = terminal as? any DamageAwareHost {
@@ -201,6 +209,16 @@ package final class SharedSceneHost: LayoutConfigurationHost,
 
   @MainActor
   package func readClipboard() throws -> String? {
+    try readClipboard(primary: false)
+  }
+
+  @MainActor
+  package func readPrimarySelection() throws -> String? {
+    try readClipboard(primary: true)
+  }
+
+  @MainActor
+  private func readClipboard(primary: Bool) throws -> String? {
     // Browser paste arrives from that browser. Never read the server's clipboard
     // on behalf of an attached browser or a task launched by its input. While no
     // terminal is attached, the browser is the only client.
@@ -208,12 +226,29 @@ package final class SharedSceneHost: LayoutConfigurationHost,
     if InputDispatchContext.origin == .terminal,
       let reader = terminal as? TerminalReaderHost, reader.externalReaderOutput != nil
     {
-      return try reader.readClipboard()
+      return try primary ? reader.readPrimarySelection() : reader.readClipboard()
     }
     guard terminalIsAttached else { return nil }
     guard let host = terminal as? any ClipboardReadingHost else {
       throw ClipboardFailure(.noClipboard)
     }
-    return try host.readClipboard()
+    return try primary ? host.readPrimarySelection() : host.readClipboard()
+  }
+}
+
+extension SharedSceneHost: EditorClipboardWritingHost {
+  @MainActor
+  package func writeEditorClipboard(_ text: String) throws -> EditorClipboardOutcome {
+    if InputDispatchContext.origin == .terminal,
+      let reader = terminal as? TerminalReaderHost, reader.externalReaderOutput != nil
+    {
+      return try reader.writeEditorClipboard(text)
+    }
+    let usesBrowser = InputDispatchContext.origin == .browser || !terminalIsAttached
+    let host: (any HostMetricsProvider)? = usesBrowser ? browser : terminal
+    guard let host = host as? any ClipboardWritingHost else {
+      throw ClipboardFailure(.noClipboard)
+    }
+    return try editorClipboardWrite(text, to: host)
   }
 }

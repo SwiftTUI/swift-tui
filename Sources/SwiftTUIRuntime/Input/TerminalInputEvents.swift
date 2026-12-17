@@ -25,6 +25,10 @@ public struct MouseEvent: Equatable, Sendable {
 
   /// Captured at input ingress and retained through the application queue.
   package var hostGeometryStamp: HostGeometryStamp?
+  /// Zero means the device does not report an identifier or tap count.
+  package var pointerID = 0
+  package var clickCount = 0
+  package var isTouch = false
 
   public var kind: Kind
   public var location: PointerLocation
@@ -74,6 +78,8 @@ public struct MouseEvent: Equatable, Sendable {
     lhs.kind == rhs.kind
       && lhs.location == rhs.location
       && lhs.modifiers == rhs.modifiers
+      && lhs.pointerID == rhs.pointerID && lhs.clickCount == rhs.clickCount
+      && lhs.isTouch == rhs.isTouch
       && lhs.hostGeometryStamp == rhs.hostGeometryStamp
   }
 }
@@ -89,6 +95,16 @@ public struct PasteEvent: Equatable, Sendable {
   public init(content: String) {
     self.content = content
   }
+
+  /// A runtime reader delivers a size rejection in input order. Carry no
+  /// source text and keep the event distinct from an intentional empty paste.
+  package private(set) var rejected = false
+
+  package static let oversized: Self = {
+    var event = Self(content: "")
+    event.rejected = true
+    return event
+  }()
 }
 
 /// A normalized terminal input event.

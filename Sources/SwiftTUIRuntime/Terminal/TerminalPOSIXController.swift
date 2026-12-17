@@ -121,6 +121,8 @@ import Synchronization
 
       var rawAttributes = currentAttributes
       unsafe cfmakeraw(&rawAttributes)
+      // Preserve Ctrl+S/Q and Ctrl+C/Z as input for the owning app.
+      rawAttributes.c_iflag &= ~tcflag_t(IXON | IXOFF)
       // VMIN = 1, VTIME = 0 at the platform's own indices (Darwin 16/17;
       // glibc 6/5, where 16 is VEOL2). The c_cc tuple has no
       // named elements, so write through its bytes; cc_t is one byte.
@@ -129,7 +131,9 @@ import Synchronization
         unsafe controls[Int(VTIME)] = 0
       }
 
-      guard unsafe tcsetattr(input, TCSAFLUSH, &rawAttributes) == 0 else {
+      // A reader switch or scene handoff can leave input on this fd.
+      // Do not discard it during the transition.
+      guard unsafe tcsetattr(input, TCSANOW, &rawAttributes) == 0 else {
         throw TerminalHostError.failedToSetAttributes(errno: errno)
       }
 

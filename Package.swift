@@ -699,6 +699,7 @@ let package = Package(
     .testTarget(
       name: "EntryPointLaunchTests",
       dependencies: [
+        "SwiftTUITestSupport",
         "SwiftTUIArguments",
         "SwiftTUICore",
         .target(

@@ -19,21 +19,21 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 | Module | Top-level | All public |
 |---|---:|---:|
 | `SwiftTUI` | 1 | 3 |
-| `SwiftTUIRuntime` | 52 | 484 |
+| `SwiftTUIRuntime` | 53 | 500 |
 | `SwiftTUIProfiling` | 9 | 52 |
-| `SwiftTUIViews` | 435 | 2670 |
+| `SwiftTUIViews` | 452 | 2875 |
 | `SwiftTUIAnimatedImage` | 6 | 46 |
-| `SwiftTUIArguments` | 4 | 61 |
+| `SwiftTUIArguments` | 4 | 64 |
 | `SwiftTUIPTYPrimitives` | 7 | 41 |
-| `SwiftTUITerminalCLI` | 5 | 22 |
+| `SwiftTUITerminalCLI` | 6 | 25 |
 | `SwiftTUICLIAttach` | 1 | 6 |
 | `SwiftTUICLI` | 0 | 0 |
 | `SwiftTUIWASI` | 2 | 8 |
 | `SwiftTUIWebHost` | 3 | 17 |
 | `SwiftTUIWebHostCLI` | 1 | 2 |
-| `SwiftTUICore` | 43 | 296 |
+| `SwiftTUICore` | 46 | 307 |
 | `SwiftTUIPrimitives` | 198 | 1688 |
-| `SwiftTUIGraph` | 78 | 645 |
+| `SwiftTUIGraph` | 78 | 662 |
 | `SwiftTUIPTYCPrimitives` | 0 | 0 |
 | `SwiftTUIPlatformIO` | 1 | 19 |
 | `SwiftTUITestSupport` | 0 | 0 |
@@ -46,7 +46,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIRuntime
 
-### Canonical surface (52)
+### Canonical surface (53)
 
 - `AnyScene` — struct — 3 members
 - `App` — protocol — 3 members
@@ -66,7 +66,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `InputEvent` — enum — 6 members
 - `InputReader` — class — 3 members
 - `InputReading` — protocol — 1 member
-- `KeyParser` — struct — 2 members
+- `KeyParser` — struct — 4 members
 - `MouseButton` — enum — 3 members
 - `MouseEvent` — struct — 15 members
 - `Never` — extension — 2 members
@@ -77,7 +77,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `RunLoop` — class — 11 members
 - `RunLoopExitReason` — enum — 5 members
 - `RunLoopResult` — struct — 4 members
-- `RuntimeConfiguration` — struct — 61 members
+- `RuntimeConfiguration` — struct — 69 members
 - `RuntimeIssueSink` — extension — 1 member
 - `RuntimeRenderMode` — enum — 9 members
 - `Scene` — protocol — 2 members
@@ -93,8 +93,9 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `TerminalGraphicsCapabilities` — struct — 13 members
 - `TerminalHost` — protocol — 10 members
 - `TerminalHostError` — enum — 8 members
-- `TerminalInputParser` — struct — 3 members
+- `TerminalInputParser` — struct — 4 members
 - `TerminalInputReading` — protocol — 1 member
+- `TerminalKeyboardProtocol` — enum — 4 members
 - `TerminalSurfaceRenderer` — struct — 3 members
 - `TupleScene` — struct — 2 members
 - `VariadicScene` — struct — 2 members
@@ -117,7 +118,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 
 ## SwiftTUIViews
 
-### Canonical surface (435)
+### Canonical surface (452)
 
 - `AccessibilityAdjustmentDirection` — enum — 2 members
 - `AccessibilityAnnouncer` — enum — 1 member
@@ -252,7 +253,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `EnvironmentKey` — protocol — 2 members
 - `EnvironmentReader` — struct — 1 member
 - `EnvironmentTransformModifier` — struct
-- `EnvironmentValues` — struct — 37 members
+- `EnvironmentValues` — struct — 40 members
 - `EnvironmentWritingModifier` — struct
 - `EquatableView` — struct — 2 members
 - `ExclusiveGesture` — struct — 6 members
@@ -312,6 +313,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `KeyframeTrackContent` — protocol — 4 members
 - `KeyframeTrackContentBuilder` — enum — 8 members
 - `KeyframeTrackContentSequence` — struct — 1 member
+- `KeyPress` — extension — 1 member
 - `KeyPressMatch` — struct — 3 members
 - `KeyPressModifier` — struct
 - `Label` — struct — 3 members
@@ -392,7 +394,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `PlainTextEditorStyle` — struct — 3 members
 - `PlainTextFieldStyle` — struct — 3 members
 - `PointerHoverModifier` — struct
-- `PointerPath` — struct — 9 members
+- `PointerPath` — struct — 19 members
 - `PopoverAttachmentAnchor` — enum — 2 members
 - `PopoverStyle` — protocol — 4 members
 - `PopoverStyleConfiguration` — struct — 4 members
@@ -497,13 +499,29 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `TerminalHandoffError` — enum — 4 members
 - `TerminationRequestModifier` — struct
 - `Text` — struct — 37 members
-- `TextEditor` — struct — 2 members
+- `TextEditingCommand` — struct — 57 members
+- `TextEditingDictionary` — struct — 3 members
+- `TextEditingKeymap` — struct — 11 members
+- `TextEditingMovement` — enum — 18 members
+- `TextEditingResult` — enum — 5 members
+- `TextEditingScroll` — enum — 7 members
+- `TextEditingServiceRequest` — struct — 12 members
+- `TextEditingServiceResponse` — enum — 4 members
+- `TextEditingServices` — struct — 7 members
+- `TextEditingUnit` — enum — 5 members
+- `TextEditor` — struct — 3 members
+- `TextEditorActions` — struct — 5 members
+- `TextEditorBoundary` — enum — 2 members
+- `TextEditorOptions` — struct — 21 members
+- `TextEditorReader` — struct — 1 member
+- `TextEditorSelection` — struct — 7 members
 - `TextEditorStyle` — protocol — 7 members
 - `TextEditorStyleConfiguration` — struct — 7 members
 - `TextField` — struct — 2 members
 - `TextFieldStyle` — protocol — 4 members
 - `TextFieldStyleConfiguration` — struct — 15 members
 - `TextFigure` — struct — 8 members
+- `TextWordTokenizer` — struct — 4 members
 - `TimelineSchedule` — protocol — 5 members
 - `TimelineScheduleMode` — enum — 2 members
 - `TimelineView` — struct — 4 members
@@ -539,7 +557,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `VerticalAlignmentGuideModifier` — struct
 - `VerticalControlGroupStyle` — struct — 3 members
 - `VerticalEdge` — enum — 1 member
-- `View` — protocol — 240 members
+- `View` — protocol — 244 members
 - `ViewBuilder` — enum — 10 members
 - `ViewModifier` — protocol — 7 members
 - `ViewModifierContent` — struct — 1 member
@@ -573,7 +591,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `CompletionsCommand` — struct — 13 members
 - `standardOutputIsATTY()` — func
 - `SwiftTUICommand` — protocol — 13 members
-- `SwiftTUIOptions` — struct — 31 members
+- `SwiftTUIOptions` — struct — 34 members
 
 ## SwiftTUIPTYPrimitives
 
@@ -593,13 +611,14 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 > carry `public` access but do not establish a supported direct import.
 > See the module map for re-export paths and symbol classifications below.
 
-### Canonical surface (5)
+### Canonical surface (6)
 
 - `RenderOnce` — enum — 4 members
 - `SignalReader` — class — 3 members
 - `SwiftTUILauncher` — enum — 4 members
 - `TerminalRunner` — enum — 4 members
-- `TerminalRunnerError` — enum — 2 members
+- `TerminalRunnerError` — enum — 3 members
+- `TextEditingServices` — extension — 1 member
 
 ## SwiftTUICLIAttach
 
@@ -640,7 +659,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 > carry `public` access but do not establish a supported direct import.
 > See the module map for re-export paths and symbol classifications below.
 
-### Canonical surface (40)
+### Canonical surface (43)
 
 - `AccessibilityAnnouncement` — struct — 3 members
 - `AccessibilityFocusRequest` — struct — 5 members
@@ -679,6 +698,9 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `SelectionRoute` — struct — 3 members
 - `SemanticSnapshot` — struct — 12 members
 - `TextCluster` — struct — 3 members
+- `TextEditorAffinity` — enum — 2 members
+- `TextEditorWrapping` — enum — 3 members
+- `TextEditorWritingDirection` — enum — 3 members
 - `TextLayoutLine` — struct — 4 members
 - `TextLayoutOptions` — struct — 5 members
 - `TextLayoutResult` — struct — 4 members
@@ -915,7 +937,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `AccessibilityRole` — enum — 39 members
 - `AccessibilitySortDirection` — enum — 5 members
 - `AccessibilityTextEdit` — struct — 4 members
-- `AccessibilityTextInput` — class — 4 members
+- `AccessibilityTextInput` — class — 8 members
 - `AccessibilityTextKind` — enum — 5 members
 - `AccessibilityVisualContent` — struct — 2 members
 - `ActionScope` — protocol
@@ -930,7 +952,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `DynamicPropertyInvalidationLease` — class — 1 member
 - `DynamicPropertyUpdateResult` — enum — 3 members
 - `EnvironmentSnapshot` — struct — 5 members
-- `EventModifiers` — struct — 5 members
+- `EventModifiers` — struct — 9 members
 - `FocusedValueKey` — protocol — 1 member
 - `FocusedValues` — struct — 3 members
 - `FocusRegion` — struct — 4 members
@@ -941,7 +963,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `GestureRecognizerPhase` — enum — 7 members
 - `Invalidating` — protocol — 1 member
 - `Key` — enum — 17 members
-- `KeyPress` — struct — 3 members
+- `KeyPress` — struct — 11 members
 - `KeyPressResult` — enum — 2 members
 - `LifecycleMetadata` — struct — 6 members
 - `MatchedGeometryConfig` — struct — 5 members
@@ -953,7 +975,7 @@ For products, supported imports, and re-export reachability, see [PUBLIC_MODULE_
 - `PreferenceKey` — protocol — 3 members
 - `RouteID` — struct — 4 members
 - `RouteKind` — enum — 2 members
-- `RuntimeIssue` — struct — 131 members
+- `RuntimeIssue` — struct — 132 members
 - `RuntimeIssueSeverity` — enum — 3 members
 - `RuntimeIssueSink` — struct — 2 members
 - `RuntimeRegistrationDiagnostics` — struct — 5 members

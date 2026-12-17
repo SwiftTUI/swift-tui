@@ -93,6 +93,38 @@ struct HostWireTotalityTests {
     #expect(nodes.first?["textSelection"] == nil)
   }
 
+  @Test("an editor panel borrows the browser cursor without hiding selection or placement")
+  func panelCursor() throws {
+    var frame = Self.fullyPopulatedFrame()
+    frame.semantics.accessibilityNodes[0].hidden = false
+    frame.semantics.accessibilityNodes[0].isEnabled = true
+    frame.semantics.accessibilityNodes[0].role = .textEditor
+    func encoded(_ negotiated: Bool) throws -> [String: Any] {
+      var state = HostWireCapabilities(editingInputV2: negotiated)
+        .negotiatedEncodingState(epochID: 1)
+      return try Self.decodedSurfaceFrame(
+        HostWireFrameEncoder.encode(
+          HostWireFrameModel(frame.hostProjection),
+          fallbackBackground: TerminalAppearance.fallback.backgroundColor,
+          state: &state))
+    }
+    func node(_ record: [String: Any]) throws -> [String: Any] {
+      try #require((record["accessibilityTree"] as? [[String: Any]])?.first)
+    }
+    let open = try encoded(true)
+    let visible = try node(open)
+    #expect(visible["cursorAnchor"] == nil)
+    #expect(visible["textSelection"] as? [Int] == [4, 1])
+    let editing = try #require(open["editingInputV2"] as? [String: Any])
+    #expect(editing["caret"] as? [Int] == [3, 0, 1, 1])
+    #expect(editing["selectionRects"] as? [[Int]] == [[0, 0, 4, 1]])
+    let legacy = try node(encoded(false))
+    #expect(legacy["cursorAnchor"] as? [Int] == [1, 0])
+    frame.semantics.browserEditing = nil
+    let closed = try node(encoded(true))
+    #expect(closed["cursorAnchor"] as? [Int] == [1, 0])
+  }
+
   @Test("emitted wire vocabularies equal the frozen manifest sets")
   func emittedWireVocabulariesEqualTheFrozenManifestSets() {
     #expect(
@@ -133,8 +165,10 @@ struct HostWireTotalityTests {
 
   @Test("a fully-populated full frame emits exactly the manifest key sets")
   func fullFrameEmitsExactlyTheManifestSurface() throws {
-    var state = HostWireCapabilities(geometryRevisions: true, sharedViewport: true)
-      .negotiatedEncodingState(epochID: 1)
+    var state = HostWireCapabilities(
+      geometryRevisions: true, sharedViewport: true, editingInputV2: true
+    )
+    .negotiatedEncodingState(epochID: 1)
     state.announcesDebugBuild = true
     let record = try Self.decodedSurfaceFrame(
       HostWireFrameEncoder.encode(
@@ -151,6 +185,13 @@ struct HostWireTotalityTests {
     )
     #expect(record["version"] as? Int == 4)
     #expect(record["debugBuild"] as? Bool == true)
+    let editing = try #require(record["editingInputV2"] as? [String: Any])
+    #expect(Set(editing.keys) == HostContract.editingInputV2Fields)
+    let capture = try #require(editing["capture"] as? [[String: Any]])
+    #expect(capture.compactMap { $0["modifiers"] as? Int } == [9, 4])
+    #expect(editing["generation"] as? String == "2")
+    #expect(editing["acknowledged"] as? String == "3")
+    #expect((editing["clipboard"] as? [String: Any])?["text"] as? String == "abcd")
     #expect(record["dragRegions"] as? [[Int]] == [[0, 0, 2, 1]])
 
     let styles = try #require(record["styles"] as? [Any])
@@ -261,7 +302,8 @@ struct HostWireTotalityTests {
     // be exact, and `stylesBase` appears only under a negotiated
     // `styleAppend` — so the fully-populated delta is a fully-negotiated one.
     var state = HostWireCapabilities(
-      acceptsDeltaFrames: true, styleAppend: true, geometryRevisions: true, sharedViewport: true
+      acceptsDeltaFrames: true, styleAppend: true, geometryRevisions: true, sharedViewport: true,
+      editingInputV2: true
     )
     .negotiatedEncodingState(epochID: 2)
     _ = HostWireFrameEncoder.encode(
@@ -535,6 +577,19 @@ struct HostWireTotalityTests {
       rasterDamage: damage,
       preferredLayoutSize: CellSize(width: 9, height: 8)
     )
+    frame.semantics.browserEditing = .init(
+      target: "fixture-token", generation: 2, revision: 6, acknowledged: 3, accepted: true,
+      capture: [
+        .init(.arrowRight, modifiers: [.command, .shift]), .init(.character("z"), modifiers: .ctrl),
+      ],
+      editor: .textEditor, editable: true, panelActive: true,
+      clipboard: .init(id: 7, operation: .cut, text: "abcd", clientID: nil),
+      placement: .init(
+        selection: 0..<4, insertionOffset: 4,
+        anchorBounds: .init(origin: .zero, size: .init(width: 1, height: 1)),
+        caretBounds: .init(origin: .init(x: 3, y: 0), size: .init(width: 1, height: 1)),
+        selectionRects: [.init(origin: .zero, size: .init(width: 4, height: 1))],
+        visibleRange: 0..<6))
     frame.semantics.accessibilityFocusRequest = .init(
       generation: UInt64.max, target: "fixture-token")
     frame.semantics.accessibilityActionResponse = .init(

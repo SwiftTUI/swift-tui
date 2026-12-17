@@ -8,11 +8,10 @@ public import SwiftTUICore
 /// surface itself, plus the enabled and focus state; a style surrounds that
 /// slot with chrome rather than rebuilding it.
 ///
-/// The primitive keeps everything inside the slot: the text binding, editing
-/// keys, selection, the caret and its wrapped movement, scrolling, the single
-/// focus stop the editor exposes, and the accessibility role. The slot's
-/// measured viewport drives caret navigation, so padding a style adds is
-/// accounted for.
+/// The primitive owns the binding, editing commands, selection, scrolling,
+/// focus stop and accessibility role. Its inner viewport drives wrapping,
+/// page movement, pointer placement and the visible selection bounds.
+/// Padding and reserved scroll tracks reduce the space for text.
 ///
 /// Three built-ins ship. ``RoundedBorderTextEditorStyle`` frames the surface,
 /// ``AutomaticTextEditorStyle`` is a fixed alias of it, and
@@ -96,9 +95,10 @@ extension TextEditorStyle where Self: AnyObject {
 public struct TextEditorStyleConfiguration: Sendable {
   /// The protected editing surface.
   ///
-  /// It hosts the editor's scrolling text, selection, and caret. Place it in
-  /// the style body; its measured width is what wrapped caret movement uses,
-  /// so any padding or border a style adds is taken into account.
+  /// Place it once in the style body. The editor uses the available width
+  /// to wrap text and the visible height to move by pages. An unwrapped
+  /// editor also scrolls horizontally. Leave room around the content for a
+  /// custom border so it cannot cover a glyph or the caret at a row edge.
   public struct EditorContent: View, Sendable {
     package let payload: CapturedSubviewPayload
 
@@ -111,9 +111,9 @@ public struct TextEditorStyleConfiguration: Sendable {
 
     /// Creates inert editing content for a style fixture.
     ///
-    /// It mirrors the live shape, a vertical scroll view over the text, with
-    /// no focus stop, selection, caret, or key handling, so a style test can
-    /// render a body without a live editor.
+    /// The fixture uses a vertical scroll view over the text, with no focus
+    /// stop, selection, caret or key handling. A style test can render it
+    /// without a live editor.
     ///
     /// - Parameter displayText: The text the inert surface shows.
     @_spi(StyleFixtures)

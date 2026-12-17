@@ -1,1 +1,1 @@
-caps:{"acceptsDeltaFrames":true,"styleAppend":true,"geometryRevisions":true,"sharedViewport":true,"relativeAccessibilityPaths":true}
+caps:{"acceptsDeltaFrames":true,"styleAppend":true,"geometryRevisions":true,"sharedViewport":true,"relativeAccessibilityPaths":true,"editingInputV2":true,"editingConvention":"unknownBrowser"}

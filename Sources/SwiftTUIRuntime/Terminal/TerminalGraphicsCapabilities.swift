@@ -216,32 +216,14 @@ func parseWindowSizeResponse(
   return .init(width: values[1], height: values[0])
 }
 
-/// Extracts the flags value from a kitty keyboard protocol flags report
-/// (`ESC [ ? <flags> u`). The probe buffer may also hold the piggybacked
-/// primary-device-attributes report (`ESC [ ? … c`), so every `ESC [ ?`
-/// occurrence is tested until one terminates in `u` with a purely numeric
-/// parameter.
-func parseKittyKeyboardFlagsReport(
-  from bytes: [UInt8]
-) -> Int? {
-  guard let response = terminalStrictUTF8String(from: bytes) else {
-    return nil
-  }
-
-  var remainder = response
-  while let prefixRange = remainder.firstLiteralRange(of: "\u{001B}[?") {
-    let suffix = remainder[prefixRange.upperBound...]
-    let digits = suffix.prefix(while: \.isNumber)
-    let terminatorIndex = digits.endIndex
-    if terminatorIndex < suffix.endIndex,
-      suffix[terminatorIndex] == "u",
-      let flags = Int(digits)
-    {
-      return flags
-    }
-    remainder = String(suffix)
-  }
-  return nil
+/// Query replies are private CSI envelopes. Use the input framer to avoid
+/// treating a pasted trace or an OSC payload as a positive capability.
+func parseKittyKeyboardFlagsReport(from bytes: [UInt8]) -> Int? {
+  guard String(validating: bytes, as: UTF8.self) != nil else { return nil }
+  var scanner = TerminalInputParser()
+  scanner.collectsKeyboardReplies = true
+  _ = scanner.feed(bytes)
+  return scanner.keyboardFlagsReply
 }
 
 func parseDECPrivateModeReport(

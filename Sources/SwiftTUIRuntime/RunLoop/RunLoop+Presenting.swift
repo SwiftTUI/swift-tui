@@ -32,7 +32,12 @@ extension RunLoop {
     else { return try present() }
 
     let point: CellPoint?
-    if runtimeConfiguration.cursorFollowsFocus {
+    if let focus = focusTracker.currentFocusIdentity,
+      liveKeyHandlerRegistry.textEditor(identity: focus)?.panelActive == true
+    {
+      // The prompt renders its own insertion marker while borrowing focus.
+      point = nil
+    } else if runtimeConfiguration.cursorFollowsFocus {
       point = AccessibilityRuntimePolicy().focusedCursorPoint(
         in: artifacts.semanticSnapshot, focusedIdentity: focusTracker.currentFocusIdentity)
     } else {
@@ -86,6 +91,7 @@ extension RunLoop {
   ) -> SemanticSnapshot {
     var enriched = snapshot
     enriched.accessibilityActionResponse = latestAccessibilityActionResponse
+    enriched.browserEditing = browserEditingSnapshot(for: snapshot)
     guard !snapshot.scrollRoutes.isEmpty else { return enriched }
     enriched.scrollRoutes = liveScrollPositionRegistry.routesWithCurrentOffsets(
       snapshot.scrollRoutes
@@ -104,6 +110,11 @@ extension RunLoop {
       }),
       node.textInput != nil || node.role == .secureField
     else {
+      return nil
+    }
+    if let viewport = semanticSnapshot.textInputViewports[focusedIdentity],
+      let point = node.cursorAnchor, !viewport.clippedViewportRect.contains(point)
+    {
       return nil
     }
     return node.cursorAnchor

@@ -47,6 +47,19 @@ import SwiftTUIViews
     renderMode: RuntimeRenderMode?
   ) {
     self.host = host
+    #if !canImport(WASILibc)
+      if let terminal = host as? POSIXTerminalHost {
+        if runtimeConfiguration.keyboardReporting != .automatic {
+          terminal.keyboardReporting = runtimeConfiguration.keyboardReporting
+        }
+        if let hint = runtimeConfiguration.keyboardProtocolHint {
+          terminal.keyboardProtocolHint = hint
+        }
+        if terminal.inputSuspensionGate == nil {
+          terminal.inputSuspensionGate = terminalInputReader as? any TerminalInputSuspending
+        }
+      }
+    #endif
     self.terminalInputReader = terminalInputReader
     self.signalReader = signalReader
     self.scheduler = scheduler

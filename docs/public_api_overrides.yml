@@ -133,6 +133,26 @@ classifications:
     - SwiftTUIViews.TerminalHandoffError
     - SwiftTUIViews.Text
     - SwiftTUIViews.TextEditor
+    - SwiftTUIViews.TextEditingCommand
+    - SwiftTUIViews.TextEditingDictionary
+    - SwiftTUIViews.TextEditingKeymap
+    - SwiftTUIViews.TextEditingMovement
+    - SwiftTUIViews.TextEditingResult
+    - SwiftTUIViews.TextEditingScroll
+    - SwiftTUIViews.TextEditingServiceRequest
+    - SwiftTUIViews.TextEditingServiceResponse
+    - SwiftTUIViews.TextEditingServices
+    - SwiftTUIViews.TextEditingUnit
+    - SwiftTUIViews.TextEditorActions
+    - SwiftTUIViews.TextEditorBoundary
+    - SwiftTUIViews.TextEditorOptions
+    - SwiftTUIViews.TextEditorReader
+    - SwiftTUIViews.TextEditorSelection
+    - SwiftTUIViews.TextWordTokenizer
+    - SwiftTUICore.TextEditorAffinity
+    - SwiftTUICore.TextEditorWrapping
+    - SwiftTUICore.TextEditorWritingDirection
+    - SwiftTUIRuntime.TerminalKeyboardProtocol
     - SwiftTUIViews.TextField
     - SwiftTUIViews.TextFigure
     - SwiftTUIViews.Toggle
@@ -919,8 +939,10 @@ classifications:
     # type or the stdlib). Surfaced from the `Module@Other.symbols.json`
     # extension graphs and classified explicitly for shipped products.
     - SwiftTUIProfiling.Scene
+    - SwiftTUITerminalCLI.TextEditingServices
     - SwiftTUIViews.ActionScope
     - SwiftTUIViews.Duration
+    - SwiftTUIViews.KeyPress
     - SwiftTUIViews.LinearGradient
     - SwiftTUIViews.Never
     - SwiftTUIViews.RadialGradient

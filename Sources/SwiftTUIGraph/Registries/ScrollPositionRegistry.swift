@@ -160,6 +160,14 @@ package final class ScrollPositionRegistry: Equatable {
   /// A supported command is intentional even when its requested offset is already current.
   /// Keep it through registration republication and target refinement, then consume it in sync.
   private var pendingExplicitScrollRoutes: Set<Identity> = []
+  private var pendingTextInputReveal: Identity?
+
+  /// A cursor command at a boundary can leave the source offset unchanged.
+  /// It must still return to a caret that wheel browsing moved offscreen.
+  package func requestTextInputReveal(_ identity: Identity) {
+    pendingTextInputReveal = identity
+    requestDeferredCommandFrame(for: identity)
+  }
 
   package init() {}
 
@@ -997,6 +1005,8 @@ package final class ScrollPositionRegistry: Equatable {
 
     let explicitScrollRoutes = pendingExplicitScrollRoutes
     pendingExplicitScrollRoutes.removeAll(keepingCapacity: true)
+    let requestedReveal = pendingTextInputReveal
+    pendingTextInputReveal = nil
 
     guard let focusedIdentity,
       let focusedRegion = focusRegions.first(where: { $0.identity == focusedIdentity })
@@ -1058,12 +1068,23 @@ package final class ScrollPositionRegistry: Equatable {
 
       // Focus regions are viewport-clamped; reveal the unclamped target frame.
       let targetRect = focusedTarget?.rect ?? inheritedRect ?? revealRect
+      // A scroll offset transforms screen coordinates but leaves the
+      // content-space cursor alone. A reflow can change the viewport while
+      // leaving that cursor in the same cell, so include its size as well.
       let revealKey = ScrollRevealAnchor(
         focusedIdentity: focusedIdentity,
-        cursorAnchor: followsCursor ? focusedCursorAnchor : nil
+        cursorAnchor: followsCursor
+          ? focusedCursorAnchor.map {
+            CellPoint(
+              x: SaturatingConversion.subtracting($0.x, route.contentBounds.origin.x),
+              y: SaturatingConversion.subtracting($0.y, route.contentBounds.origin.y))
+          } : nil,
+        viewportSize: followsCursor ? route.viewportRect.size : nil
       )
       let previousReveal = lastRevealAnchors[route.identity]
-      let isFreshReveal = previousReveal != revealKey
+      let isFreshReveal =
+        previousReveal != revealKey
+        || (followsCursor && requestedReveal == focusedIdentity)
       lastRevealAnchors[route.identity] = revealKey
       let currentOffset = registration.currentOffset()
       let placedOffset = layoutOffset(
@@ -1480,4 +1501,5 @@ package final class ScrollPositionRegistry: Equatable {
 private struct ScrollRevealAnchor: Equatable {
   var focusedIdentity: Identity
   var cursorAnchor: CellPoint?
+  var viewportSize: CellSize?
 }

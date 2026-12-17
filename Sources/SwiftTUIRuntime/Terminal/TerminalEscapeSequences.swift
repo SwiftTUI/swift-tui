@@ -26,12 +26,10 @@ enum TerminalEscapeSequences {
   static let disableBracketedPaste = "\u{001B}[?2004l"
   static let disableAllMouseMotion = "\u{001B}[?1003l"
   static let resetStyle = "\u{001B}[0m"
-  // Kitty keyboard protocol: push flag 1 (disambiguate escape codes) onto
-  // the enhancement stack / pop one entry back off. The stack is
-  // per-screen, so pushing after entering the alternate screen and popping
-  // before leaving it means even an unclean exit cannot leave the user's
-  // shell (main screen) in enhanced mode on a compliant terminal.
-  static let pushKittyKeyboardEnhancements = "\u{001B}[>1u"
+  // Kitty keyboard flags 1 (disambiguation) and 4 (alternate keys).
+  // A partial implementation may need a second push with flag 1 alone.
+  static let pushKittyKeyboardEnhancements = "\u{001B}[>5u"
+  static let pushKittyKeyboardDisambiguation = "\u{001B}[>1u"
   static let popKittyKeyboardEnhancements = "\u{001B}[<u"
 
   /// DECSTBM — set the vertical scroll region to rows `top...bottom`,
@@ -114,10 +112,12 @@ enum TerminalEscapeSequences {
   static func processExitReset(
     mouseCoordinateMode: MouseCoordinateMode,
     hoverEnabled: Bool,
-    kittyKeyboardPushed: Bool
+    kittyKeyboardPushed: Bool,
+    endingSynchronizedOutput: Bool = true
   ) -> String {
-    // A partial frame may have left synchronized output active.
-    var reset = endSynchronizedOutput
+    // Crash cleanup cannot join the writer to check for a partial frame.
+    // Orderly teardown can, and Kitty warns about an unmatched mode stop.
+    var reset = endingSynchronizedOutput ? endSynchronizedOutput : ""
     if mouseCoordinateMode.reportsMouseInput {
       reset += disableMouseReporting(
         mouseCoordinateMode: mouseCoordinateMode,

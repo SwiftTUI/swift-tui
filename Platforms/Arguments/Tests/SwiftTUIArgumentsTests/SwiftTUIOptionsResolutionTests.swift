@@ -4,6 +4,45 @@ import Testing
 @testable import SwiftTUIArguments
 
 struct SwiftTUIOptionsResolutionTests {
+  @Test("Keyboard negotiation, proxy hints and the kill switch resolve independently")
+  func keyboardReporting() throws {
+    let defaults = try SwiftTUIOptions.parse([]).runtimeConfiguration(
+      environment: [:], isStdoutTTY: true)
+    #expect(defaults.keyboardReporting == .automatic)
+    #expect(defaults.keyboardProtocolHint == nil)
+    #expect(!defaults.inspectKeyboard)
+    let options = try SwiftTUIOptions.parse([
+      "--keyboard-reporting", "kitty", "--keyboard-protocol", "xterm", "--inspect-keyboard",
+    ])
+    let explicit = options.runtimeConfiguration(environment: [:], isStdoutTTY: true)
+    #expect(explicit.keyboardReporting == .kitty)
+    #expect(explicit.keyboardProtocolHint == .xterm)
+    #expect(explicit.inspectKeyboard)
+    let disabled = options.runtimeConfiguration(
+      environment: ["SWIFTTUI_KITTY_KEYBOARD": "0"], isStdoutTTY: true)
+    #expect(disabled.keyboardReporting == .classic)
+    #expect(disabled.keyboardProtocolHint == .xterm)
+    #expect(throws: (any Error).self) {
+      try SwiftTUIOptions.parse(["--keyboard-protocol", "guess"])
+    }
+    #expect(throws: (any Error).self) {
+      try SwiftTUIOptions.parse(["--keyboard-reporting", "xterm"])
+    }
+  }
+
+  @Test("An interactive dumb terminal defaults to the reader unless explicitly disabled")
+  func readerOnLimitedTerminal() throws {
+    let environment = ["TERM": "dumb"]
+    let options = try SwiftTUIOptions.parse([])
+    #expect(
+      options.runtimeConfiguration(environment: environment, isStdoutTTY: true).terminalReader)
+    #expect(
+      !options.runtimeConfiguration(environment: environment, isStdoutTTY: false).terminalReader)
+    let explicit = try SwiftTUIOptions.parse(["--no-reader"])
+    #expect(
+      !explicit.runtimeConfiguration(environment: environment, isStdoutTTY: true).terminalReader)
+  }
+
   @Test(
     "web presentation wins over JSON from flags or environment", arguments: [false, true],
     [false, true])

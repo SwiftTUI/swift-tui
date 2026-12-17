@@ -39,6 +39,7 @@ private struct DrawPhaseProjection {
   var environmentSnapshot: EnvironmentSnapshot
   var bounds: CellRect
   var layoutMetadata: LayoutMetadata
+  var contentViewport: CellRect?
   var drawMetadata: DrawMetadata
   var isTransient: Bool
   var drawEffects: DrawEffects
@@ -489,6 +490,11 @@ extension DrawExtractor {
     projection: DrawPhaseProjection,
     effectiveOpacity: Double
   ) -> DrawCommand {
+    if let presentation = projection.layoutMetadata.textInputPresentation {
+      return presentation.draw(
+        bounds: projection.bounds, viewport: projection.contentViewport,
+        style: textStyle(from: projection.drawMetadata, effectiveOpacity: effectiveOpacity))
+    }
     if let roll = projection.drawMetadata.textRoll, roll.isRolling, roll.text == content {
       // A content-transition roll in flight: the intermediate glyphs of
       // each column, per-column dimmed, as rich-text runs in the node's
@@ -700,6 +706,7 @@ extension DrawExtractor {
       environmentSnapshot: placed.environmentSnapshot,
       bounds: placed.bounds,
       layoutMetadata: placed.layoutMetadata,
+      contentViewport: placed.placementMetadata.parentScrollViewportRect,
       drawMetadata: placed.drawMetadata,
       isTransient: placed.isTransient,
       drawEffects: placed.drawEffects,

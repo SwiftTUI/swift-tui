@@ -147,7 +147,7 @@ extension FrameworkStressUnicodeTextEditingTests {
 
     let mutation = TextInputReducer().reduce(
       value,
-      command: .move(.wordBackward, selecting: false),
+      command: .move(.previousWord, selecting: false),
       traits: .multiline,
       layout: nil
     )
@@ -356,9 +356,9 @@ extension FrameworkStressUnicodeTextEditingTests {
       layout: display.layoutMap
     ).value
 
-    #expect(shortLine.selection == .caret(at: TextOffset(5)))
+    #expect(shortLine.selection == .caret(at: TextOffset(5), affinity: .upstream))
     #expect(shortLine.preferredVisualColumn == 4)
-    #expect(longLine.selection == .caret(at: TextOffset(10)))
+    #expect(longLine.selection == .caret(at: TextOffset(10), affinity: .upstream))
     #expect(longLine.preferredVisualColumn == 4)
   }
 }

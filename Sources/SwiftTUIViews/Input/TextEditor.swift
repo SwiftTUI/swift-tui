@@ -1,14 +1,32 @@
 import SwiftTUICore
 
-/// A focusable multiline text editor that accepts terminal keyboard input.
+/// A multiline plain-text editor with directed selection, history and remappable commands.
+///
+/// A displayed row may end at a soft wrap. Use a selection binding to preserve
+/// which side of a wrap owns the caret. Use a distinct view identity for
+/// each document when switching between anonymous bindings with equal values.
 public struct TextEditor: PrimitiveView, IterativeResolvableView {
+  /// The document being edited.
   public var text: Binding<String>
+  private let selection: Binding<TextEditorSelection?>?
   @State private var scrollPosition = ScrollCellOffset.zero
   @State private var textInputValue = TextInputValue()
+  @State(initialValueFactory: { TextEditingSession() }, dormantPolicy: .transient)
+  private var editingSession: TextEditingSession
   private let authoringScope: StateOwnerScope?
 
+  /// Creates an editor with its initial caret at the end of the document.
   public init(text: Binding<String>) {
     self.text = text
+    selection = nil
+    authoringScope = currentStateOwnerScope()
+  }
+
+  /// Creates an editor with a two-way selection. Set the selection to nil
+  /// to request the natural caret at the end without changing focus.
+  public init(text: Binding<String>, selection: Binding<TextEditorSelection?>) {
+    self.text = text
+    self.selection = selection
     authoringScope = currentStateOwnerScope()
   }
 
@@ -37,79 +55,36 @@ extension TextEditor {
       isEnabled: isEnabled,
       isFocused: isFocused && showsFocusEffect
     )
-    let synchronizedValue = textInputValue.synchronized(with: text.wrappedValue)
-
-    // The movement layout map must wrap at the same width the inner `Text`
-    // actually renders at, so Up/Down move the caret by VISUAL line. That width
-    // is only known after layout places the editor, so the closure reads it at
-    // key-dispatch time from the last committed frame, which is the frame on
-    // the screen. It is `nil` (unwrapped, one visual line per logical line)
-    // only before the first commit.
     let ownerIdentity = context.identity
-    let graph = context.viewGraph
-    registerTextInputBinding(
-      text,
-      value: $textInputValue,
-      traits: .multiline,
-      layout: { [weak graph] value in
-        TextInputDisplay(
-          value: value,
-          traits: .multiline,
-          prompt: nil,
-          isFocused: isFocused,
-          cursorFollowsFocus: cursorFollowsFocus,
-          width: graph?.committedTextInputContentWidths[ownerIdentity]
-        ).layoutMap
-      },
-      authoringScope: authoringScope,
-      in: context
-    )
-
-    // Text performs visible wrapping. Carry the source caret offset to semantic
-    // extraction, where the current placed width is available even on the first
-    // frame and immediately after a resize.
-    let display = TextInputDisplay(
-      value: synchronizedValue,
-      traits: .multiline,
-      prompt: nil,
-      isFocused: isFocused,
-      cursorFollowsFocus: cursorFollowsFocus,
-      width: nil
-    )
+    let editor = registerTextInputBinding(
+      text, value: $textInputValue, session: editingSession, selection: selection,
+      traits: .multiline, isFocused: isFocused, authoringScope: authoringScope, in: context)
+    let synchronizedValue = editor.displayValue
+    let options = editor.options.layout
+    let panel = editor.panelPresentation
+    let presentation = TextInputLayoutContent(
+      text: synchronizedValue.text, selection: synchronizedValue.selection,
+      options: options, cache: editingSession.cache,
+      isFocused: isFocused && !panel.capturesInput, cursorFollowsFocus: cursorFollowsFocus,
+      spellingRanges: editingSession.spellingRanges, revision: editingSession.displayRevision)
 
     let position = $scrollPosition
     let configuration = TextEditorStyleConfiguration(
       editorContent: .init(stateOwnerScope: authoringScope) {
-        ScrollView(.vertical, position: position) {
-          VStack(alignment: .leading, spacing: 0) {
-            TextInputContent(
-              displayText: display.displayText,
-              displayRuns: display.displayRuns,
-              ownerIdentity: ownerIdentity,
-              caretAnchor: display.caretAnchor,
-              wrappedCaretOffset: synchronizedValue.selection.head.rawValue,
-              accessibilityText: .init(
-                text: synchronizedValue.text,
-                anchor: synchronizedValue.selection.anchor.rawValue,
-                head: synchronizedValue.selection.head.rawValue)
-            )
+        ScrollView(
+          options.wrapping == .none ? [.horizontal, .vertical] : .vertical, position: position
+        ) {
+          TextInputContent(presentation: presentation, ownerIdentity: ownerIdentity)
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(chrome.foregroundStyle)
             .opacity(chrome.opacity)
-          }
-          // The caret map must wrap at the width the text is placed at. The
-          // scroll body proposes its viewport minus a reserved indicator
-          // track and any scroll-style insets, which the ScrollView's own
-          // width does not reflect, so the content fills that proposal and
-          // names the editor whose width it has.
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .layoutMetadata(LayoutMetadata().holdingTextInputContent(of: ownerIdentity))
         }
         .fittingContent()
         .focusable(false)
         // Wrapping, scrolling, and the caret map remain one protected slot.
         // Measuring inside the viewport also handles arbitrary style padding.
         .ambientTextAttributesReset()
+        .overlay(alignment: panel.alignment) { panel }
       },
       isEnabled: isEnabled,
       isFocused: isFocused,
@@ -131,8 +106,7 @@ extension TextEditor {
       // through the scroll role, and caret-driven scrolling uses the editor's own
       // scroll-position binding, none of which need descendant focus regions.
       metadata.sealsFocusDescendants = true
-      metadata.accessibilityControl = .init(
-        actions: [.focus, .setValue, .editText, .selectText], value: .text(text.wrappedValue))
+      metadata = editor.accessibilityMetadata(metadata)
       return ResolvedNode(
         identity: context.identity,
         kind: .view(.textEditor),

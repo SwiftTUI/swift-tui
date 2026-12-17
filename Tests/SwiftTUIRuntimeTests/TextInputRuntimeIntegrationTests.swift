@@ -1,7 +1,7 @@
 import Testing
 
 @testable import SwiftTUICore
-@testable import SwiftTUIRuntime
+@_spi(Host) @testable import SwiftTUIRuntime
 @testable import SwiftTUIViews
 
 @MainActor
@@ -42,7 +42,7 @@ struct TextInputRuntimeIntegrationTests {
     #expect(runtime.runLoop.handleKeyPress(KeyPress(.arrowLeft, modifiers: .shift)) == nil)
     #expect(runtime.runLoop.handleKeyPress(KeyPress(.character("?"), modifiers: .shift)) == nil)
     #expect(box.value == ";.-:_?AZ!@?")
-    #expect(runtime.runLoop.handleKeyPress(KeyPress(.character("a"), modifiers: .ctrl)) == nil)
+    #expect(runtime.runLoop.handleKeyPress(KeyPress(.character("a"), modifiers: .alt)) == nil)
     #expect(runtime.runLoop.handleKeyPress(KeyPress(.character("Z"), modifiers: .shift)) == nil)
     #expect(box.value == "Z")
   }
@@ -326,7 +326,12 @@ struct TextInputRuntimeIntegrationTests {
       let row = try #require(surface.lines.firstIndex { $0.contains("Z") })
       let column = try #require(surface.lines[row].firstIndex(of: "Z"))
       let prefix = String(surface.lines[row][..<column])
-      let expected = CellPoint(x: prefix.reduce(0) { $0 + cellWidth(of: $1) } + 1, y: row)
+      // A full row has no spare cell. The logical stop is still after
+      // the last grapheme, with its terminal cursor on the final cell.
+      let viewport = try #require(
+        runtime.runLoop.routingSemanticSnapshot.textInputViewports[identity])
+      let end = prefix.reduce(0) { $0 + cellWidth(of: $1) } + 1
+      let expected = CellPoint(x: min(end, viewport.viewportRect.maxX - 1), y: row)
       let node = try #require(
         runtime.runLoop.routingSemanticSnapshot.accessibilityNodes.first {
           $0.identity == identity
@@ -336,13 +341,14 @@ struct TextInputRuntimeIntegrationTests {
     }
   }
 
-  @Test("TextEditor runtime Ctrl+A selects all before replacement")
-  func textEditorRuntimeCtrlASelectsAllBeforeReplacement() throws {
+  @Test("TextEditor classic runtime Ctrl+A selects all before replacement")
+  func textEditorClassicCtrlASelectsAllBeforeReplacement() throws {
     let box = PasteTextBox()
     box.value = "hello"
     let identity = testIdentity("SelectAllTextEditor")
     let runLoop = makeTextInputRunLoop {
       TextEditor(text: box.binding())
+        .textEditingKeymap(.classic)
         .id(identity)
         .frame(width: 20, height: 5)
     }
@@ -369,7 +375,7 @@ struct TextInputRuntimeIntegrationTests {
     try renderInitial(runLoop.runLoop)
     _ = runLoop.runLoop.focusTracker.setFocus(to: identity)
 
-    #expect(runLoop.runLoop.handleKeyPress(KeyPress(.character("a"), modifiers: .ctrl)) == nil)
+    #expect(runLoop.runLoop.handleKeyPress(KeyPress(.character("a"), modifiers: .alt)) == nil)
     let reason = runLoop.runLoop.handleKeyPress(KeyPress(.character("c"), modifiers: .ctrl))
 
     #expect(reason == nil)
@@ -391,7 +397,7 @@ struct TextInputRuntimeIntegrationTests {
     try renderInitial(runLoop.runLoop)
     _ = runLoop.runLoop.focusTracker.setFocus(to: identity)
 
-    #expect(runLoop.runLoop.handleKeyPress(KeyPress(.character("a"), modifiers: .ctrl)) == nil)
+    #expect(runLoop.runLoop.handleKeyPress(KeyPress(.character("a"), modifiers: .alt)) == nil)
     let reason = runLoop.runLoop.handleKeyPress(KeyPress(.character("x"), modifiers: .ctrl))
 
     #expect(reason == nil)
@@ -435,7 +441,7 @@ struct TextInputRuntimeIntegrationTests {
     try renderInitial(runLoop.runLoop)
     _ = runLoop.runLoop.focusTracker.setFocus(to: identity)
 
-    #expect(runLoop.runLoop.handleKeyPress(KeyPress(.character("a"), modifiers: .ctrl)) == nil)
+    #expect(runLoop.runLoop.handleKeyPress(KeyPress(.character("a"), modifiers: .alt)) == nil)
     _ = runLoop.runLoop.handleKeyPress(KeyPress(.character("c"), modifiers: .ctrl))
     _ = runLoop.runLoop.handleKeyPress(KeyPress(.character("x"), modifiers: .ctrl))
 
@@ -579,10 +585,20 @@ private struct PasteTextEditorFixture: View {
 
 @MainActor
 private func makeTextInputRunLoop<V: View>(
+  host suppliedHost: TextInputRuntimeTerminalHost? = nil,
+  browser: EditingFrameHost? = nil,
   @ViewBuilder content: @escaping () -> V
 ) -> (runLoop: RunLoop<Int, V>, host: TextInputRuntimeTerminalHost) {
   let terminalSize = CellSize(width: 40, height: 8)
-  let host = TextInputRuntimeTerminalHost(surfaceSizeProvider: { terminalSize })
+  let host = suppliedHost ?? TextInputRuntimeTerminalHost(surfaceSizeProvider: { terminalSize })
+  let presentationHost: any HostMetricsProvider
+  if let browser {
+    let shared = SharedSceneHost(terminal: host, terminalIsAttached: true)
+    shared.attachBrowser(browser, isConnected: { true })
+    presentationHost = shared
+  } else {
+    presentationHost = host
+  }
   let rootIdentity = testIdentity("TextInputRuntimeRoot")
   var environmentValues = EnvironmentValues()
   environmentValues.terminalAppearance = host.appearance
@@ -590,7 +606,7 @@ private func makeTextInputRunLoop<V: View>(
   let focusTracker = FocusTracker(invalidationIdentities: [rootIdentity])
   let runLoop = RunLoop(
     rootIdentity: rootIdentity,
-    host: host,
+    host: presentationHost,
     terminalInputReader: TextInputRuntimeInputReader(),
     signalReader: TextInputRuntimeSignalReader(),
     scheduler: FrameScheduler(),
@@ -623,7 +639,7 @@ private func surfaceText(_ host: TextInputRuntimeTerminalHost) -> String {
   host.latestSurface?.lines.joined(separator: "\n") ?? ""
 }
 
-private final class TextInputRuntimeTerminalHost: TerminalHost,
+private class TextInputRuntimeTerminalHost: TerminalHost,
   ClipboardWritingHost, ClipboardReadingHost,
   TerminalCursorFocusHost
 {
@@ -701,5 +717,279 @@ private final class TextInputRuntimeSignalReader: SignalReading {
     AsyncStream { continuation in
       continuation.finish()
     }
+  }
+}
+
+private final class EditingFrameHost: TextInputRuntimeTerminalHost, SemanticFrameHost,
+  BrowserEditingHost
+{
+  var lease = InputConnectionLease()
+  var negotiated = true
+  var browserEditingConnection: BrowserEditingConnection? {
+    negotiated ? .init(lease: lease, convention: .apple) : nil
+  }
+
+  private(set) var editing: BrowserEditingSnapshot?
+
+  @discardableResult
+  func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
+    editing = frame.semantics.browserEditing
+    return try present(frame.raster)
+  }
+}
+
+private func browserEvent(
+  _ name: String, sequence: UInt64, at snapshot: BrowserEditingSnapshot,
+  lease: InputConnectionLease,
+  _ payload: String
+) throws -> RuntimeEvent {
+  let target = HostWireFrameEncoder.jsonString(snapshot.target)
+  let fields =
+    "\"target\":\(target),\"generation\":\"\(snapshot.generation)\",\"sequence\":\"\(sequence)\""
+  let record = try #require(
+    BrowserEditingInput(
+      recordName: name, json: "{\(fields),\(payload)}", convention: .apple))
+  return .editing(record, lease: lease)
+}
+
+@MainActor
+@Suite
+struct BrowserEditingRuntimeTests {
+  @Test(
+    "A browser is acknowledged only on a negotiated surface and stale editing never reaches another focus"
+  )
+  func focusLease() throws {
+    let first = PasteTextBox()
+    let second = PasteTextBox()
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    host.negotiated = false
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      TabTraversalTextFieldFixture(first: first, second: second)
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    #expect(host.editing == nil)
+    host.negotiated = true
+    _ = loop.focusTracker.setFocus(to: testIdentity("TabTraversalTextField", "First"))
+    loop.scheduler.requestInput()
+    try renderPending(loop)
+    let snapshot = try #require(host.editing)
+    #expect(snapshot.editor == .textField)
+    #expect(snapshot.editable)
+    #expect(snapshot.capture.contains(KeyPress(.character("a"), modifiers: .command)))
+    let content =
+      "\"revision\":\"\(snapshot.revision)\","
+      + #""phase":"insert","start":0,"end":0,"replacement":"a","anchor":1,"head":1"#
+    let edit = try browserEvent("textEdit2", sequence: 1, at: snapshot, lease: host.lease, content)
+    loop.handle(edit)
+    try renderPending(loop)
+    #expect(first.value == "a")
+    #expect(second.value.isEmpty)
+    #expect(host.editing?.accepted == true)
+    #expect(host.editing?.acknowledged == 1)
+    #expect(host.editing?.generation == snapshot.generation)
+    #expect(host.editing?.revision != snapshot.revision)
+    loop.handle(edit)
+    try renderPending(loop)
+    #expect(first.setCount == 1)
+    loop.handle(
+      try browserEvent("textEdit2", sequence: 2, at: snapshot, lease: host.lease, content))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == false)
+    #expect(host.editing?.acknowledged == 2)
+
+    _ = loop.focusTracker.setFocus(to: testIdentity("TabTraversalTextField", "Second"))
+    try renderPending(loop)
+    #expect(host.editing?.target != snapshot.target)
+    #expect(host.editing?.generation != snapshot.generation)
+    let staleKey = try browserEvent(
+      "key2", sequence: 3, at: snapshot, lease: host.lease,
+      #""key":"character","character":"x","phase":"press","modifiers":0"#)
+    loop.handle(staleKey)
+    try renderPending(loop)
+    #expect(host.editing?.accepted == false)
+    #expect(host.editing?.acknowledged == 3)
+    #expect(first.value == "a")
+    #expect(second.value.isEmpty)
+    let secondFocus = try #require(host.editing)
+    loop.handle(
+      try browserEvent(
+        "textEdit2", sequence: 4, at: secondFocus, lease: host.lease,
+        "\"revision\":\"\(secondFocus.revision)\",\"command\":\"menu\""))
+    try renderPending(loop)
+    let current = try #require(host.editing)
+    #expect(current.panelActive)
+    let staleLease = try browserEvent(
+      "key2", sequence: 5, at: current, lease: host.lease,
+      #""key":"character","character":"x","phase":"press","modifiers":0"#)
+    host.lease.retire()
+    host.lease = .init()
+    loop.handle(staleLease)
+    loop.scheduler.requestInput()
+    try renderPending(loop)
+    #expect(host.editing?.acknowledged == 0)
+    #expect(host.editing?.generation != current.generation)
+    #expect(host.editing?.panelActive == false)
+    #expect(second.value.isEmpty)
+  }
+
+  @Test("Browser capture combines ancestor interception, application commands and control bindings")
+  func capture() throws {
+    let box = PasteTextBox()
+    let fired = PasteTextBox()
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      Panel(id: "browser-panel") {
+        PasteTextEditorFixture(box: box)
+      }
+      .onKeyPress(.character("k"), modifiers: [.command, .ctrl]) { _ in
+        fired.value += "k"
+        return .handled
+      }
+      .keyCommand("Save", key: .character("s"), modifiers: .command) { fired.value += "s" }
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    _ = loop.focusTracker.setFocus(to: testIdentity("PasteTextEditor"))
+    try renderPending(loop)
+    let snapshot = try #require(host.editing)
+    #expect(snapshot.editor == .textEditor)
+    #expect(snapshot.capture.contains(KeyPress(.arrowLeft, modifiers: .command)))
+    #expect(snapshot.capture.contains(KeyPress(.character("k"), modifiers: [.ctrl, .command])))
+    #expect(snapshot.capture.contains(KeyPress(.character("s"), modifiers: .command)))
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 1, at: snapshot, lease: host.lease,
+        #""key":"character","character":"K","phase":"press","modifiers":12"#))
+    try renderPending(loop)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 2, at: snapshot, lease: host.lease,
+        #""key":"character","character":"s","phase":"press","modifiers":8"#))
+    try renderPending(loop)
+    #expect(fired.value == "ks")
+    #expect(box.value.isEmpty)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 3, at: snapshot, lease: host.lease,
+        #""key":"character","character":"ы","alternate":"s","phase":"press","modifiers":8"#))
+    try renderPending(loop)
+    #expect(fired.value == "kss")
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 4, at: snapshot, lease: host.lease,
+        #""key":"character","character":"x","phase":"press","modifiers":63"#))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == false)
+    #expect(box.value.isEmpty)
+  }
+
+  @Test(
+    "A browser secure proxy exposes no selection, editing geometry, clipboard export or history")
+  func secureProxy() throws {
+    let box = PasteTextBox()
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) { PasteSecureFieldFixture(box: box) }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    _ = loop.focusTracker.setFocus(to: testIdentity("PasteSecureField"))
+    try renderPending(loop)
+    let initial = try #require(host.editing)
+    #expect(initial.editor == .secureField)
+    #expect(initial.editable)
+    loop.handle(
+      try browserEvent(
+        "textEdit2", sequence: 1, at: initial, lease: host.lease,
+        "\"revision\":\"\(initial.revision)\","
+          + #""phase":"commit","start":0,"end":0,"replacement":"private","anchor":7,"head":7"#))
+    try renderPending(loop)
+    #expect(box.value == "private")
+    let snapshot = try #require(host.editing)
+    #expect(snapshot.accepted)
+    #expect(snapshot.placement == nil)
+    let wire = try HostWireFrameEncoder.encodeBrowserEditing(snapshot)
+    #expect(!wire.contains("private"))
+    for (index, payload) in [
+      #""command":"undo""#, #""command":"cut""#, #""command":"copy""#, #""command":"menu""#,
+      #""phase":"selection","start":0,"end":0,"replacement":"","anchor":0,"head":7"#,
+      #""phase":"paste","start":0,"end":0,"replacement":"x","anchor":0,"head":0,"dropX":0,"dropY":0"#,
+    ].enumerated() {
+      loop.handle(
+        try browserEvent(
+          "textEdit2", sequence: UInt64(index + 2), at: snapshot, lease: host.lease,
+          "\"revision\":\"\(snapshot.revision)\",\(payload)"))
+      try renderPending(loop)
+      #expect(host.editing?.accepted == false)
+      #expect(host.editing?.clipboard == nil)
+      #expect(box.value == "private")
+    }
+  }
+
+  @Test("A browser cut is conditional on its client's correlated clipboard result")
+  func conditionalCut() throws {
+    let box = PasteTextBox()
+    box.value = "a😀b"
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let terminal = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: terminal, browser: host) {
+      PasteTextEditorFixture(box: box)
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    _ = loop.focusTracker.setFocus(to: testIdentity("PasteTextEditor"))
+    try renderPending(loop)
+    let snapshot = try #require(host.editing)
+    loop.handle(
+      try browserEvent(
+        "textEdit2", sequence: 1, at: snapshot, lease: host.lease,
+        "\"revision\":\"\(snapshot.revision)\","
+          + #""phase":"selection","start":0,"end":0,"replacement":"","anchor":3,"head":1"#))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == true)
+    let selection = try #require(host.editing)
+    let cut = "\"revision\":\"\(selection.revision)\",\"command\":\"cut\""
+    loop.handle(try browserEvent("textEdit2", sequence: 2, at: selection, lease: host.lease, cut))
+    try renderPending(loop)
+    let request = try #require(host.editing?.clipboard)
+    #expect(request.operation == .cut)
+    #expect(request.text == "😀")
+    #expect(request.clientID == ObjectIdentifier(host.lease))
+    #expect(box.value == "a😀b")
+    #expect(host.clipboardWrites.isEmpty)
+    #expect(terminal.latestSurface != nil)
+    #expect(terminal.editing == nil)
+    #expect(terminal.clipboardWrites.isEmpty)
+    let success = "\"requestID\":\"\(request.id)\",\"outcome\":\"confirmed\""
+    loop.handle(
+      try browserEvent(
+        "clipboardResult2", sequence: 3, at: selection, lease: .init(), success))
+    try renderPending(loop)
+    #expect(box.value == "a😀b")
+    #expect(host.editing?.clipboard?.id == request.id)
+    loop.handle(
+      try browserEvent(
+        "clipboardResult2", sequence: 3, at: selection, lease: host.lease,
+        "\"requestID\":\"\(request.id)\",\"outcome\":\"denied\""))
+    try renderPending(loop)
+    #expect(box.value == "a😀b")
+    #expect(host.editing?.clipboard == nil)
+    loop.handle(try browserEvent("textEdit2", sequence: 4, at: selection, lease: host.lease, cut))
+    try renderPending(loop)
+    let next = try #require(host.editing?.clipboard)
+    #expect(next.id != request.id)
+    loop.handle(
+      try browserEvent(
+        "clipboardResult2", sequence: 5, at: selection, lease: host.lease, success))
+    try renderPending(loop)
+    #expect(box.value == "a😀b")
+    #expect(host.editing?.accepted == false)
+    loop.handle(
+      try browserEvent(
+        "clipboardResult2", sequence: 6, at: selection, lease: host.lease,
+        "\"requestID\":\"\(next.id)\",\"outcome\":\"confirmed\""))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == true)
+    #expect(box.value == "ab")
+    #expect(host.editing?.clipboard == nil)
   }
 }

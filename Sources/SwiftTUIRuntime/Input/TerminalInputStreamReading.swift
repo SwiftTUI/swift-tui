@@ -121,19 +121,22 @@ package func readTerminalInputChunk(
 
 package func drainAvailableTerminalInput(
   from fileDescriptor: Int32,
-  maxBytesPerRead: Int
+  maxBytesPerRead: Int,
+  maxBytesPerDrain: Int = .max
 ) -> TerminalInputDrainResult {
   // A non-positive budget can drain nothing; it neither finishes the stream
   // nor repeats empty reads.
-  guard maxBytesPerRead > 0 else {
+  guard maxBytesPerRead > 0, maxBytesPerDrain > 0 else {
     return TerminalInputDrainResult(bytes: [], shouldFinish: false)
   }
   var input: [UInt8] = []
 
-  while true {
+  // Yield to the decoder and suspension gate even under a continuous
+  // paste. A readable descriptor causes another readiness callback.
+  while input.count < maxBytesPerDrain {
     switch readTerminalInputChunk(
       from: fileDescriptor,
-      maxBytes: maxBytesPerRead
+      maxBytes: min(maxBytesPerRead, maxBytesPerDrain - input.count)
     ) {
     case .bytes(let bytes):
       input.append(contentsOf: bytes)
@@ -155,6 +158,7 @@ package func drainAvailableTerminalInput(
       )
     }
   }
+  return TerminalInputDrainResult(bytes: input, shouldFinish: false)
 }
 
 /// A Win32 code is unsigned. In particular, access denied (5) has the same

@@ -10,12 +10,25 @@
 /// and none will fire until `body` returns — so the probe reads an
 /// uncontended descriptor and real terminals answer in milliseconds.
 package protocol TerminalInputSuspending: Sendable {
+  /// A second decoder must not begin in the middle of a paste or control string.
+  var hasIncompleteEnvelope: Bool { get }
   func withInputSuspended<T>(_ body: () throws -> T) rethrows -> T
   /// Returns bytes read by a capability probe to the ordinary input decoder.
   /// Call inside the suspension window, before descriptor reading resumes.
   /// The decoder discards protocol replies and retains interleaved user input
   /// and incomplete sequences in their original order.
   func replayProbeInput(_ bytes: [UInt8])
+  /// Keep the wire dialect in effect during a negotiation window. The host
+  /// may have switched protocols by the time this reader starts draining.
+  func replayProbeInput(_ bytes: [UInt8], keyboardProtocol: TerminalKeyboardProtocol)
+}
+
+extension TerminalInputSuspending {
+  package var hasIncompleteEnvelope: Bool { false }
+
+  package func replayProbeInput(_ bytes: [UInt8], keyboardProtocol: TerminalKeyboardProtocol) {
+    replayProbeInput(bytes)
+  }
 }
 
 /// Extends descriptor-probe suspension across an awaited terminal handoff.

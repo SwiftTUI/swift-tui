@@ -43,7 +43,7 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
   }
 
   package func process(_ event: InputEvent) throws -> (events: [InputEvent], exit: Bool) {
-    if case .key(let press) = event, press.key == .functionKey(12) {
+    if case .key(let press) = event, press == KeyPress(.functionKey(12)) {
       line = ""
       rejectedLine = false
       try setReading(!host.isReading)
@@ -53,7 +53,10 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
     let host = sceneHub?.selectedHost ?? self.host
     switch event {
     case .key(let press):
-      if press.modifiers.contains(.ctrl), case .character(let char) = press.key {
+      guard press.modifiers.intersection([.command, .hyper, .meta]).isEmpty else {
+        return ([], false)
+      }
+      if press.modifiers == .ctrl, case .character(let char) = press.shortcut.key {
         if char == "c" || (char == "d" && line.isEmpty) {
           line = ""
           host.commands.editor = nil
@@ -69,8 +72,13 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
         }
         return ([], false)
       }
+      if let text = press.metadata.committedText {
+        try append(text)
+        return ([], false)
+      }
+      guard press.modifiers.isEmpty || press.modifiers == .shift else { return ([], false) }
       switch press.key {
-      case .return:
+      case .return where press.modifiers.isEmpty:
         try host.echo("\r\n")
         if rejectedLine {
           line = ""
@@ -116,27 +124,33 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
           requests.append(.accessibility(.init(actionTarget: target, action: .accessibilityFocus)))
         }
         return (sceneHub?.route(requests) ?? requests, false)
-      case .escape:
+      case .escape where press.modifiers.isEmpty:
         line = ""
         rejectedLine = false
         host.commandIsBeingTyped = false
         host.commands.editor = nil
         try host.emit("\nCommand and draft canceled.")
         try host.prompt()
-      case .backspace, .delete:
+      case .backspace where press.modifiers.isEmpty, .delete where press.modifiers.isEmpty:
         if !line.isEmpty {
           line.removeLast()
           if !host.commands.protectsInput { try host.echo("\u{8} \u{8}") }
         }
         host.commandIsBeingTyped = !line.isEmpty
-      case .character(let char): try append(String(char))
+      case .character(let char):
+        if press.modifiers == .shift, case .character(let shifted) = press.metadata.shiftedKey {
+          try append(String(shifted))
+        } else {
+          try append(String(char))
+        }
       case .space: try append(" ")
       default: break
       }
     case .paste(let paste):
       // A paste is data in one command, never a sequence of automatically executed commands.
-      guard paste.content.utf8.count <= 65_536 else {
+      guard !paste.rejected, paste.content.utf8.count <= 65_536 else {
         rejectedLine = true
+        try host.emit("\nPaste exceeds the size limit. Control+U clears this command.")
         return ([], false)
       }
       let text = TerminalReaderModel.safe(paste.content, limit: 65_536)
@@ -174,8 +188,18 @@ package final class TerminalReaderInput: @preconcurrency TerminalInputReading,
   package func updateInputCapabilities(_ capabilities: ResolvedTerminalInputCapabilities) {
     (source as? any TerminalInputCapabilityConfiguring)?.updateInputCapabilities(capabilities)
   }
+  package nonisolated var hasIncompleteEnvelope: Bool {
+    handoff?.hasIncompleteEnvelope ?? false
+  }
+
   package nonisolated func replayProbeInput(_ bytes: [UInt8]) {
     handoff?.replayProbeInput(bytes)
+  }
+
+  package nonisolated func replayProbeInput(
+    _ bytes: [UInt8], keyboardProtocol: TerminalKeyboardProtocol
+  ) {
+    handoff?.replayProbeInput(bytes, keyboardProtocol: keyboardProtocol)
   }
 
   package nonisolated func withInputSuspended<T>(_ body: () throws -> T) rethrows -> T {

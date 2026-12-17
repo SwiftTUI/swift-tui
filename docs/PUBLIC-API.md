@@ -222,6 +222,23 @@ extensible style protocols rather than closed public enums.
 - New public enum-backed authoring `*Style` surfaces should not be added. Do not
   restore removed enum-backed style families as shims.
 
+## Text editing
+
+`TextEditor(text:)` and `TextEditor(text:selection:)` use a single protected
+`TextEditorStyleConfiguration.editorContent` slot. `TextEditorSelection`
+holds directed Character offsets with `TextEditorAffinity` at each endpoint.
+`TextEditingKeymap` resolves exact chords to `TextEditingCommand`. The
+`.textEditingKeymap`, `.textEditorOptions` and `.textEditingServices`
+modifiers set subtree defaults. `.onTextEditorBoundary` handles plain
+vertical movement out of the first or last row.
+
+A `TextEditorReader` supplies `TextEditorActions` to a toolbar or help view.
+It resolves commands against the latest live descendant editor. Layout
+caches, undo patches, the composition transaction and host acknowledgements
+stay package-only. See [Text editing](TEXT-EDITING.md) for defaults, a
+composer example and migration notes, and [Terminal input](TERMINAL-INPUT.md)
+for keyboard reporting and transport configuration.
+
 ## Geometry, pointer, and Canvas
 
 Public naming keeps coordinate roles visible:

@@ -11,6 +11,8 @@ package struct TerminalReaderModel {
     var parent: ReviewIdentity?
     var node: AccessibilityNode
     var text: String
+    var viewport: TextInputViewport?
+    var layout: TextInputLayoutOptions?
   }
 
   package private(set) var chunks: [Chunk] = []
@@ -52,7 +54,10 @@ package struct TerminalReaderModel {
       let key = ReviewIdentity(source: source, occurrence: occurrence)
       let parent = node.parentIdentity.flatMap { parents[$0] }
       parents[node.identity] = key
-      return .init(id: key, parent: parent, node: node, text: Self.describe(node, nodes: byID))
+      return .init(
+        id: key, parent: parent, node: node, text: Self.describe(node, nodes: byID),
+        viewport: frame.semantics.textInputViewports[source],
+        layout: frame.semantics.textInputOptions[source])
     }
     let nextModal = nodes.first { $0.properties?.modal == true }?.identity
     var notices: [String] = []

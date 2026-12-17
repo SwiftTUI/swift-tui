@@ -1,13 +1,19 @@
+import SwiftTUICore
 import Synchronization
 
 /// A connection can retire after parsing while its input is still in the pump.
 /// The lease survives that queue and is checked immediately before dispatch.
 package final class InputConnectionLease: Sendable {
   private let live = Mutex(true)
+  package let editingClipboard = TextEditingClipboard()
+  package let editingClient = BrowserEditingSnapshot.Client()
 
   package init() {}
   package var isCurrent: Bool { live.withLock { $0 } }
-  package func retire() { live.withLock { $0 = false } }
+  package func retire() {
+    live.withLock { $0 = false }
+    editingClipboard.retire()
+  }
 }
 
 package enum InputOrigin: Sendable {

@@ -1,6 +1,8 @@
 import Synchronization
 
-package final class InjectedTerminalInputReader: TerminalInputReading, Sendable {
+package final class InjectedTerminalInputReader: TerminalInputReading,
+  TerminalInputCapabilityConfiguring, Sendable
+{
   package enum MouseFlushScheduling: Sendable { case automatic, manual }
 
   private struct State: Sendable {
@@ -41,13 +43,24 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
 
   package init(
     mouseCoordinateMode: MouseCoordinateMode = .cells,
+    keyboardProtocol: TerminalKeyboardProtocol = .classic,
     mouseFlushScheduling: MouseFlushScheduling = .automatic
   ) {
+    var parser = TerminalInputParser(
+      mouseCoordinateMode: mouseCoordinateMode, keyboardProtocol: keyboardProtocol)
+    parser.reportsRejectedPastes = true
     state = Mutex(
       State(
-        parser: TerminalInputParser(mouseCoordinateMode: mouseCoordinateMode),
+        parser: parser,
         issues: RuntimeIssueMailbox.current))
     self.mouseFlushScheduling = mouseFlushScheduling
+  }
+
+  package func updateInputCapabilities(_ capabilities: ResolvedTerminalInputCapabilities) {
+    state.withLock { state in
+      state.parser.updateKeyboardProtocol(capabilities.keyboardProtocol)
+      state.parser.updateMouseCoordinateMode(capabilities.mouseCoordinateMode)
+    }
   }
 
   package func send(_ bytes: [UInt8]) {
@@ -55,8 +68,8 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
       guard !state.finished else { return (nil, nil) }
       let events = state.parse(bytes)
       let mouseToken = append(events, to: &state)
-      // This is an idle deadline: continued input renews it, including a
-      // paste arriving in several reads over a slow connection.
+      // Only ambiguous Escape prefixes run the short idle timer.
+      // A paste remains one envelope until its terminator or EOF.
       state.activeEscapeFlushToken = nil
       let escapeToken = armEscapeFlush(&state)
       return (mouseToken, escapeToken)
@@ -206,7 +219,9 @@ package final class InjectedTerminalInputReader: TerminalInputReading, Sendable 
   }
 
   private func armEscapeFlush(_ state: inout State) -> UInt64? {
-    guard !state.finished, state.hasConsumer, state.parser.isAwaitingEscapeDisambiguation else {
+    guard !state.finished, state.hasConsumer, state.parser.isAwaitingEscapeDisambiguation,
+      mouseFlushScheduling == .manual || state.parser.needsIdleFlush
+    else {
       state.activeEscapeFlushToken = nil
       return nil
     }

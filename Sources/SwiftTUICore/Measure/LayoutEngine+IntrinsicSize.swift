@@ -13,6 +13,9 @@ extension LayoutEngine {
       case .unspecified, .infinity:
         nil
       }
+    if let presentation = metadata.textInputPresentation {
+      return presentation.size(width: wrapWidth)
+    }
     return layoutText(
       for: content,
       width: wrapWidth,

@@ -12,18 +12,53 @@ public final class InputReader: InputReading, TerminalInputReading,
   TerminalInputCapabilityConfiguring
 {
   private let fileDescriptor: Int32
-  private let mouseCoordinateMode: Mutex<MouseCoordinateMode>
-  private let probeInput = Mutex<[UInt8]>([])
-
-  private func takeProbeInput() -> [UInt8] {
-    probeInput.withLock { bytes in
-      let result = bytes
-      bytes.removeAll(keepingCapacity: true)
-      return result
-    }
+  private let inputCapabilities: Mutex<ResolvedTerminalInputCapabilities>
+  private struct ProbeInput: Sendable {
+    var bytes: [UInt8]
+    var keyboardProtocol: TerminalKeyboardProtocol
   }
+  private let probeInput = Mutex<[ProbeInput]>([])
+  private let pendingEnvelope = Mutex(false)
+
+  package var hasIncompleteEnvelope: Bool {
+    if pendingEnvelope.withLock({ $0 }) { return true }
+    // Before the reader starts, earlier probes can already have queued
+    // complete replies, or the first half of a paste or control string.
+    // Check framing without draining any bytes or delivering events.
+    let queued = probeInput.withLock { $0 }
+    guard !queued.isEmpty else { return false }
+    var scanner = TerminalInputParser()
+    for batch in queued {
+      scanner.updateKeyboardProtocol(batch.keyboardProtocol)
+      _ = scanner.feed(batch.bytes)
+    }
+    return scanner.hasIncompleteEnvelope
+  }
+
+  private func takeProbeInput() -> ProbeInput? {
+    probeInput.withLock { $0.isEmpty ? nil : $0.removeFirst() }
+  }
+
+  private var windowsConsole: Bool {
+    #if canImport(ucrt)
+      windowsController.isATTY(fileDescriptor)
+    #else
+      false
+    #endif
+  }
+
   #if canImport(WASILibc) || canImport(ucrt)
     private let pollGate = TerminalInputPollGate()
+
+    private func readNext(
+      _ read: () -> TerminalInputReadResult
+    ) -> (TerminalInputReadResult, TerminalKeyboardProtocol)? {
+      pollGate.read {
+        if let replay = takeProbeInput() { return (.bytes(replay.bytes), replay.keyboardProtocol) }
+        let keyboardProtocol = inputCapabilities.withLock { $0.keyboardProtocol }
+        return (read(), keyboardProtocol)
+      }
+    }
   #endif
 
   #if !canImport(WASILibc) && !canImport(ucrt)
@@ -108,7 +143,10 @@ public final class InputReader: InputReading, TerminalInputReading,
     /// The single reader of the console input queue: a second concurrent
     /// reader on one console handle is unsupported and loses input. Holds
     /// the record pump's cross-read state (pending surrogate, queued bytes).
-    private let windowsController = WindowsTerminalController()
+    // Capability queries and the normal reader share this pump. Otherwise
+    // a split surrogate pair or queued tail of a VT run can be stranded
+    // on the controller that performed the last synchronous query.
+    let windowsController = WindowsTerminalController()
     /// Points the pump's WINDOW_BUFFER_SIZE_EVENT dispatch at the session's
     /// injectable signal reader — resize on Windows arrives in the console
     /// input queue, and the run loop already listens for "SIGWINCH" strings.
@@ -121,23 +159,21 @@ public final class InputReader: InputReading, TerminalInputReading,
   public init(
     fileDescriptor: Int32 = 0,
     pointerPrecisionPolicy: PointerPrecisionPolicy = .cellOnly,
-    cellPixelMetrics: CellPixelMetrics? = nil
+    cellPixelMetrics: CellPixelMetrics? = nil,
+    keyboardProtocol: TerminalKeyboardProtocol = .classic
   ) {
     self.fileDescriptor = fileDescriptor
-    self.mouseCoordinateMode = Mutex(
-      .resolving(
-        policy: pointerPrecisionPolicy,
-        metrics: cellPixelMetrics
-      )
-    )
+    self.inputCapabilities = Mutex(
+      .init(
+        mouseCoordinateMode: .resolving(
+          policy: pointerPrecisionPolicy, metrics: cellPixelMetrics),
+        keyboardProtocol: keyboardProtocol))
   }
 
   package func updateInputCapabilities(
     _ capabilities: ResolvedTerminalInputCapabilities
   ) {
-    mouseCoordinateMode.withLock { mode in
-      mode = capabilities.mouseCoordinateMode
-    }
+    inputCapabilities.withLock { $0 = capabilities }
   }
 
   /// Reads keyboard-only events.
@@ -171,9 +207,8 @@ public final class InputReader: InputReading, TerminalInputReading,
 extension InputReader {
   #if canImport(WASILibc)
     private func makeTerminalInputEventStream() -> AsyncStream<InputEvent> {
-      let pollGate = self.pollGate
       let fileDescriptor = self.fileDescriptor
-      let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+      let capabilities = self.inputCapabilities.withLock { $0 }
       let issues = RuntimeIssueMailbox.current
 
       return makeTaskBackedAsyncStream(
@@ -184,9 +219,14 @@ extension InputReader {
         }
       ) { [self] continuation in
         var decoder = TerminalInputEventDecoder<InputEvent>(
-          mouseCoordinateMode: mouseCoordinateMode,
-          currentMouseCoordinateMode: { [weak self] in
-            self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
+          mouseCoordinateMode: capabilities.mouseCoordinateMode,
+          keyboardProtocol: capabilities.keyboardProtocol,
+          windowsConsole: self.windowsConsole,
+          currentInputCapabilities: { [weak self] in
+            self?.inputCapabilities.withLock { $0 } ?? capabilities
+          },
+          updatePendingEnvelope: { [weak self] pending in
+            self?.pendingEnvelope.withLock { $0 = pending }
           },
           issues: issues,
           transform: { parser, input in parser.feed(input) },
@@ -210,10 +250,8 @@ extension InputReader {
 
         while !Task.isCancelled {
           guard
-            let result = pollGate.read({
-              let replay = takeProbeInput()
-              return replay.isEmpty
-                ? readTerminalInputChunk(from: fileDescriptor, maxBytes: 512) : .bytes(replay)
+            let (result, keyboardProtocol) = readNext({
+              readTerminalInputChunk(from: fileDescriptor, maxBytes: 512)
             })
           else {
             // recovery-ok: cancelled, and the loop asks for that.
@@ -223,7 +261,7 @@ extension InputReader {
           switch result {
           case .bytes(let chunk):
             backoff.recordInput()
-            for event in decoder.decode(chunk) {
+            for event in decoder.decode(chunk, keyboardProtocol: keyboardProtocol) {
               switch event {
               case .mouse(let mouseEvent) where mouseEvent.isCoalescible:
                 pendingMouseEvents.append(.mouse(mouseEvent))
@@ -263,9 +301,8 @@ extension InputReader {
       transform: @escaping @Sendable (inout TerminalInputParser, [UInt8]) -> [Event],
       flushTransform: @escaping @Sendable (inout TerminalInputParser) -> [Event]
     ) -> AsyncStream<Event> {
-      let pollGate = self.pollGate
       let fileDescriptor = self.fileDescriptor
-      let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+      let capabilities = self.inputCapabilities.withLock { $0 }
       let issues = RuntimeIssueMailbox.current
 
       return makeTaskBackedAsyncStream(
@@ -276,9 +313,14 @@ extension InputReader {
         }
       ) { [self] continuation in
         var decoder = TerminalInputEventDecoder<Event>(
-          mouseCoordinateMode: mouseCoordinateMode,
-          currentMouseCoordinateMode: { [weak self] in
-            self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
+          mouseCoordinateMode: capabilities.mouseCoordinateMode,
+          keyboardProtocol: capabilities.keyboardProtocol,
+          windowsConsole: self.windowsConsole,
+          currentInputCapabilities: { [weak self] in
+            self?.inputCapabilities.withLock { $0 } ?? capabilities
+          },
+          updatePendingEnvelope: { [weak self] pending in
+            self?.pendingEnvelope.withLock { $0 = pending }
           },
           issues: issues,
           transform: transform,
@@ -288,10 +330,8 @@ extension InputReader {
 
         while !Task.isCancelled {
           guard
-            let result = pollGate.read({
-              let replay = takeProbeInput()
-              return replay.isEmpty
-                ? readTerminalInputChunk(from: fileDescriptor, maxBytes: 512) : .bytes(replay)
+            let (result, keyboardProtocol) = readNext({
+              readTerminalInputChunk(from: fileDescriptor, maxBytes: 512)
             })
           else {
             // recovery-ok: cancelled, and the loop asks for that.
@@ -301,7 +341,7 @@ extension InputReader {
           switch result {
           case .bytes(let chunk):
             backoff.recordInput()
-            for event in decoder.decode(chunk) {
+            for event in decoder.decode(chunk, keyboardProtocol: keyboardProtocol) {
               continuation.yield(event)
             }
             await Task.yield()
@@ -329,10 +369,9 @@ extension InputReader {
     }
   #elseif canImport(ucrt)
     private func makeTerminalInputEventStream() -> AsyncStream<InputEvent> {
-      let pollGate = self.pollGate
       let controller = self.windowsController
       let fileDescriptor = self.fileDescriptor
-      let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+      let capabilities = self.inputCapabilities.withLock { $0 }
       let issues = RuntimeIssueMailbox.current
 
       return makeTaskBackedAsyncStream(
@@ -343,9 +382,14 @@ extension InputReader {
         }
       ) { [self] continuation in
         var decoder = TerminalInputEventDecoder<InputEvent>(
-          mouseCoordinateMode: mouseCoordinateMode,
-          currentMouseCoordinateMode: { [weak self] in
-            self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
+          mouseCoordinateMode: capabilities.mouseCoordinateMode,
+          keyboardProtocol: capabilities.keyboardProtocol,
+          windowsConsole: self.windowsConsole,
+          currentInputCapabilities: { [weak self] in
+            self?.inputCapabilities.withLock { $0 } ?? capabilities
+          },
+          updatePendingEnvelope: { [weak self] pending in
+            self?.pendingEnvelope.withLock { $0 = pending }
           },
           issues: issues,
           transform: { parser, input in parser.feed(input) },
@@ -369,12 +413,8 @@ extension InputReader {
 
         while !Task.isCancelled {
           guard
-            let result = pollGate.read({
-              let replay = takeProbeInput()
-              return replay.isEmpty
-                ? Self.readWindowsInput(
-                  controller: controller, fileDescriptor: fileDescriptor)
-                : .bytes(replay)
+            let (result, keyboardProtocol) = readNext({
+              Self.readWindowsInput(controller: controller, fileDescriptor: fileDescriptor)
             })
           else {
             // recovery-ok: cancelled, and the loop asks for that.
@@ -384,7 +424,7 @@ extension InputReader {
           switch result {
           case .bytes(let chunk):
             backoff.recordInput()
-            for event in decoder.decode(chunk) {
+            for event in decoder.decode(chunk, keyboardProtocol: keyboardProtocol) {
               switch event {
               case .mouse(let mouseEvent) where mouseEvent.isCoalescible:
                 pendingMouseEvents.append(.mouse(mouseEvent))
@@ -421,10 +461,9 @@ extension InputReader {
       transform: @escaping @Sendable (inout TerminalInputParser, [UInt8]) -> [Event],
       flushTransform: @escaping @Sendable (inout TerminalInputParser) -> [Event]
     ) -> AsyncStream<Event> {
-      let pollGate = self.pollGate
       let controller = self.windowsController
       let fileDescriptor = self.fileDescriptor
-      let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+      let capabilities = self.inputCapabilities.withLock { $0 }
       let issues = RuntimeIssueMailbox.current
 
       return makeTaskBackedAsyncStream(
@@ -435,9 +474,14 @@ extension InputReader {
         }
       ) { [self] continuation in
         var decoder = TerminalInputEventDecoder<Event>(
-          mouseCoordinateMode: mouseCoordinateMode,
-          currentMouseCoordinateMode: { [weak self] in
-            self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
+          mouseCoordinateMode: capabilities.mouseCoordinateMode,
+          keyboardProtocol: capabilities.keyboardProtocol,
+          windowsConsole: self.windowsConsole,
+          currentInputCapabilities: { [weak self] in
+            self?.inputCapabilities.withLock { $0 } ?? capabilities
+          },
+          updatePendingEnvelope: { [weak self] pending in
+            self?.pendingEnvelope.withLock { $0 = pending }
           },
           issues: issues,
           transform: transform,
@@ -447,12 +491,8 @@ extension InputReader {
 
         while !Task.isCancelled {
           guard
-            let result = pollGate.read({
-              let replay = takeProbeInput()
-              return replay.isEmpty
-                ? Self.readWindowsInput(
-                  controller: controller, fileDescriptor: fileDescriptor)
-                : .bytes(replay)
+            let (result, keyboardProtocol) = readNext({
+              Self.readWindowsInput(controller: controller, fileDescriptor: fileDescriptor)
             })
           else {
             // recovery-ok: cancelled, and the loop asks for that.
@@ -462,7 +502,7 @@ extension InputReader {
           switch result {
           case .bytes(let chunk):
             backoff.recordInput()
-            for event in decoder.decode(chunk) {
+            for event in decoder.decode(chunk, keyboardProtocol: keyboardProtocol) {
               continuation.yield(event)
             }
             await Task.yield()
@@ -500,7 +540,7 @@ extension InputReader {
       on queue: DispatchQueue,
       issues: RuntimeIssueMailbox.Contents,
       continuation: AsyncStream<Event>.Continuation,
-      consumeInput: @escaping ([UInt8]) -> Void,
+      consumeInput: @escaping ([UInt8], TerminalKeyboardProtocol?) -> Void,
       onEOF: @escaping () -> Void,
       onCancel: @escaping () -> Void
     ) -> @Sendable (AsyncStream<Event>.Continuation.Termination) -> Void {
@@ -518,13 +558,17 @@ extension InputReader {
       // consumer. Dispatch may keep any of these closures past that wake.
       var reader: InputReader? = self
       let replay = {
-        if let reader { consumeInput(reader.takeProbeInput()) }
+        while let replay = reader?.takeProbeInput() {
+          consumeInput(replay.bytes, replay.keyboardProtocol)
+        }
       }
       replaySource.setEventHandler(handler: replay)
       source.setEventHandler {
         replay()
-        let drain = drainAvailableTerminalInput(from: fileDescriptor, maxBytesPerRead: 256)
-        consumeInput(drain.bytes)
+        let drain = drainAvailableTerminalInput(
+          from: fileDescriptor, maxBytesPerRead: 256, maxBytesPerDrain: 64 * 1024
+        )
+        consumeInput(drain.bytes, nil)
         if drain.shouldFinish {
           issues.recordInputReadFailure(errno: drain.failureErrno)
           onEOF()
@@ -552,13 +596,18 @@ extension InputReader {
       makeManagedAsyncStream { [self] continuation in
         let automaticEscapeFlush = self.automaticEscapeFlush.withLock { $0 }
         let fileDescriptor = self.fileDescriptor
-        let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+        let capabilities = self.inputCapabilities.withLock { $0 }
         let issues = RuntimeIssueMailbox.current
         let queue = DispatchQueue(label: "InputReader.\(fileDescriptor)")
         var decoder = TerminalInputEventDecoder<InputEvent>(
-          mouseCoordinateMode: mouseCoordinateMode,
-          currentMouseCoordinateMode: { [weak self] in
-            self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
+          mouseCoordinateMode: capabilities.mouseCoordinateMode,
+          keyboardProtocol: capabilities.keyboardProtocol,
+          windowsConsole: self.windowsConsole,
+          currentInputCapabilities: { [weak self] in
+            self?.inputCapabilities.withLock { $0 } ?? capabilities
+          },
+          updatePendingEnvelope: { [weak self] pending in
+            self?.pendingEnvelope.withLock { $0 = pending }
           },
           issues: issues,
           transform: { parser, input in parser.feed(input) },
@@ -637,9 +686,9 @@ extension InputReader {
           )
         }
 
-        let consumeInput = { (bytes: [UInt8]) in
+        let consumeInput = { (bytes: [UInt8], keyboardProtocol: TerminalKeyboardProtocol?) in
           if !bytes.isEmpty {
-            for event in decoder.decode(bytes) {
+            for event in decoder.decode(bytes, keyboardProtocol: keyboardProtocol) {
               switch event {
               case .mouse(let mouseEvent) where mouseEvent.isCoalescible:
                 appendMouseEventAndArmFlushIfNeeded(.mouse(mouseEvent))
@@ -673,13 +722,18 @@ extension InputReader {
       makeManagedAsyncStream { [self] continuation in
         let automaticEscapeFlush = self.automaticEscapeFlush.withLock { $0 }
         let fileDescriptor = self.fileDescriptor
-        let mouseCoordinateMode = self.mouseCoordinateMode.withLock { $0 }
+        let capabilities = self.inputCapabilities.withLock { $0 }
         let issues = RuntimeIssueMailbox.current
         let queue = DispatchQueue(label: "InputReader.\(fileDescriptor)")
         var decoder = TerminalInputEventDecoder<Event>(
-          mouseCoordinateMode: mouseCoordinateMode,
-          currentMouseCoordinateMode: { [weak self] in
-            self?.mouseCoordinateMode.withLock { $0 } ?? mouseCoordinateMode
+          mouseCoordinateMode: capabilities.mouseCoordinateMode,
+          keyboardProtocol: capabilities.keyboardProtocol,
+          windowsConsole: self.windowsConsole,
+          currentInputCapabilities: { [weak self] in
+            self?.inputCapabilities.withLock { $0 } ?? capabilities
+          },
+          updatePendingEnvelope: { [weak self] pending in
+            self?.pendingEnvelope.withLock { $0 = pending }
           },
           issues: issues,
           transform: transform,
@@ -712,9 +766,9 @@ extension InputReader {
           )
         }
 
-        let consumeInput = { (bytes: [UInt8]) in
+        let consumeInput = { (bytes: [UInt8], keyboardProtocol: TerminalKeyboardProtocol?) in
           if !bytes.isEmpty {
-            for event in decoder.decode(bytes) {
+            for event in decoder.decode(bytes, keyboardProtocol: keyboardProtocol) {
               continuation.yield(event)
             }
             reconcileEscapeDisambiguation()
@@ -740,8 +794,18 @@ extension InputReader {
 
 extension InputReader: TerminalInputHandoffSuspending {
   package func replayProbeInput(_ bytes: [UInt8]) {
+    replayProbeInput(bytes, keyboardProtocol: inputCapabilities.withLock { $0.keyboardProtocol })
+  }
+
+  package func replayProbeInput(_ bytes: [UInt8], keyboardProtocol: TerminalKeyboardProtocol) {
     guard !bytes.isEmpty else { return }
-    probeInput.withLock { $0.append(contentsOf: bytes) }
+    probeInput.withLock { pending in
+      if pending.last?.keyboardProtocol == keyboardProtocol {
+        pending[pending.count - 1].bytes.append(contentsOf: bytes)
+      } else {
+        pending.append(.init(bytes: bytes, keyboardProtocol: keyboardProtocol))
+      }
+    }
     #if !canImport(WASILibc) && !canImport(ucrt)
       let entries = suspendableSources.withLockUnchecked { registry in
         Array(registry.sources.values)
@@ -764,12 +828,14 @@ extension InputReader: TerminalInputHandoffSuspending {
       }
       for entry in entries {
         entry.source.suspend()
+        entry.replay.suspend()
       }
       for entry in entries {
         entry.queue.sync {}
       }
       defer {
         for entry in entries {
+          entry.replay.resume()
           entry.source.resume()
         }
       }
@@ -793,12 +859,14 @@ extension InputReader: TerminalInputHandoffSuspending {
       }
       for entry in entries {
         entry.source.suspend()
+        entry.replay.suspend()
       }
       for entry in entries {
         entry.queue.sync {}
       }
       defer {
         for entry in entries {
+          entry.replay.resume()
           entry.source.resume()
         }
       }

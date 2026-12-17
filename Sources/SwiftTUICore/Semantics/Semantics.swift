@@ -14,7 +14,8 @@ private struct SemanticCollection {
   var programmaticScrollRoutes: [ScrollRoute] = []
   var navigationRoutes: [NavigationRoute] = []
   var selectionRoutes: [SelectionRoute] = []
-  var textInputContentWidths: [Identity: Int] = [:]
+  var textInputViewports: [Identity: TextInputViewport] = [:]
+  var textInputOptions: [Identity: TextInputLayoutOptions] = [:]
   var namedCoordinateSpaces: [NamedCoordinateSpace: CellRect] = [:]
   var modalNodes: [(identity: Identity, scope: [Identity])] = []
   /// The deepest modal focus scope the walk has met.
@@ -100,7 +101,7 @@ package struct SemanticExtractor: Sendable {
     let scrollTargets = scrollTargets(from: placed)
     let activeAccessibilityModal = collection.activeAccessibilityModal
     let accessibilityExtraction = accessibilityNodesAndVisualLabelRoutes(
-      from: placed,
+      from: placed, textInputViewports: collection.textInputViewports,
       focusRegions: collection.focusRegions
         + collection.accessibilityActionRegions.map(\.route),
       modalScopeIdentities: activeAccessibilityModal.map { active in
@@ -130,7 +131,8 @@ package struct SemanticExtractor: Sendable {
     snapshot.mountedModalScopePaths = Set(collection.modalNodes.map(\.scope))
     snapshot.accessibilityActionRegions = collection.accessibilityActionRegions
     snapshot.programmaticScrollRoutes = collection.programmaticScrollRoutes
-    snapshot.textInputContentWidths = collection.textInputContentWidths
+    snapshot.textInputViewports = collection.textInputViewports
+    snapshot.textInputOptions = collection.textInputOptions
     return snapshot
   }
 
@@ -159,7 +161,20 @@ package struct SemanticExtractor: Sendable {
       collection.anchoredFocusStarts[node.identity] = collection.focusRegions.count
     }
     if let owner = node.layoutMetadata.textInputContentOwner {
-      collection.textInputContentWidths[owner] = max(0, node.bounds.size.width)
+      let bounds = semanticBounds(for: node)
+      let route = collection.programmaticScrollRoutes.last {
+        $0.identity.isDescendant(of: owner) && node.identity.isDescendant(of: $0.identity)
+      }
+      let viewport =
+        node.placementMetadata.parentScrollViewportRect
+        ?? route?.viewportRect ?? context.clipRect ?? bounds
+      let inheritedClip = combinedClipRect(
+        inherited: context.clipRect, next: context.textInputClipRect)
+      let clip = inheritedClip.map { viewport.intersection($0) ?? .zero } ?? viewport
+      collection.textInputOptions[owner] = node.layoutMetadata.textInputPresentation?.options
+      collection.textInputViewports[owner] = .init(
+        viewportRect: viewport, contentBounds: bounds,
+        clippedViewportRect: clip, scrollIdentity: route?.identity)
     }
     if let path = context.modalFocusScopePath {
       collection.modalNodes.append((node.identity, path))
@@ -546,6 +561,9 @@ extension SemanticExtractor {
     let sectionIdentity: Identity?
     let modalFocusScopePath: [Identity]?
     let clipRect: CellRect?
+    /// Explicit draw clips constrain visible caret and selection cells.
+    /// They leave layout, ordinary hit testing and focus regions unchanged.
+    var textInputClipRect: CellRect? = nil
     var pointerClipRect: CellRect? = nil
     var pointerClipPaths: [Path] = []
     /// `true` when an ancestor on the current walk chain is marked
@@ -628,6 +646,9 @@ extension SemanticExtractor {
           inherited: frame.context.clipRect,
           next: frame.node.clipBounds
         )
+        let textInputClip = combinedClipRect(
+          inherited: frame.context.textInputClipRect,
+          next: frame.node.drawMetadata.clipsToBounds ? frame.node.bounds : nil)
         let constrainsChildren = frame.node.layoutMetadata.constrainsDescendantPointerTargets
         let explicitPath =
           constrainsChildren
@@ -649,6 +670,7 @@ extension SemanticExtractor {
           sectionIdentity: nodeSectionIdentity,
           modalFocusScopePath: nodeModalFocusScopePath,
           clipRect: nodeClipRect,
+          textInputClipRect: textInputClip,
           pointerClipRect: pointerClip, pointerClipPaths: pointerPaths,
           sealingParentOnChain: frame.context.sealingParentOnChain,
           interactionsDisabledOnChain: frame.context.interactionsDisabledOnChain,
@@ -681,6 +703,7 @@ extension SemanticExtractor {
           sectionIdentity: nodeSectionIdentity,
           modalFocusScopePath: nodeModalFocusScopePath,
           clipRect: combinedClipRect(inherited: nodeClipRect, next: contentClip),
+          textInputClipRect: textInputClip,
           pointerClipRect: pointerClip, pointerClipPaths: pointerPaths,
           sealingParentOnChain: frame.context.sealingParentOnChain
             || frame.node.semanticMetadata.sealsFocusDescendants,

@@ -49,10 +49,12 @@ flowchart TD
 | [VISION.md](VISION.md) | What SwiftTUI is for, its design principles, and what is deliberately in and out of scope. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Modules, products, the dependency graph, source layout, layout model, and a glossary. The starting point for understanding the codebase. |
 | [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) | Host-code partitioning, platform support, and packaging. |
+| [TERMINAL-INPUT.md](TERMINAL-INPUT.md) | Inspect a keyboard, configure a terminal profile, decode key reports and choose a clipboard provider. |
 | [HOST-WIRE-CONTRACT.md](HOST-WIRE-CONTRACT.md) | The normative converged host-wire record, state, capability, delivery, and consumer contract at `HEAD`, including known gaps. |
 | [DIAGNOSTICS.md](DIAGNOSTICS.md) | Where each host sends the framework's reports, what a report holds, and the switches that help to find its cause. |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | Maintainer notes on the semantic substrate: how one snapshot feeds each consumer. See the SwiftTUIViews API reference for individual modifiers. |
 | [RULES.md](RULES.md) | The rules that this repository enforces: each rule, its reason, and the gate that refuses a violation. |
+| [TEXT-EDITING.md](TEXT-EDITING.md) | Edit a wrapped document, bind selection and shortcuts, add a toolbar, and use search, undo, paste and writing tools. |
 | [PUBLIC-API.md](PUBLIC-API.md) | The public surface policy and inventory: what is canonical, what is package-only, and what was removed. |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | What stays compatible between releases, and for which contracts. |
 | [MIGRATION-0.21.md](MIGRATION-0.21.md) | What changes for an app that moves from 0.20 to 0.21. |

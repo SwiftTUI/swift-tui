@@ -17,7 +17,7 @@ base64 = *(%x41-5A / %x61-7A / DIGIT / %s"+" / %s"/") [%s"=" [%s"="]]
 json = 1*(%x20-7E / %x80-FF) ; normative syntax: RFC 8259; no raw LF/RS
 output = RS (%s"surface:" / %s"clipboard:" / %s"runtimeIssue:" / %s"frameDiagnostic:") json LF
 input = RS command LF
-command = accessibility / resize / geometry / key / mouse / paste / style / caps / resync / pointer
+command = accessibility / resize / geometry / key / mouse / paste / style / caps / resync / pointer / editing / mouse2
 accessibility = %s"accessibility:" [uint64 %s":"] escaped %s":" action
 ; Target is nonempty; empty custom names are invalid.
 action = %s"focus" / %s"accessibilityFocus" / %s"accessibilityBlur" / %s"activate" / %s"increment" / %s"decrement"
@@ -42,3 +42,11 @@ style = %s"style:" base64
 caps = %s"caps:" json
 resync = %s"resync:" json
 pointer = %s"pointer:panning=" (%s"0" / %s"1")
+
+; These records require an acknowledged editingInputV2 capability.
+; The first three JSON bodies match the corresponding host.schema.json definitions.
+editing = (%s"key2:" / %s"textEdit2:" / %s"clipboardResult2:") json
+; Geometry and viewport revision, pointer ID, click count, touch Boolean,
+; then the legacy sample with an independent six-bit modifier mask.
+mouse2 = %s"mouse2:" uint %s":" uint %s":" uint %s":" uint %s":" (%s"0" / %s"1") %s":"
+         mouse-kind %s":" number %s":" number %s":" button %s":" integer %s":" integer %s":" uint

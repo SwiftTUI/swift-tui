@@ -19,6 +19,9 @@ Where each host sends the framework's reports is in
 For the terminal and browser accessibility support matrix,
 see [Snapshot consumers and their limits](ACCESSIBILITY.md#snapshot-consumers-and-their-limits).
 
+See [Terminal input](TERMINAL-INPUT.md) for keyboard negotiation, profile
+settings, key inspection and clipboard delivery.
+
 ## Maintainer notes
 
 - **Wire contract.** The normative converged host-wire record, state,
@@ -29,9 +32,10 @@ see [Snapshot consumers and their limits](ACCESSIBILITY.md#snapshot-consumers-an
 - **Platform declarations.** The package declares `macOS 15` and `iOS 18`
   platforms unless the build sets `DISABLE_EXPLICIT_PLATFORMS=1` (Linux CI
   does, to skip the Apple platform restriction).
-- **Embedding gaps.** Sixel/Kitty graphics inside embedded panes, the Kitty
-  keyboard protocol, OSC 99 notification namespacing, and process
-  reattachment after an app restart are not implemented.
+- **Embedding.** Each embedded pane negotiates keyboard reporting with its
+  own child program. See [SwiftTUITerminalView](https://github.com/SwiftTUI/swift-tui-terminal-view)
+  for supported reports, Sixel and Kitty graphics subsets, and
+  host-controlled OSC 99 notifications.
 - **CI floors.** GitHub `macos-26` is the macOS CI floor. iOS CI builds
   host-compatible products but does not run tests.
 - **Windows CI.** `.github/workflows/windows-build.yml` builds all targets +

@@ -124,6 +124,10 @@ final class TerminalSceneSupervisor {
           windowsSignalReader.send(.windowChange)
         }
         let sessionSignalReader: (any SignalReading)? = windowsSignalReader
+      #elseif os(macOS) || os(Linux)
+        let sessionSignalReader =
+          isTTY && isatty(STDIN_FILENO) != 0
+          ? SignalReader.interactiveTerminal() : defaultSignalReader()
       #else
         let sessionSignalReader = defaultSignalReader()
       #endif
@@ -184,7 +188,7 @@ final class TerminalSceneSupervisor {
     #if os(macOS)
       nativePreferenceObserver = NativeAccessibilityPreferenceObserver(resources: self.resources)
     #endif
-    if configuration.output == .tui {
+    if configuration.output == .tui && !configuration.inspectKeyboard {
       self.resources = self.resources.withTerminalReader()
     }
 

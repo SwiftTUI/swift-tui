@@ -579,7 +579,8 @@ struct InteractiveRuntimeTests {
       outputFileDescriptor: 1,
       fallbackSize: .init(width: 80, height: 24),
       controller: controller,
-      capabilityProfile: .previewUnicode
+      capabilityProfile: .previewUnicode,
+      environment: ["TERM": "xterm-256color"]
     )
 
     try host.enterSession()
@@ -590,8 +591,9 @@ struct InteractiveRuntimeTests {
     // behavior now, covered by the real-PTY journeys.
     #expect(controller.enterRawModeCalls == 1)
     #expect(controller.restoreCalls == 1)
+    let actual = controller.writes.joined()
     #expect(
-      controller.writes.joined()
+      actual
         == [
           "\u{001B}]10;?\u{0007}",
           "\u{001B}]11;?\u{0007}",
@@ -611,7 +613,6 @@ struct InteractiveRuntimeTests {
           "\u{001B}[?u\u{001B}[c",
           "\u{001B}[2J",
           "\u{001B}[1;1H",
-          "\u{001B}[?2026l",
           "\u{001B}[?2004l",
           "\u{001B}[?25h",
           "\u{001B}[0m",
@@ -695,7 +696,12 @@ struct InteractiveRuntimeTests {
     #expect(menuNode.semanticMetadata.accessibilityRole == .picker)
     #expect(inputNode.semanticMetadata.accessibilityRole == .textField)
     #expect(selectionModeNode.semanticMetadata.accessibilityRole == .picker)
-    #expect(inputNode.descendant(withText: "12_") != nil)
+    // The caret overlays the source at paint time. It cannot add a
+    // character to the text that layout and accessibility receive.
+    let field = try #require(inputNode.descendant(withText: "12"))
+    let input = try #require(field.layoutMetadata.textInputPresentation)
+    #expect(input.isFocused)
+    #expect(input.selection == .caret(at: TextOffset(2)))
     #expect(resolved.descendant(withText: "Live Metrics") != nil)
     #expect(resolved.descendant(withText: "Preset Sync") != nil)
     #expect(resolved.descendant(withText: "Run Compare") != nil)

@@ -1,70 +1,9 @@
-/// A grapheme-cluster offset into a text input value.
-package struct TextOffset: Comparable, Hashable, Sendable {
-  package var rawValue: Int
-
-  package init(_ rawValue: Int) {
-    self.rawValue = max(0, rawValue)
-  }
-
-  package static func < (lhs: TextOffset, rhs: TextOffset) -> Bool {
-    lhs.rawValue < rhs.rawValue
-  }
-}
-
-/// A half-open grapheme-cluster range in a text input value.
-package struct TextRange: Equatable, Hashable, Sendable {
-  package var lowerBound: TextOffset
-  package var upperBound: TextOffset
-
-  package init(
-    lowerBound: TextOffset,
-    upperBound: TextOffset
-  ) {
-    self.lowerBound = min(lowerBound, upperBound)
-    self.upperBound = max(lowerBound, upperBound)
-  }
-
-  package init(_ range: Range<TextOffset>) {
-    self.init(
-      lowerBound: range.lowerBound,
-      upperBound: range.upperBound
-    )
-  }
-
-  package var isEmpty: Bool {
-    lowerBound == upperBound
-  }
-}
-
-/// A text selection stored as anchor/head so selection direction is preserved.
-package struct TextSelection: Equatable, Hashable, Sendable {
-  package var anchor: TextOffset
-  package var head: TextOffset
-
-  package init(
-    anchor: TextOffset,
-    head: TextOffset
-  ) {
-    self.anchor = anchor
-    self.head = head
-  }
-
-  package static func caret(at offset: TextOffset) -> TextSelection {
-    TextSelection(anchor: offset, head: offset)
-  }
-
-  package var range: TextRange {
-    TextRange(lowerBound: anchor, upperBound: head)
-  }
-
-  package var isCollapsed: Bool {
-    anchor == head
-  }
-}
+import SwiftTUICore
 
 /// Text and editing state owned by text input controls.
 package struct TextInputValue: Equatable, MemoReplacementValue {
-  package var text: String
+  package let source: TextInputSource
+  package var text: String { source.text }
   package var selection: TextSelection
   package var preferredVisualColumn: Int?
 
@@ -73,16 +12,32 @@ package struct TextInputValue: Equatable, MemoReplacementValue {
     selection: TextSelection? = nil,
     preferredVisualColumn: Int? = nil
   ) {
-    self.text = text
-    self.selection = selection ?? .caret(at: TextOffset(text.count))
+    self.init(
+      source: TextInputSource(text), selection: selection,
+      preferredVisualColumn: preferredVisualColumn)
+  }
+
+  package init(
+    source: TextInputSource, selection: TextSelection? = nil,
+    preferredVisualColumn: Int? = nil
+  ) {
+    self.source = source
+    self.selection = selection ?? .caret(at: TextOffset(source.count))
     self.preferredVisualColumn = preferredVisualColumn
   }
 
   package func synchronized(with externalText: String) -> TextInputValue {
-    guard externalText != text else {
+    guard !externalText.hasSameEditingBytes(as: text) else {
       return clampingSelection()
     }
 
+    if externalText == text {
+      // Preserve a valid source selection across a byte-only normalization
+      // of an archived value. The live session tracks replacements separately.
+      return TextInputValue(
+        text: externalText, selection: selection, preferredVisualColumn: preferredVisualColumn
+      ).clampingSelection()
+    }
     // The external text diverged from the control's own editing state: the
     // binding was written programmatically or retargeted to a different
     // source. The retained caret describes an offset into the OLD text, so
@@ -91,13 +46,19 @@ package struct TextInputValue: Equatable, MemoReplacementValue {
     return TextInputValue(text: externalText)
   }
 
+  package static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.selection == rhs.selection && lhs.preferredVisualColumn == rhs.preferredVisualColumn
+      && lhs.text.hasSameEditingBytes(as: rhs.text)
+  }
+
   package func clampingSelection() -> TextInputValue {
-    let upperBound = TextOffset(text.count)
+    let upperBound = TextOffset(source.count)
     let clampedRange = selection.range.clamped(to: upperBound)
     var copy = self
     copy.selection = TextSelection(
       anchor: min(selection.anchor, clampedRange.upperBound),
-      head: min(selection.head, clampedRange.upperBound)
+      head: min(selection.head, clampedRange.upperBound),
+      anchorAffinity: selection.anchorAffinity, headAffinity: selection.headAffinity
     )
     return copy
   }
@@ -147,24 +108,13 @@ package enum TextGranularity: Equatable, Sendable {
   case line
 }
 
-package enum TextMovement: Equatable, Sendable {
-  case left
-  case right
-  case up
-  case down
-  case lineStart
-  case lineEnd
-  case documentStart
-  case documentEnd
-  case wordBackward
-  case wordForward
-}
-
 package enum TextInputCommand: Equatable, Sendable {
   case insertText(String)
   case deleteBackward(granularity: TextGranularity)
   case deleteForward(granularity: TextGranularity)
-  case move(TextMovement, selecting: Bool)
+  case move(TextEditingMovement, selecting: Bool)
+  case delete(to: TextEditingMovement)
+  case select(TextEditingUnit)
   case replaceSelection(String)
   case setSelection(TextSelection)
   case selectAll
@@ -175,6 +125,7 @@ package enum TextInputCommand: Equatable, Sendable {
 
 package struct TextInputMutation: Equatable, Sendable {
   package var value: TextInputValue
+  package var change: TextSourceChange?
   package var changedRange: TextRange?
   package var insertedText: String
   package var clipboardText: String?
@@ -183,6 +134,7 @@ package struct TextInputMutation: Equatable, Sendable {
 
   package init(
     value: TextInputValue,
+    change: TextSourceChange? = nil,
     changedRange: TextRange? = nil,
     insertedText: String = "",
     clipboardText: String? = nil,
@@ -190,23 +142,11 @@ package struct TextInputMutation: Equatable, Sendable {
     shouldRequestFrame: Bool = false
   ) {
     self.value = value
+    self.change = change
     self.changedRange = changedRange
     self.insertedText = insertedText
     self.clipboardText = clipboardText
     self.shouldWriteBinding = shouldWriteBinding
     self.shouldRequestFrame = shouldRequestFrame
-  }
-}
-
-extension TextRange {
-  package func clamped(to upperBound: TextOffset) -> TextRange {
-    TextRange(
-      lowerBound: min(lowerBound, upperBound),
-      upperBound: min(self.upperBound, upperBound)
-    )
-  }
-
-  package func intersects(_ other: TextRange) -> Bool {
-    lowerBound < other.upperBound && other.lowerBound < upperBound
   }
 }

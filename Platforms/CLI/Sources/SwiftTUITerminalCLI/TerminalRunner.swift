@@ -94,7 +94,7 @@ public enum TerminalRunner {
     configuration: RuntimeConfiguration,
     verb: RunnerVerb
   ) async throws {
-    if configuration.printCompanionURL {
+    if configuration.printCompanionURL && !configuration.inspectKeyboard {
       try printCompanionURLs(appName: appNameFromType(A.self))
       return
     }
@@ -103,8 +103,15 @@ public enum TerminalRunner {
 
     switch verb {
     case .run(let instanceName):
+      if configuration.inspectKeyboard && !interactiveTerminal {
+        throw TerminalRunnerError.keyboardInspectorRequiresTTY
+      }
+      let configuration = TerminalKeyboardInspector.localConfiguration(configuration)
       guard configuration.web == nil else { throw TerminalRunnerError.webHostNotLinked }
-      let selections = collectWindowSceneSelections(from: app.body)
+      let selections =
+        configuration.inspectKeyboard
+        ? collectWindowSceneSelections(from: TerminalKeyboardInspector.scene)
+        : collectWindowSceneSelections(from: app.body)
       try validateWindowSceneIdentifiers(selections.map(\.descriptor))
       guard !selections.isEmpty else {
         throw AppLaunchError.noScenes
@@ -163,7 +170,8 @@ public enum TerminalRunner {
 
     // The local reader must reach every scene even with the browser companion disabled.
     let readerEndpoints =
-      configuration.output == .tui ? sceneSupervisors.map { $0.enableCompanion() } : []
+      configuration.output == .tui && !configuration.inspectKeyboard
+      ? sceneSupervisors.map { $0.enableCompanion() } : []
     let readerHub = TerminalReaderSceneHub(endpoints: readerEndpoints)
     sceneSupervisors.first?.connectReader(to: readerHub)
     defer { readerHub.reset() }
@@ -300,7 +308,8 @@ public enum TerminalRunner {
   package static func shouldStartCompanion(configuration: RuntimeConfiguration, isInteractive: Bool)
     -> Bool
   {
-    guard configuration.web == nil, configuration.output == .tui else { return false }
+    guard !configuration.inspectKeyboard, configuration.web == nil, configuration.output == .tui
+    else { return false }
     switch configuration.companion {
     case .off: return false
     case .on: return true
@@ -489,9 +498,13 @@ private struct SceneAttachUnavailableError: Error, CustomStringConvertible {
 
 public enum TerminalRunnerError: Error, Equatable, Sendable, CustomStringConvertible {
   case webHostNotLinked
+  /// The local keyboard inspector has no safe interactive input or output terminal.
+  case keyboardInspectorRequiresTTY
 
   public var description: String {
     switch self {
+    case .keyboardInspectorRequiresTTY:
+      return "--inspect-keyboard requires interactive terminal input and output."
     case .webHostNotLinked:
       return "--web requires the web host, but this executable did not install it. "
         + "Link the SwiftTUI" + "WebHostCLI product and call "

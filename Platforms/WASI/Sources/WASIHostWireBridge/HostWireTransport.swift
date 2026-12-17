@@ -1,7 +1,7 @@
 @_spi(Host) package import SwiftTUIRuntime
 import Synchronization
 
-package final class HostWireTransport: LayoutConfigurationHost,
+package final class HostWireTransport: LayoutConfigurationHost, BrowserEditingHost,
   RasterHost, ClipboardWritingHost,
   SemanticFrameHost,
   Sendable
@@ -36,6 +36,12 @@ package final class HostWireTransport: LayoutConfigurationHost,
   /// let the transport enable delta records the declaration had not asked
   /// for; the two answers are now one.
   package let wireCapabilities: HostWireCapabilities
+  package let inputLease = InputConnectionLease()
+
+  package var browserEditingConnection: BrowserEditingConnection? {
+    guard wireCapabilities.editingInputV2 else { return nil }
+    return .init(lease: inputLease, convention: wireCapabilities.editingConvention)
+  }
 
   /// - Parameter announcesDebugBuild: Whether the page learns that the
   ///   application is a debug build, and so shows its runtime issues.

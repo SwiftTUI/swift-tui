@@ -84,7 +84,7 @@ import SwiftTUICore
     // Visibility note: shared with the kitty keyboard probe in
     // `TerminalCapabilities.swift`, so file-internal rather than private.
     var isInsideTerminalMultiplexer: Bool {
-      if environment["TMUX"] != nil {
+      if environment["TMUX"] != nil || environment["STY"] != nil {
         return true
       }
       guard let term = environment["TERM"]?.lowercased() else {
@@ -177,21 +177,38 @@ import SwiftTUICore
       }
     }
 
-    private func performInputCapabilityQueryOnUncontendedDescriptor(
-      _ query: TerminalInputCapabilityQuery
+    func performInputCapabilityQueryOnUncontendedDescriptor(
+      _ query: TerminalInputCapabilityQuery, confirmingKeyboardPush: Bool = false
     ) throws -> [UInt8] {
       try controller.write(query.request, to: outputFileDescriptor)
       var buffer: [UInt8] = []
+      var scanner = TerminalInputParser()
+      scanner.collectsKeyboardReplies = true
+      // The consumer may start after the entire handshake. Preserve the
+      // mode in which interleaved keys arrived, even on an I/O failure.
+      defer {
+        if !buffer.isEmpty {
+          // Match the host's strict reply validation. A corrupt readback
+          // cannot promote an ambiguous user key to a Command shortcut.
+          let enhanced =
+            confirmingKeyboardPush && (scanner.keyboardFlagsReply ?? 0) & 1 != 0
+            && String(validating: buffer, as: UTF8.self) != nil
+          inputSuspensionGate?.replayProbeInput(
+            buffer, keyboardProtocol: enhanced ? .kitty : activeKeyboardProtocol)
+        }
+      }
       let waitsForLateReply: Bool
       switch query {
       case .decPrivateMode: waitsForLateReply = true
       case .kittyKeyboardFlags: waitsForLateReply = false
       }
 
-      for iteration in 0..<4 {
-        // Remote terminals need a realistic first-byte window. Keep a bounded
-        // 310ms budget and allow empty polls before a DEC mode reply arrives.
-        let timeoutMilliseconds = iteration == 0 ? (waitsForLateReply ? 250 : 40) : 20
+      // A reply can be split at every byte. Limit elapsed time as well as
+      // bytes. The DEC-mode query retains its 310ms four-poll budget.
+      let deadline = ContinuousClock.now + .milliseconds(120)
+      for iteration in 0..<(waitsForLateReply ? 4 : 32) {
+        if !waitsForLateReply && ContinuousClock.now >= deadline { break }
+        let timeoutMilliseconds = iteration == 0 ? (waitsForLateReply ? 250 : 60) : 20
         let bytes = try controller.read(
           from: inputFileDescriptor,
           maxBytes: 512,
@@ -201,7 +218,6 @@ import SwiftTUICore
           if waitsForLateReply { continue }
           break
         }
-        inputSuspensionGate?.replayProbeInput(bytes)
         buffer.append(contentsOf: bytes)
 
         switch query {
@@ -214,9 +230,8 @@ import SwiftTUICore
           // it always arrives, and the flags report (when the terminal
           // supports the protocol) is ordered before it. Waiting for the
           // flags report alone would stall on unsupporting terminals.
-          if parsePrimaryDeviceAttributes(from: buffer) != nil {
-            return buffer
-          }
+          _ = scanner.feed(bytes)
+          if scanner.receivedDeviceAttributes { return buffer }
         }
       }
 

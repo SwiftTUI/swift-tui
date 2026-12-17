@@ -19,7 +19,7 @@
       try RuntimeIssueMailbox.$substitute.withValue(mailbox) {
         try host.enterSession()
         #expect(host.appearance == heuristic)
-        #expect(host.probeKittyKeyboardSupportIfNeeded() == false)
+        #expect(host.resolvedInputCapabilities.keyboardProtocol == .classic)
         #expect(
           host.resolvedGraphicsCapabilities(probingProtocols: true).supportedProtocols.isEmpty)
         try host.exitSession()

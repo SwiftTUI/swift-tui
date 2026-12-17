@@ -12,6 +12,12 @@ import SwiftTUICore
 package struct InputPullDeliverySink: Sendable {
   /// Delivers one parsed input event to the pump, in source order.
   package var deliver: @MainActor @Sendable (InputEvent) -> Void
+  /// A pulling host can retain its lease and dispatch context just like a
+  /// streaming reader. Bare input consumers never receive unchecked edits.
+  package var deliverScoped: @MainActor @Sendable (RuntimeEvent) -> Void
+  /// A reader sharing its idle poll with the scheduler checks for a due
+  /// wake before sleeping. The result never lengthens the input backoff.
+  package var nextPollDelay: @MainActor @Sendable (Duration) -> Duration
   /// Reports that the source has ended (EOF or a non-retryable read error).
   /// The reader calls this at most once.
   package var inputEnded: @MainActor @Sendable () -> Void
@@ -21,10 +27,17 @@ package struct InputPullDeliverySink: Sendable {
 
   package init(
     deliver: @escaping @MainActor @Sendable (InputEvent) -> Void,
+    deliverScoped: (@MainActor @Sendable (RuntimeEvent) -> Void)? = nil,
+    nextPollDelay: @escaping @MainActor @Sendable (Duration) -> Duration = { $0 },
     inputEnded: @escaping @MainActor @Sendable () -> Void,
     recordSourceRead: @escaping @MainActor @Sendable (_ bytes: Int, _ events: Int) -> Void
   ) {
     self.deliver = deliver
+    self.nextPollDelay = nextPollDelay
+    self.deliverScoped =
+      deliverScoped ?? { event in
+        if let input = event.input { deliver(input) }
+      }
     self.inputEnded = inputEnded
     self.recordSourceRead = recordSourceRead
   }
@@ -57,6 +70,9 @@ package struct InputPullDeliverySink: Sendable {
 /// ``TerminalInputReading/inputEvents()`` while a pull delivery is installed:
 /// the pump uses exactly one path per reader.
 package protocol SynchronousInputPulling: TerminalInputReading {
+  /// Opts into checking the scheduler's deadlines on every idle poll.
+  var pollsDeadlines: Bool { get }
+
   /// Installs the delivery sink and starts the reader's idle polling. After
   /// this returns the reader delivers only through `sink`.
   @MainActor func installPullDelivery(_ sink: InputPullDeliverySink)
@@ -69,4 +85,8 @@ package protocol SynchronousInputPulling: TerminalInputReading {
 
   /// Stops idle polling and releases the sink.
   @MainActor func uninstallPullDelivery()
+}
+
+extension SynchronousInputPulling {
+  package var pollsDeadlines: Bool { false }
 }

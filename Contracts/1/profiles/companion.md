@@ -33,6 +33,13 @@ clients may omit Origin; a foreign browser origin is rejected with 403.
 | Active | The first accepted capability declaration atomically reanchors the encoding epoch, activates output and requests a keyframe. Repeated declarations on the same connection are ignored. |
 | Terminal | Server shutdown finishes scene input, releases pending sends and closes connections. It is idempotent. |
 
+The client advertises `editingInputV2` and `editingConvention` in the initial
+`caps` declaration. The server requests a new presentation after negotiation.
+A retained keyframe omits any previous client's editing acknowledgement,
+capture list and clipboard request. Wait for the current connection's
+[editing acknowledgement](wire.md#negotiated-editing-input) before sending
+versioned keys, edits, pointers or clipboard results.
+
 Replacement invalidates the old connection's input, callbacks and queued
 output. A late close cannot close its successor. Input queues and complete
 WebSocket messages have bounded ingress; overflow closes the offending

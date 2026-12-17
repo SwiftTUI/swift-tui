@@ -25,6 +25,8 @@ package struct HostWireInputParser {
   private let session: UInt64
   private let fixedCapabilities: HostWireCapabilities?
   private var geometryRevisions: Bool
+  private var editingInputV2: Bool
+  private var editingConvention: TextEditingConvention
   private var hasDeclaredCapabilities = false
   private let requiresSharedViewport: Bool
   private var lastInputAt: ContinuousClock.Instant?
@@ -39,6 +41,8 @@ package struct HostWireInputParser {
     self.requiresSharedViewport = requiresSharedViewport
     self.fixedCapabilities = fixedCapabilities
     self.geometryRevisions = fixedCapabilities?.geometryRevisions ?? false
+    self.editingInputV2 = fixedCapabilities?.editingInputV2 ?? false
+    self.editingConvention = fixedCapabilities?.editingConvention ?? .unknownBrowser
   }
 
   /// Hands what the parser dropped, of the records and of the terminal input
@@ -183,6 +187,16 @@ package struct HostWireInputParser {
     case "accessibility":
       return .input(.accessibility(try AccessibilityActionWire.parseCommand(text)))
     case "key": return try parseKey(text).map { .input(.key($0)) }
+    case "key2", "textEdit2", "clipboardResult2":
+      guard editingInputV2,
+        let input = BrowserEditingInput(
+          recordName: String(decoding: name, as: UTF8.self), json: payload(),
+          convention: editingConvention)
+      else { throw .malformedEditingInput }
+      return .editing(input)
+    case "mouse2":
+      guard editingInputV2 else { throw .malformedMouse }
+      return .input(.mouse(try parseMouse(text)))
     case "mouse", "mouseGeometry", "mouseViewport": return .input(.mouse(try parseMouse(text)))
     case "paste":
       guard let content = percentDecodedString(payload()) else { throw .malformedPaste }
@@ -258,6 +272,8 @@ package struct HostWireInputParser {
     {
       hasDeclaredCapabilities = true
       geometryRevisions = capabilities.geometryRevisions
+      editingInputV2 = capabilities.editingInputV2
+      editingConvention = capabilities.editingConvention
       latestGeometryRevision = 0
     }
     return capabilities
@@ -290,14 +306,20 @@ package struct HostWireInputParser {
   /// other one.
   private mutating func parseKey(_ text: String) throws(HostRecordDropReason) -> KeyPress? {
     let components = splitCommand(text)
-    if components.count == 4, components[1] == "character",
-      let character = percentDecodedString(components[2])?.first
-    {
-      return KeyPress(.character(character), modifiers: modifiers(of: text, components[3]))
+    let key: Key
+    if components.count == 4, components[1] == "character" {
+      // Legacy key records consume the first grapheme of a decoded string.
+      // key2 requires a single grapheme and rejects any suffix.
+      guard let character = percentDecodedString(components[2])?.first else { throw .malformedKey }
+      key = .character(character)
+    } else {
+      guard components.count == 3, components[1] != "character" else { throw .malformedKey }
+      guard let decoded = Key(hostName: components[1]) else { return nil }
+      key = decoded
     }
-    guard components.count == 3, components[1] != "character" else { throw .malformedKey }
-    guard let namedKey = key(named: components[1]) else { return nil }
-    return KeyPress(namedKey, modifiers: modifiers(of: text, components[2]))
+    return KeyPress(
+      key, modifiers: try modifiers(components[components.count - 1]),
+      metadata: .init(convention: editingConvention, transport: .browser))
   }
 
   private mutating func parseMouse(
@@ -306,7 +328,26 @@ package struct HostWireInputParser {
     var components = splitCommand(text)
     var stamp: HostGeometryStamp? =
       session == 0 ? nil : HostGeometryStamp(session: session, revision: 0)
-    if components.first == "mouseViewport" {
+    let versioned = components.first == "mouse2"
+    var pointerID = 0
+    var clickCount = 0
+    var isTouch = false
+    if versioned {
+      guard components.count == 13,
+        let revision = UInt64(components[1]), revision <= HostGeometryRequest.maximumRevision,
+        let viewport = UInt64(components[2]), viewport <= HostGeometryRequest.maximumRevision,
+        let id = Int(components[3]), (0...Int(Int32.max)).contains(id),
+        let count = Int(components[4]), (0...255).contains(count),
+        components[5] == "0" || components[5] == "1"
+      else { throw .malformedMouse }
+      stamp = .init(
+        session: session, revision: .init(rawValue: revision),
+        viewportRevision: viewport == 0 ? nil : viewport)
+      pointerID = id
+      clickCount = count
+      isTouch = components[5] == "1"
+      components.removeSubrange(1...5)
+    } else if components.first == "mouseViewport" {
       guard components.count == 10,
         let revision = UInt64(components[1]),
         revision <= HostGeometryRequest.maximumRevision,
@@ -360,8 +401,11 @@ package struct HostWireInputParser {
 
     var event = MouseEvent(
       kind: kind, location: pointerLocation(x: x, y: y),
-      modifiers: modifiers(of: text, components[7])
+      modifiers: try modifiers(components[7], maximum: versioned ? 63 : 7)
     )
+    event.pointerID = pointerID
+    event.clickCount = clickCount
+    event.isTouch = isTouch
     event.hostGeometryStamp = stamp
     return event
   }
@@ -455,52 +499,6 @@ package struct HostWireInputParser {
       .map { String(decoding: $0, as: UTF8.self) }
   }
 
-  private func key(
-    named name: String
-  ) -> Key? {
-    switch name {
-    case "return":
-      return .return
-    case "space":
-      return .space
-    case "tab":
-      return .tab
-    case "arrowLeft":
-      return .arrowLeft
-    case "arrowRight":
-      return .arrowRight
-    case "arrowUp":
-      return .arrowUp
-    case "arrowDown":
-      return .arrowDown
-    case "backspace":
-      return .backspace
-    case "escape":
-      return .escape
-    case "home":
-      return .home
-    case "end":
-      return .end
-    case "insert":
-      return .insert
-    case "delete":
-      return .delete
-    case "pageUp":
-      return .pageUp
-    case "pageDown":
-      return .pageDown
-    default:
-      // Function keys arrive as "f1"…"f24" (mirroring DOM `key` values
-      // lowercased into this wire's naming convention).
-      if name.count >= 2, name.hasPrefix("f"),
-        let number = Int(name.dropFirst()), (1...24).contains(number)
-      {
-        return .functionKey(number)
-      }
-      return nil
-    }
-  }
-
   private func mouseButton(
     named name: String
   ) -> MouseButton? {
@@ -518,15 +516,14 @@ package struct HostWireInputParser {
     }
   }
 
-  private mutating func modifiers(
-    of record: String,
-    _ text: String
-  ) -> EventModifiers {
-    guard let rawValue = Int(text) else {
-      drop(Array(record.utf8), .malformedModifiers)
-      return []
-    }
-    return EventModifiers(rawValue: UInt8(max(0, rawValue) & 0b111))
+  /// Legacy masks are exactly three bits. Silently stripping a new bit can
+  /// turn an unrecognized chord into text or an unmodified activation.
+  private func modifiers(
+    _ text: String, maximum: UInt8 = 7
+  ) throws(HostRecordDropReason) -> EventModifiers {
+    guard let value = UInt8(text), value <= maximum, String(value) == text
+    else { throw .malformedModifiers }
+    return EventModifiers(rawValue: value)
   }
 
   private func percentDecodedString(

@@ -149,6 +149,9 @@ package actor WebHostSceneChannel: WebHostByteSink, WebHostByteSource {
   private var inboundCallbackWaiters:
     [(target: UInt64, continuation: CheckedContinuation<Void, Never>)] = []
 
+  /// Only the deterministic conformance harnesses need byte-level evidence.
+  /// Discarded fragments can contain passwords even without a record prefix.
+  private let capturesTestRecords: Bool
   private var suppressedSurfaceRecords: [[UInt8]] = []
   private var suppressionBudget = WebHostOutboundBudget()
   private var discardedInboundChunks: [WebHostDiscardedInboundChunk] = []
@@ -157,7 +160,9 @@ package actor WebHostSceneChannel: WebHostByteSink, WebHostByteSource {
   private var capsProcessedCount = 0
   private var ignoredStaleCallbackCount = 0
 
-  package init() {}
+  package init(capturesTestRecords: Bool = false) {
+    self.capturesTestRecords = capturesTestRecords
+  }
 
   package nonisolated func inboundEvents() -> AsyncStream<WebHostInboundEvent> {
     inboundQueue.stream()
@@ -247,6 +252,7 @@ package actor WebHostSceneChannel: WebHostByteSink, WebHostByteSource {
   package func recordDiscardedInboundChunk(
     _ chunk: WebHostDiscardedInboundChunk
   ) {
+    guard capturesTestRecords else { return }
     if discardedInboundBudget.admit(chunk.bytes.count) { discardedInboundChunks.append(chunk) }
   }
 
@@ -276,7 +282,9 @@ package actor WebHostSceneChannel: WebHostByteSink, WebHostByteSource {
         // Observed as suppression, never as delivery: the record belongs to
         // the epoch that ended with the previous client.
         // Diagnostics must not become another unbounded outbound byte queue.
-        if suppressionBudget.admit(bytes.count) { suppressedSurfaceRecords.append(bytes) }
+        if capturesTestRecords, suppressionBudget.admit(bytes.count) {
+          suppressedSurfaceRecords.append(bytes)
+        }
         return
       }
       try await sendOutput(bytes)

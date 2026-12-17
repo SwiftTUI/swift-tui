@@ -1,9 +1,20 @@
-/// Marks the node whose placed width is the width that a multiline text input
-/// wraps its text at. Semantic extraction records that width under the
-/// identity of the text input; see ``SemanticSnapshot/textInputContentWidths``.
+/// Marks the protected input leaf. Its screen-space placement and the
+/// viewport of the enclosing scroll view are committed under this identity.
 private enum TextInputContentOwnerKey {}
+private enum TextInputLayoutContentKey {}
 
 extension LayoutMetadata {
+  package var textInputPresentation: TextInputLayoutContent? {
+    layoutValue(
+      for: ObjectIdentifier(TextInputLayoutContentKey.self), as: TextInputLayoutContent.self)
+  }
+
+  package func presentingTextInput(_ presentation: TextInputLayoutContent) -> Self {
+    settingLayoutValue(
+      presentation, for: ObjectIdentifier(TextInputLayoutContentKey.self),
+      debugName: "text-input-presentation", debugValue: presentation.isField ? "field" : "editor")
+  }
+
   package var textInputContentOwner: Identity? {
     layoutValue(for: ObjectIdentifier(TextInputContentOwnerKey.self), as: Identity.self)
   }

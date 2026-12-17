@@ -40,7 +40,7 @@ package enum WebHostByteSinkError: Error, Equatable, Sendable, CustomStringConve
   }
 }
 
-package final class WebSocketHostWireTransport: LayoutConfigurationHost,
+package final class WebSocketHostWireTransport: LayoutConfigurationHost, BrowserEditingHost,
   RasterHost,
   ClipboardWritingHost,
   SemanticFrameHost, Sendable
@@ -56,6 +56,7 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
     var encodingState: HostWireEncodingState
     var wireCapabilities: HostWireCapabilities
     var connectionToken: UInt64?
+    var inputLease: InputConnectionLease?
     var encodingGeneration: UInt64 = 0
     /// The most recent frame presented to this transport, retained so a
     /// reconnecting client can be given a keyframe without waiting for the app
@@ -109,6 +110,15 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
     state.withLock(\.wireCapabilities)
   }
 
+  package var browserEditingConnection: BrowserEditingConnection? {
+    state.withLock { state in
+      guard state.isConnected, state.wireCapabilities.editingInputV2,
+        let lease = state.inputLease, lease.isCurrent
+      else { return nil }
+      return .init(lease: lease, convention: state.wireCapabilities.editingConvention)
+    }
+  }
+
   /// Declaring capabilities marks a fresh client connection: the browser
   /// client sends `caps:` exactly once, first, per socket, so its arrival
   /// re-anchors the cross-connection encoding state — the next frame is a
@@ -126,7 +136,8 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
   /// the same connection is not a new epoch.
   package func declareCapabilities(
     _ capabilities: HostWireCapabilities,
-    connectionToken: UInt64? = nil
+    connectionToken: UInt64? = nil,
+    inputLease: InputConnectionLease? = nil
   ) {
     state.withLock { state in
       state.isConnected = true
@@ -134,6 +145,7 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
       state.encodingState = capabilities.negotiatedEncodingState(
         announcesDebugBuild: announcesDebugBuild)
       state.connectionToken = connectionToken
+      state.inputLease = inputLease
       state.geometryRevision = 0
       state.geometrySessionToken = connectionToken ?? 0
       pump.beginConnection(connectionToken: connectionToken)
@@ -142,25 +154,34 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
   }
 
   /// Retire queued pointer events as soon as a new socket opens, before its caps arrive.
-  package func beginGeometrySession(_ token: UInt64) {
+  /// Returns whether a previous editor session needs a retirement wake.
+  @discardableResult
+  package func beginGeometrySession(_ token: UInt64) -> Bool {
     state.withLock { state in
+      let retiredEditor = state.isConnected && state.wireCapabilities.editingInputV2
       state.isConnected = false
+      state.inputLease = nil
       state.geometrySessionToken = token
       state.geometryRevision = 0
       state.supportsScrollPanning = false
       state.pointerInputCapabilities = Self.pointerInputCapabilities(
         for: state.cellPixelSize, supportsScrollPanning: false)
+      return retiredEditor
     }
   }
 
   package var isConnected: Bool { state.withLock(\.isConnected) }
 
-  package func endGeometrySession(_ token: UInt64) {
+  @discardableResult
+  package func endGeometrySession(_ token: UInt64) -> Bool {
     state.withLock { state in
-      guard state.geometrySessionToken == token else { return }
+      guard state.geometrySessionToken == token else { return false }
+      let retiredEditor = state.isConnected && state.wireCapabilities.editingInputV2
       state.isConnected = false
+      state.inputLease = nil
       state.geometrySessionToken = 0
       state.geometryRevision = 0
+      return retiredEditor
     }
   }
 
@@ -196,7 +217,7 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
             state: &state.encodingState
           ).utf8)
       case .semantic(var frame):
-        Self.scopeToConnection(&frame, token: state.connectionToken)
+        Self.scopeToConnection(&frame, token: state.connectionToken, lease: state.inputLease)
         bytes = Array(
           HostWireFrameEncoder.encode(
             frame,
@@ -351,7 +372,7 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
   package func present(_ frame: SemanticFrame) throws -> HostOutputMetrics {
     let bytes = state.withLock { state -> [UInt8] in
       var frame = frame
-      Self.scopeToConnection(&frame, token: state.connectionToken)
+      Self.scopeToConnection(&frame, token: state.connectionToken, lease: state.inputLease)
       state.lastPresentedFrame = .semantic(frame)
       guard prepareEncoding(&state) else { return [] }
       let bytes = Array(
@@ -380,7 +401,14 @@ package final class WebSocketHostWireTransport: LayoutConfigurationHost,
   /// requests as already answered. The run loop drops its acknowledgement
   /// when it observes the new session; this covers frames acquired before
   /// that, including the retained frame a reconnect replays.
-  private static func scopeToConnection(_ frame: inout SemanticFrame, token: UInt64?) {
+  private static func scopeToConnection(
+    _ frame: inout SemanticFrame, token: UInt64?, lease: InputConnectionLease?
+  ) {
+    // Editing is negotiated independently of geometry. A geometry stamp may
+    // be absent, and a new channel can reuse the same numeric session token.
+    if lease?.isCurrent != true || frame.semantics.browserEditing?.client !== lease?.editingClient {
+      frame.semantics.browserEditing = nil
+    }
     guard frame.hostGeometryStamp?.session != token else { return }
     frame.hostGeometryStamp = nil
     frame.semantics.accessibilityActionResponse = nil

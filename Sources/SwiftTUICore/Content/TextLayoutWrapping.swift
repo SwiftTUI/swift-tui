@@ -1,5 +1,5 @@
 /// The cluster surface the wrapping algorithm reads. `TextCluster` is the
-/// rendered conformer; `TextInputLayoutMapBuilder` (SwiftTUIViews) wraps
+/// rendered conformer; `TextInputLayoutMapBuilder` wraps
 /// source-indexed clusters through the SAME algorithm so the caret movement
 /// map and the rendered rows can never disagree on wrap points (F140 — the
 /// map previously re-implemented wrapping at character granularity, so
@@ -96,10 +96,11 @@ package func wrapTextLineClusters<Cluster: TextWrappableCluster>(
   _ line: [Cluster],
   width: Int?,
   wrappingStrategy: TextWrappingStrategy,
-  rowBudget: Int? = nil
+  rowBudget: Int? = nil,
+  editorOptions: TextInputLayoutOptions? = nil
 ) -> [[Cluster]] {
-  guard let width else {
-    return [line]
+  guard let width, editorOptions?.wrapping != TextEditorWrapping.none else {
+    return [expandingTabs(line, from: 0, options: editorOptions)]
   }
 
   guard width > 0 else {
@@ -112,17 +113,37 @@ package func wrapTextLineClusters<Cluster: TextWrappableCluster>(
 
   switch wrappingStrategy {
   case .wordBoundary:
+    let fitting = line.map { cluster in
+      guard cluster.cellWidth > width else { return cluster }
+      var replacement = cluster
+      replacement.character = "…"
+      replacement.cellWidth = 1
+      return replacement
+    }
+    let budget = rowBudget.map { max(1, $0) }
+    if editorOptions?.wrapping == .grapheme {
+      return clusterWrappedLines(
+        for: fitting, width: width, rowBudget: budget, editorOptions: editorOptions)
+    }
     return wrapTextLineOnWordBoundaries(
-      line.map { cluster in
-        guard cluster.cellWidth > width else { return cluster }
-        var replacement = cluster
-        replacement.character = "…"
-        replacement.cellWidth = 1
-        return replacement
-      },
-      width: width,
-      rowBudget: rowBudget.map { max(1, $0) }
-    )
+      fitting, width: width, rowBudget: budget, editorOptions: editorOptions)
+  }
+}
+
+/// A tab's width depends on the cell column of the row it actually joins.
+/// It remains one cluster, including in hit tests and source selection.
+private func expandingTabs<Cluster: TextWrappableCluster>(
+  _ line: [Cluster], from origin: Int, options: TextInputLayoutOptions?
+) -> [Cluster] {
+  guard let options, line.contains(where: { $0.character == "\t" }) else { return line }
+  var column = origin
+  return line.map { source in
+    var cluster = source
+    if source.character == "\t" {
+      cluster.cellWidth = options.tabWidth - column % options.tabWidth
+    }
+    column += cluster.cellWidth
+    return cluster
   }
 }
 
@@ -143,7 +164,8 @@ private struct TextWrapRun<Cluster: TextWrappableCluster> {
 private func wrapTextLineOnWordBoundaries<Cluster: TextWrappableCluster>(
   _ clusters: [Cluster],
   width: Int,
-  rowBudget: Int?
+  rowBudget: Int?,
+  editorOptions: TextInputLayoutOptions?
 ) -> [[Cluster]] {
   let runs = textWrapRuns(in: clusters)
   var result: [[Cluster]] = []
@@ -176,8 +198,13 @@ private func wrapTextLineOnWordBoundaries<Cluster: TextWrappableCluster>(
         flushCurrentLine()
         guard !isBudgetExhausted() else { return }
       }
-      currentClusters.append(cluster)
-      currentWidth += cluster.cellWidth
+      var placed = cluster
+      if let editorOptions, cluster.character == "\t" {
+        placed.cellWidth = min(
+          width - currentWidth, editorOptions.tabWidth - currentWidth % editorOptions.tabWidth)
+      }
+      currentClusters.append(placed)
+      currentWidth += placed.cellWidth
     }
   }
 
@@ -228,7 +255,7 @@ private func wrapTextLineOnWordBoundaries<Cluster: TextWrappableCluster>(
       flushCurrentLine()
     }
 
-    if isWordLike {
+    if isWordLike, editorOptions?.showsWrapMarkers != false {
       // Rows still wanted from this token: what the caller has left, minus the
       // one `adoptWrappedLines` holds back in `currentClusters` — plus that
       // held-back row itself, since it is `lines.last` rather than an appended
@@ -259,7 +286,8 @@ private func wrapTextLineOnWordBoundaries<Cluster: TextWrappableCluster>(
         pendingSeparator = run.clusters
       }
     case .token(let isWordLike):
-      if let separatorClusters = pendingSeparator {
+      if let pending = pendingSeparator {
+        let separatorClusters = expandingTabs(pending, from: currentWidth, options: editorOptions)
         let separatorWidth = separatorClusters.reduce(0) { $0 + $1.cellWidth }
 
         if !currentClusters.isEmpty,
@@ -280,7 +308,8 @@ private func wrapTextLineOnWordBoundaries<Cluster: TextWrappableCluster>(
   if let pendingSeparator, !isBudgetExhausted(), !currentClusters.isEmpty {
     // Trailing separators may occupy the remainder of this row, but cannot
     // manufacture another row (or a truncation indicator) by themselves.
-    let fitting = prefixByCellWidth(pendingSeparator[...], maxWidth: width - currentWidth)
+    let expanded = expandingTabs(pendingSeparator, from: currentWidth, options: editorOptions)
+    let fitting = prefixByCellWidth(expanded[...], maxWidth: width - currentWidth)
     appendClusters(fitting)
   }
 
@@ -338,10 +367,11 @@ private func textWrapRuns<Cluster: TextWrappableCluster>(
   return result
 }
 
-private func wrapWordLikeClusters<Cluster: TextWrappableCluster>(
+func wrapWordLikeClusters<Cluster: TextWrappableCluster>(
   _ clusters: [Cluster],
   width: Int,
-  rowBudget: Int? = nil
+  rowBudget: Int? = nil,
+  continuing: Bool = false
 ) -> [[Cluster]] {
   guard width >= 3 else {
     return clusterWrappedLines(for: clusters, width: width, rowBudget: rowBudget)
@@ -374,7 +404,7 @@ private func wrapWordLikeClusters<Cluster: TextWrappableCluster>(
     if let effectiveRowBudget, lines.count >= effectiveRowBudget {
       break
     }
-    if lines.isEmpty {
+    if lines.isEmpty && !continuing {
       let content = prefixByCellWidth(remaining, maxWidth: firstLineContentWidth)
       let contentCellWidth = sliceCellWidth(content[...])
       remaining = remaining.dropFirst(content.count)
@@ -445,7 +475,8 @@ private func sliceCellWidth<Cluster: TextWrappableCluster>(
 private func clusterWrappedLines<Cluster: TextWrappableCluster>(
   for clusters: [Cluster],
   width: Int,
-  rowBudget: Int? = nil
+  rowBudget: Int? = nil,
+  editorOptions: TextInputLayoutOptions? = nil
 ) -> [[Cluster]] {
   var result: [[Cluster]] = []
   var currentClusters: [Cluster] = []
@@ -470,8 +501,13 @@ private func clusterWrappedLines<Cluster: TextWrappableCluster>(
       flushCurrentLine()
       if isBudgetExhausted() { break }
     }
-    currentClusters.append(cluster)
-    currentWidth += cluster.cellWidth
+    var placed = cluster
+    if let editorOptions, cluster.character == "\t" {
+      placed.cellWidth = min(
+        width - currentWidth, editorOptions.tabWidth - currentWidth % editorOptions.tabWidth)
+    }
+    currentClusters.append(placed)
+    currentWidth += placed.cellWidth
   }
 
   if !isBudgetExhausted(), !currentClusters.isEmpty || result.isEmpty {
@@ -484,13 +520,24 @@ private func clusterWrappedLines<Cluster: TextWrappableCluster>(
 private func isWhitespaceCluster<Cluster: TextWrappableCluster>(
   _ cluster: Cluster
 ) -> Bool {
-  cluster.character.unicodeScalars.allSatisfy {
+  if let ascii = cluster.character.asciiValue {
+    return ascii == 32 || (9...13).contains(ascii)
+  }
+  return cluster.character.unicodeScalars.allSatisfy {
     $0.properties.isWhitespace && $0.value != 0xA0 && $0.value != 0x2007 && $0.value != 0x202F
   }
 }
 
 private func isBreakAfter(_ character: Character) -> Bool {
-  character == "-" || character == "–" || character == "—"
+  if let ascii = character.asciiValue { return ascii == 45 }
+  return character == "–" || character == "—"
+}
+
+func isASCIILetterOrDigit(_ value: UInt8) -> Bool {
+  switch value {
+  case 48...57, 65...90, 97...122: true
+  default: false
+  }
 }
 
 private func isWordLikeToken<Cluster: TextWrappableCluster>(
@@ -507,16 +554,15 @@ private func isWordLikeToken<Cluster: TextWrappableCluster>(
     }
 
     let character = cluster.character
-    if character == "'" || character == "’" {
+    if let ascii = character.asciiValue {
+      if ascii == 39 { continue }  // apostrophe
+      guard isASCIILetterOrDigit(ascii) else { return false }
+      containsNonApostrophe = true
       continue
     }
+    if character == "’" { continue }
 
-    let scalars = Array(character.unicodeScalars)
-    guard !scalars.isEmpty else {
-      return false
-    }
-
-    for scalar in scalars {
+    for scalar in character.unicodeScalars {
       guard !scalar.properties.isWhitespace, isWordLikeScalar(scalar) else {
         return false
       }

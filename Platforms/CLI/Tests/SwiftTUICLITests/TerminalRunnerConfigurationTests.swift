@@ -5,6 +5,32 @@ import Testing
 
 @Suite(.serialized)
 struct TerminalRunnerConfigurationTests {
+  @Test("The local keyboard inspector hides every source of text")
+  func inspectKeyboard() throws {
+    var parser = KeyParser(keyboardProtocol: .kitty)
+    let bytes = Array("\u{1B}[120:88:122;202:2;115:101:99:114:101:116u\u{1B}[1;13D".utf8)
+    let events = parser.feed(bytes)
+    try #require(events.count == 2)
+    #expect(events[0].committedText == "secret")
+    #expect(
+      TerminalKeyboardInspector.summary(events[0])
+        == "Kitty | Shift+Command/Super+Character | Repeat | Caps Lock | Num Lock")
+    #expect(TerminalKeyboardInspector.summary(events[1]) == "Kitty | Ctrl+Command/Super+Left")
+    #expect(parser.feed(Array("\u{1B}[200~password\u{1B}[201~".utf8)).isEmpty)
+  }
+
+  @Test("Keyboard inspection disables remote output, diagnostic bundles and the reader")
+  func localOnly() {
+    var config = RuntimeConfiguration(web: .init(), debug: true)
+    config.companion = .on
+    config.terminalReader = true
+    config.inspectKeyboard = true
+    #expect(!TerminalRunner.shouldStartCompanion(configuration: config, isInteractive: true))
+    let local = TerminalKeyboardInspector.localConfiguration(config)
+    #expect(local.web == nil && local.companion == .off)
+    #expect(!local.terminalReader && !local.debug)
+  }
+
   @Test("TerminalRunner.run(_:configuration:) overload exists and accepts RuntimeConfiguration")
   func acceptsConfiguration() async {
     // Reference the overload via its metatype. Compile-time anchor only;

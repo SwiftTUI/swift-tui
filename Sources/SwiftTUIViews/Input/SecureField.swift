@@ -4,7 +4,10 @@ import SwiftTUICore
 public struct SecureField<Label: View>: PrimitiveView, IterativeResolvableView {
   package var text: Binding<String>
   package var prompt: Text?
-  @State private var textInputValue = TextInputValue()
+  @State(initialValueFactory: { TextInputValue() }, dormantPolicy: .transient)
+  private var textInputValue: TextInputValue
+  @State(initialValueFactory: { TextEditingSession() }, dormantPolicy: .transient)
+  private var editingSession: TextEditingSession
   private var label: Label
   private var showsLabel: Bool
   private var titleAccessibilityLabel: String?
@@ -64,36 +67,23 @@ extension SecureField {
       isEnabled: isEnabled,
       isFocused: isFocused && showsFocusEffect
     )
-    let synchronizedValue = textInputValue.synchronized(with: text.wrappedValue)
-
-    registerTextInputBinding(
-      text,
-      value: $textInputValue,
-      traits: .secureField,
-      authoringScope: authoringScope,
-      in: context
-    )
+    let editor = registerTextInputBinding(
+      text, value: $textInputValue, session: editingSession, traits: .secureField,
+      isFocused: isFocused, authoringScope: authoringScope, in: context)
+    let synchronizedValue = editor.displayValue
     let display = TextInputDisplay(
       value: synchronizedValue,
       traits: .secureField,
       prompt: prompt?.content,
       isFocused: isFocused,
       cursorFollowsFocus: cursorFollowsFocus,
-      width: nil
-    )
-    let fallbackDisplay = TextInputDisplay(
-      value: synchronizedValue,
-      traits: .secureField,
-      prompt: prompt?.content,
-      isFocused: isFocused,
-      cursorFollowsFocus: false,
-      width: nil
+      width: nil, cache: editingSession.cache, revision: editingSession.displayRevision
     )
     let configuration = TextFieldStyleConfiguration(
-      displayText: fallbackDisplay.displayText,
+      displayText: display.fallbackDisplayText,
       fieldContent: .init(
         displayText: display.displayText,
-        displayRuns: display.displayRuns,
+        presentation: display.presentation,
         ownerIdentity: context.identity,
         caretAnchor: display.caretAnchor,
         scrollsToCaret: isFocused
@@ -125,13 +115,13 @@ extension SecureField {
         children: [child],
         environmentSnapshot: context.environment,
         transactionSnapshot: context.transaction,
-        semanticMetadata: focusableControlMetadata(
-          focusInteractions: .edit,
-          accessibilityRole: .secureField
-        ).namingControl(with: label).merging(
-          SemanticMetadata(accessibilityLabel: titleAccessibilityLabel)
-        ).accessibilityControl(
-          .init(actions: [.focus, .setValue, .editText]))
+        semanticMetadata: editor.accessibilityMetadata(
+          focusableControlMetadata(
+            focusInteractions: .edit,
+            accessibilityRole: .secureField
+          ).namingControl(with: label).merging(
+            SemanticMetadata(accessibilityLabel: titleAccessibilityLabel)
+          ))
       )
 
     }

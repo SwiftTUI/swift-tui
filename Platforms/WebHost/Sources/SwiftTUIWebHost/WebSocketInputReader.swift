@@ -180,12 +180,14 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
       source: channel, sharedViewportRequired: sharedViewportRequired, hooks: hooks,
       lifecycle: .init(
         connectionOpened: {
-          transport.beginGeometrySession($0)
-          if sharedViewportRequired { signalReader?.send(.windowChange) }
+          // Replacing a live connection need not deliver a separate close.
+          // Even an idle scene has to retire its old editor and panel.
+          let retiredEditor = transport.beginGeometrySession($0)
+          if sharedViewportRequired || retiredEditor { signalReader?.send(.windowChange) }
         },
         connectionClosed: {
-          transport.endGeometrySession($0)
-          if sharedViewportRequired { signalReader?.send(.windowChange) }
+          let retiredEditor = transport.endGeometrySession($0)
+          if sharedViewportRequired || retiredEditor { signalReader?.send(.windowChange) }
         },
         inputAllowed: {
           !sharedViewportRequired
@@ -223,12 +225,17 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
             Array(try HostWireFrameEncoder.encodeRuntimeIssue(issue).utf8), connectionToken: token)
           return
         }
+        let lease = await channel.inputLease(for: token)
         await channel.applyCapabilities(
           token: token,
-          reanchor: { transport.declareCapabilities(capabilities, connectionToken: token) },
+          reanchor: {
+            transport.declareCapabilities(capabilities, connectionToken: token, inputLease: lease)
+          },
           requestRefresh: {
             transport.requestSurfaceRefresh()
-            if sharedViewportRequired { signalReader?.send(.windowChange) }
+            if sharedViewportRequired || capabilities.editingInputV2 {
+              signalReader?.send(.windowChange)
+            }
           }
         )
       case .resync(let request):
@@ -279,7 +286,10 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
 
   /// The queue cost of an event of this reader, which is always an input.
   private static func byteCost(_ event: RuntimeEvent) -> Int {
-    event.input.map(inputByteCost) ?? MemoryLayout<RuntimeEvent>.stride
+    if case .editing(let record) = event.payload {
+      return MemoryLayout<RuntimeEvent>.stride + record.byteCount
+    }
+    return event.input.map(inputByteCost) ?? MemoryLayout<RuntimeEvent>.stride
   }
 
   private static func inputByteCost(_ event: InputEvent) -> Int {
@@ -328,13 +338,18 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
     switch event {
     case .shutdown:
       cancelIdleFlush()
+      await resetParser(for: nil)
       finish()
     case .connectionOpened(let token):
       cancelIdleFlush()
-      await openConnection(token: token)
+      connectionOpened(token)
+      await resetParser(for: token)
     case .connectionClosed(let token):
-      if state.withLock(\.parserToken) == token { cancelIdleFlush() }
       connectionClosed(token)
+      if state.withLock(\.parserToken) == token {
+        cancelIdleFlush()
+        await resetParser(for: nil)
+      }
     case .bytes(let token, let bytes):
       cancelIdleFlush()
       await enqueueInput {
@@ -343,17 +358,15 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
     }
   }
 
-  private func openConnection(
-    token: UInt64
-  ) async {
-    connectionOpened(token)
+  /// Clear fragments on loss of the lease, even if no successor connects.
+  private func resetParser(for token: UInt64?) async {
     let abandoned = state.withLock { state -> (token: UInt64, bytes: [UInt8])? in
       let leftover = state.parser.bufferedCommandBytes
       let previousToken = state.parserToken
       state.parser = HostWireInputParser(
-        session: token, requiresSharedViewport: sharedViewportRequired)
+        session: token ?? 0, requiresSharedViewport: sharedViewportRequired)
       state.parserToken = token
-      state.streamToken = token
+      if let token { state.streamToken = token }
       guard !leftover.isEmpty, let previousToken, previousToken != token else {
         return nil
       }
@@ -408,6 +421,18 @@ package final class WebSocketInputReader: ScopedInputReading, Sendable {
         }
         guard await source.currentConnectionToken() == token else { continue }
         await controlHandler(message, token)
+      case .editing(let input):
+        await hooks?.beforeApplyParsedRecord?(token, .terminalInput)
+        guard inputAllowed(), let lease = await source.inputLease(for: token), lease.isCurrent
+        else { continue }
+        guard
+          let admission = admissionBudget.reserve(
+            MemoryLayout<RuntimeEvent>.stride + input.byteCount),
+          yield(.editing(input, lease: lease, admission: admission))
+        else {
+          await source.inputOverloaded(token: token)
+          return
+        }
       case .input(let event):
         await hooks?.beforeApplyParsedRecord?(token, .terminalInput)
         guard await source.currentConnectionToken() == token else { continue }

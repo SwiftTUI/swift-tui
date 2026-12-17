@@ -455,6 +455,7 @@ extension RunLoop {
       // Record the committed focus so the next frame's reuse-safety gate can
       // detect a focus move (see ``retainedReuseSuppressionScopeForFrame()``).
       previousFrameFocusIdentity = focusTracker.currentFocusIdentity
+      liveKeyHandlerRegistry.commitEditorFocus(previousFrameFocusIdentity, invalidator: scheduler)
       previousFramePressedIdentity = pressedIdentity
       // The committed frame reflected every pending focus move; endpoints
       // deferred by the narrowing filter are spent. (Superseded frames do not

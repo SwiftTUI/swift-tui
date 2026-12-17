@@ -1,11 +1,28 @@
 package enum LocalPointerButton: Equatable, Sendable {
   case primary
-  // Mirrors the public `MouseButton` vocabulary. The run loop forwards only
-  // primary-button events today, so nothing constructs the two cases below.
-  // periphery:ignore - reserved for non-primary pointer dispatch
   case middle
-  // periphery:ignore - reserved for non-primary pointer dispatch
   case secondary
+}
+
+/// Input provenance captured before event queueing. A zero count or ID
+/// indicates a terminal without native multi-click or pointer information.
+package struct PointerSampleMetadata: Sendable, Hashable {
+  package var modifiers: EventModifiers
+  package var pointerID: Int
+  package var clickCount: Int
+  package var isTouch: Bool
+  package var geometryRevision: UInt64?
+
+  package init(
+    modifiers: EventModifiers = [], pointerID: Int = 0, clickCount: Int = 0,
+    isTouch: Bool = false, geometryRevision: UInt64? = nil
+  ) {
+    self.modifiers = modifiers
+    self.pointerID = pointerID
+    self.clickCount = clickCount
+    self.isTouch = isTouch
+    self.geometryRevision = geometryRevision
+  }
 }
 
 package struct LocalPointerScrollContext: Equatable, Sendable {
@@ -37,6 +54,7 @@ package struct LocalPointerEvent: Equatable, Sendable {
   package var scrollContext: LocalPointerScrollContext?
   package var namedCoordinateSpaces: [NamedCoordinateSpace: CellRect]
   package var timestamp: MonotonicInstant
+  package var sample: PointerSampleMetadata
 
   package init(
     kind: Kind,
@@ -44,7 +62,8 @@ package struct LocalPointerEvent: Equatable, Sendable {
     targetRect: CellRect,
     scrollContext: LocalPointerScrollContext? = nil,
     namedCoordinateSpaces: [NamedCoordinateSpace: CellRect] = [:],
-    timestamp: MonotonicInstant = .now()
+    timestamp: MonotonicInstant = .now(),
+    sample: PointerSampleMetadata = .init()
   ) {
     self.kind = kind
     self.location = location
@@ -52,6 +71,7 @@ package struct LocalPointerEvent: Equatable, Sendable {
     self.scrollContext = scrollContext
     self.namedCoordinateSpaces = namedCoordinateSpaces
     self.timestamp = timestamp
+    self.sample = sample
   }
 
   /// Builds a cell-only fallback event for the cell containing `location`.
@@ -63,7 +83,8 @@ package struct LocalPointerEvent: Equatable, Sendable {
     targetRect: CellRect,
     scrollContext: LocalPointerScrollContext? = nil,
     namedCoordinateSpaces: [NamedCoordinateSpace: CellRect] = [:],
-    timestamp: MonotonicInstant = .now()
+    timestamp: MonotonicInstant = .now(),
+    sample: PointerSampleMetadata = .init()
   ) {
     self.init(
       kind: kind,
@@ -71,7 +92,7 @@ package struct LocalPointerEvent: Equatable, Sendable {
       targetRect: targetRect,
       scrollContext: scrollContext,
       namedCoordinateSpaces: namedCoordinateSpaces,
-      timestamp: timestamp
+      timestamp: timestamp, sample: sample
     )
   }
 }

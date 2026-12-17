@@ -67,7 +67,12 @@ package func wasiHostWireCapabilities(
       environmentValue(SwiftTUIEnvironmentVariable.geometryRevisions.rawValue)) ?? false,
     relativeAccessibilityPaths: FeatureFlags.booleanValue(
       environmentValue(SwiftTUIEnvironmentVariable.hostWireRelativeAccessibilityPaths.rawValue))
-      ?? false
+      ?? false,
+    editingInputV2: FeatureFlags.booleanValue(
+      environmentValue(SwiftTUIEnvironmentVariable.hostWireEditingInputV2.rawValue)) ?? false,
+    editingConvention: environmentValue(
+      SwiftTUIEnvironmentVariable.hostWireEditingConvention.rawValue
+    ).flatMap(TextEditingConvention.init(browserToken:)) ?? .unknownBrowser
   )
 }
 
@@ -79,8 +84,12 @@ package func wasiEnvironmentIssues(
   var reader = EnvironmentValueReader(environmentValue: environmentValue)
   let switches: [SwiftTUIEnvironmentVariable] = [
     .hostWireDelta, .hostWireStyleAppend, .geometryRevisions, .hostWireRelativeAccessibilityPaths,
+    .hostWireEditingInputV2,
   ]
   for key in switches { _ = reader.preference(key) }
+  _ = reader.value(
+    .hostWireEditingConvention, expecting: "apple, desktop, or unknownBrowser",
+    TextEditingConvention.init(browserToken:))
   for key in [SwiftTUIEnvironmentVariable.columns, .rows] {
     _ = reader.value(key, expecting: "a whole number") { Int($0) }
   }
@@ -200,7 +209,9 @@ public enum WASIRunner {
         },
         announcesDebugBuild: RunLog.isDebugBuild
       )
-      let inputReader = HostWireInputReader(wireCapabilities: host.wireCapabilities) { message in
+      let inputReader = HostWireInputReader(
+        wireCapabilities: host.wireCapabilities, lease: host.inputLease
+      ) { message in
         switch message {
         case .geometry(let request):
           if host.updateGeometry(request) { signalReader.send(.windowChange) }

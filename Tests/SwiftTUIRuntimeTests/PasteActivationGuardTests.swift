@@ -16,6 +16,39 @@ import Testing
 @MainActor
 @Suite
 struct PasteActivationGuardTests {
+  @Test("An oversized terminal paste reports once to the focus and discards the entire payload")
+  func oversizedPasteFeedback() throws {
+    let initial = TextEditorSelection(anchor: 1, head: 4)
+    let probe = EditingRuntimeProbe("abcdef", selection: initial)
+    let harness = try probe.harness(size: .init(width: 52, height: 5))
+    defer { harness.shutdown() }
+    let mailbox = RuntimeIssueMailbox.Contents()
+    var decoder = TerminalInputEventDecoder<InputEvent>(
+      mouseCoordinateMode: .cells,
+      currentInputCapabilities: { .init(reportsRejectedPastes: true) },
+      issues: mailbox,
+      transform: { parser, input in parser.feed(input) },
+      flushTransform: { parser in parser.flush() })
+    #expect(decoder.decode(Array("\u{1B}[200~".utf8)).isEmpty)
+    let chunk = [UInt8](repeating: 0x61, count: 65_536)
+    for _ in 0..<(TerminalInputParser.maximumPasteBytes / chunk.count) {
+      #expect(decoder.decode(chunk).isEmpty)
+    }
+    let rejection = decoder.decode(Array("secret\u{3}\r".utf8))
+    try #require(rejection == [.paste(.oversized)])
+    guard case .paste(let event) = rejection.first else { return }
+    #expect(event.rejected && event.content.isEmpty)
+    #expect(event != PasteEvent(content: ""))
+    harness.runLoop.handlePaste(event)
+    let frame = try harness.render()
+    #expect(frame.contains("Paste exceeds the size limit"))
+    #expect(!frame.contains("secret"))
+    #expect(probe.selection == initial && probe.writes == 0 && probe.text == "abcdef")
+    #expect(decoder.decode(Array("\u{1B}[1;9D\u{1B}[20".utf8)).isEmpty)
+    #expect(decoder.decode(Array("1~x".utf8)) == [.key(.character("x"))])
+    #expect(mailbox.pending.count == 1 && mailbox.pending.first?.detail == nil)
+  }
+
   @Test("a multi-line paste with a focused button fires nothing")
   func multiLinePasteWithFocusedButtonFiresNothing() throws {
     let harness = try StressRuntimeHarness(

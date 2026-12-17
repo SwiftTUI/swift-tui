@@ -33,6 +33,10 @@ The runner receives UTF-8 environment values, including `SWIFTTUI_SCENE`,
 `SWIFTTUI_TRANSPORT=surface`, `SWIFTTUI_HOST_WIRE_DELTA`, `SWIFTTUI_HOST_WIRE_STYLE_APPEND`,
 `SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS`, `SWIFTTUI_GEOMETRY_REVISIONS`
 and grid dimensions.
+A browser sets `SWIFTTUI_HOST_WIRE_EDITING_INPUT_V2=1` and
+`SWIFTTUI_HOST_WIRE_EDITING_CONVENTION` to `apple`, `desktop` or `unknownBrowser`.
+The first acknowledged frame enables [negotiated editing](wire.md#negotiated-editing-input).
+In-band `caps` commands cannot change the module's startup agreement.
 Capabilities are selected at startup, independently of the package version.
 Surface output follows `wire.md`; WASI commits the encoding baseline when it
 encodes output. A new module instance starts a fresh host session and retires

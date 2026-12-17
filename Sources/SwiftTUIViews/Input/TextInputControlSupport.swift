@@ -1,320 +1,268 @@
 import SwiftTUICore
 
 @MainActor
-package func registerTextInputBinding(
+func registerTextInputBinding(
   _ binding: Binding<String>,
   value: Binding<TextInputValue>,
+  session: TextEditingSession,
+  selection: Binding<TextEditorSelection?>? = nil,
   traits: TextInputTraits,
-  layout: @escaping @MainActor (TextInputValue) -> TextInputLayoutMap? = { _ in nil },
+  isFocused: Bool,
   authoringScope: StateOwnerScope?,
   in context: ResolveContext
-) {
-  guard context.environmentValues.isEnabled else {
-    return
-  }
-
+) -> TextInputController {
   let intake = HandlerDescriptorIntake(
-    context: context,
-    fallbackAuthoringScope: authoringScope
-  )
-
+    context: context, fallbackAuthoringScope: authoringScope)
+  let editor = TextInputController(
+    text: binding, retained: value, session: session, selection: selection, traits: traits,
+    isFocused: isFocused, scope: intake.dispatchScope, context: context)
+  guard editor.enabled else { return editor }
   intake.registerAction(
-    identity: context.identity,
-    accessibilityHandler: { action in
-      // Selection-only requests carry expected text. A secure control must not
-      // compare that guess with its binding, including through direct dispatch.
-      if traits.isSecure, action.kind == .selectText { return .unsupported }
-      switch action {
-      case .editText(let edit), .selectText(let edit):
-        guard let selection = textSelection(for: edit),
-          traits.isMultiline
-            || !edit.text.contains(where: \.isNewline)
-        else { return .invalidValue }
-        let current = value.wrappedValue.synchronized(with: binding.wrappedValue)
-        if action.kind == .selectText {
-          guard current.text == edit.text else { return .invalidValue }
-          guard current.selection != selection else { return .unchanged }
-          return applyTextInputCommand(
-            .setSelection(selection), binding: binding, value: value, traits: traits,
-            layout: layout,
-            clipboardWriteAction: context.environmentValues.clipboardWriteAction,
-            clipboardReadAction: context.environmentValues.clipboardReadAction)
-            ? .changed : .unchanged
-        }
-        guard current.text != edit.text || current.selection != selection else { return .unchanged }
-        if current.text != edit.text {
-          var replacing = current
-          replacing.selection = .init(anchor: .init(0), head: .init(current.text.count))
-          value.wrappedValue = replacing
-          _ = applyTextInputCommand(
-            .insertText(edit.text), binding: binding, value: value, traits: traits, layout: layout,
-            clipboardWriteAction: context.environmentValues.clipboardWriteAction,
-            clipboardReadAction: context.environmentValues.clipboardReadAction)
-        }
-        _ = applyTextInputCommand(
-          .setSelection(selection), binding: binding, value: value, traits: traits, layout: layout,
-          clipboardWriteAction: context.environmentValues.clipboardWriteAction,
-          clipboardReadAction: context.environmentValues.clipboardReadAction)
-        return .changed
-      default: break
-      }
-      guard case .setValue(.text(let next)) = action else { return .unsupported }
-      guard traits.isMultiline || !next.contains(where: \.isNewline) else { return .invalidValue }
-      guard binding.wrappedValue != next else { return .unchanged }
-      var selected = value.wrappedValue.synchronized(with: binding.wrappedValue)
-      selected.selection = .init(anchor: .init(0), head: .init(selected.text.count))
-      value.wrappedValue = selected
-      return applyTextInputCommand(
-        .insertText(next), binding: binding, value: value, traits: traits, layout: layout,
-        clipboardWriteAction: context.environmentValues.clipboardWriteAction,
-        clipboardReadAction: context.environmentValues.clipboardReadAction) ? .changed : .unchanged
-    }, handler: { false })
-
-  let submitAction = context.environmentValues.submitAction
-  let applyEditingCommand: @MainActor (KeyPress) -> Bool = { keyPress in
-    guard let command = textInputCommand(for: keyPress, traits: traits) else {
-      return false
-    }
-
-    let handled = applyTextInputCommand(
-      command,
-      binding: binding,
-      value: value,
-      traits: traits,
-      layout: layout,
-      clipboardWriteAction: context.environmentValues.clipboardWriteAction,
-      clipboardReadAction: context.environmentValues.clipboardReadAction
-    )
-    // Home and End are the editor's line-boundary keys: a jump to the edge
-    // the caret already occupies is still consumed, so the key never bubbles
-    // to an enclosing scroll view's edge command. Boundary arrows stay
-    // unclaimed so directional focus movement keeps working.
-    switch command {
-    case .move(.lineStart, _), .move(.lineEnd, _):
-      return true
-    default:
-      return handled
-    }
-  }
-  let handle: @MainActor (KeyPress) -> Bool = { keyPress in
-    // Submit precedes editing-command resolution: it mutates no text, so it
-    // must not reach the reducer's no-change bail, and consuming here keeps
-    // Return from bubbling on to ancestor activation. Without an enclosing
-    // `onSubmit` action Return keeps its default routing.
-    if keyPress.key == .return,
-      keyPress.modifiers.isEmpty,
-      traits.submitBehavior == .submit,
-      let submitAction
-    {
-      submitAction()
-      return true
-    }
-    return applyEditingCommand(keyPress)
-  }
-
-  intake.registerKeyPressHandler(identity: context.identity, handler: handle)
-  intake.registerPasteHandler(
-    identity: context.identity,
-    handler: { content in
-      applyTextInputCommand(
-        .insertText(content),
-        binding: binding,
-        value: value,
-        traits: traits,
-        layout: layout,
-        clipboardWriteAction: context.environmentValues.clipboardWriteAction,
-        clipboardReadAction: context.environmentValues.clipboardReadAction
-      )
-    })
+    identity: context.identity, accessibilityHandler: { editor.accessibility($0) },
+    handler: { false })
+  intake.registerKeyPressHandler(
+    identity: context.identity, requiresFocusedTarget: true, editor: editor
+  ) { editor.handle($0) }
+  intake.registerPasteHandler(identity: context.identity) { editor.paste($0) }
+  editor.registerPointer(using: intake, in: context)
+  return editor
 }
 
+/// One dispatch target for built-in controls, accessibility actions, menus,
+/// native edits, and pointer interactions. Stored handlers own this object.
+/// References to the registries that own them are weak.
 @MainActor
-private func applyTextInputCommand(
-  _ command: TextInputCommand,
-  binding: Binding<String>,
-  value: Binding<TextInputValue>,
-  traits: TextInputTraits,
-  layout: @escaping @MainActor (TextInputValue) -> TextInputLayoutMap?,
-  clipboardWriteAction: ClipboardWriteAction,
-  clipboardReadAction: ClipboardReadAction
-) -> Bool {
-  let currentValue = value.wrappedValue.synchronized(with: binding.wrappedValue)
-  let resolvedCommand: TextInputCommand
-  if command == .pasteClipboard {
-    guard let clipboardText = clipboardReadAction() else {
-      return true
-    }
-    resolvedCommand = .insertText(clipboardText)
-  } else {
-    resolvedCommand = command
-  }
-  let mutation = TextInputReducer().reduce(
-    currentValue,
-    command: resolvedCommand,
-    traits: traits,
-    layout: layout(currentValue)
-  )
-  // Cut and paste consume their chord even when they change nothing (an
-  // empty clipboard, a secure field), so the key never bubbles on as
-  // unhandled. Copy is handled only when there was a selection to copy: a
-  // `Ctrl+C` with a collapsed selection (or in a secure field) is not an
-  // edit, and declining it lets the scene's exit binding — `Ctrl+C` by
-  // default — take the key.
-  let isClipboardCommand = command == .cutSelection || command == .pasteClipboard
-  let copiedSelection = command == .copySelection && mutation.clipboardText != nil
-  let didWriteClipboard: Bool
-  if let clipboardText = mutation.clipboardText {
-    guard clipboardWriteAction(clipboardText) else {
-      return isClipboardCommand || copiedSelection
-    }
-    didWriteClipboard = true
-  } else {
-    didWriteClipboard = false
+final class TextInputController: TextEditingEndpoint {
+  let text: Binding<String>
+  let retained: Binding<TextInputValue>
+  let selection: Binding<TextEditorSelection?>?
+  let traits: TextInputTraits
+  let reader: TextEditorReaderScope?
+  let session: TextEditingSession
+  let identity: Identity
+  let options: TextEditorOptions
+  let map: TextEditingKeymap
+  let services: TextEditingServices
+  let boundary: TextEditorBoundaryAction?
+  let submit: SubmitAction?
+  let writeClipboard: ClipboardWriteAction
+  let readClipboard: ClipboardReadAction
+  let scope: ImperativeStateOwnerScopeSnapshot?
+  let enabled: Bool
+  let focused: Bool
+  let token: StateValueIdentity
+  weak var graph: ViewGraph?
+  weak var keys: KeyHandlerRegistry?
+  weak var scroll: ScrollPositionRegistry?
+  weak var invalidator: (any Invalidating)?
+  func now() -> MonotonicInstant { keys?.editingClock?() ?? .now() }
+
+  var value: TextInputValue { session.document.value }
+  var displayValue: TextInputValue { session.marked?.value ?? value }
+  var documentID: ObjectIdentifier { ObjectIdentifier(token) }
+  var revision: UInt64 { session.document.revision }
+  var isSecure: Bool { traits.isSecure }
+  var isEditable: Bool { enabled && options.isEditable }
+  var clipboardRequest: EditorClipboardRequest? { session.clipboard?.request }
+  var viewport: TextInputViewport? { graph?.committedTextInputViewports[identity] }
+  var tokenizer: TextWordTokenizer { isSecure ? .unicode : services.tokenizer }
+  var reducer: TextInputReducer { TextInputReducer(tokenizer: tokenizer) }
+  var appClipboard: TextEditingClipboard? {
+    TextEditingClient.current?.clipboard ?? session.panel?.client?.clipboard
+      ?? keys?.editingClipboard
   }
 
-  guard
-    mutation.value != currentValue || mutation.shouldWriteBinding || didWriteClipboard
-      || isClipboardCommand || copiedSelection
-  else {
-    return false
-  }
-
-  value.wrappedValue = mutation.value
-  if mutation.shouldWriteBinding {
-    binding.wrappedValue = mutation.value.text
-  }
-  return mutation.shouldRequestFrame || mutation.shouldWriteBinding || didWriteClipboard
-    || isClipboardCommand || copiedSelection
-}
-
-package func textInputCommand(
-  for keyPress: KeyPress,
-  traits: TextInputTraits
-) -> TextInputCommand? {
-  var commandModifiers = keyPress.modifiers
-  let isSelecting = commandModifiers.contains(.shift)
-  commandModifiers.remove(.shift)
-
-  if let modifiedCommand = modifiedTextInputCommand(
-    for: keyPress.key,
-    modifiers: commandModifiers,
-    selecting: isSelecting
+  init(
+    text: Binding<String>, retained: Binding<TextInputValue>, session: TextEditingSession,
+    selection: Binding<TextEditorSelection?>?, traits: TextInputTraits, isFocused: Bool,
+    scope: ImperativeStateOwnerScopeSnapshot?, context: ResolveContext
   ) {
-    return modifiedCommand
-  }
+    self.text = text
+    self.retained = retained
+    self.selection = selection
+    self.session = session
+    self.traits = traits
+    self.scope = scope
+    identity = context.identity
+    graph = context.viewGraph
+    keys = context.liveKeyHandlerRegistry
+    scroll = context.liveScrollPositionRegistry
+    invalidator = context.invalidationProxy?.invalidator
+    let environment = context.environmentValues
+    reader = traits.isSecure ? nil : environment.textEditorReaderScope
+    enabled = environment.isEnabled
+    focused = isFocused && enabled
+    options = environment.textEditorOptions
+    map = environment.textEditingKeymap
+    services = environment.textEditingServices
+    boundary = environment.editorBoundaryAction
+    submit = environment.submitAction
+    readClipboard = environment.clipboardReadAction
+    writeClipboard = environment.clipboardWriteAction
 
-  guard commandModifiers.isEmpty else {
-    return nil
-  }
-
-  switch keyPress.key {
-  case .character(let character):
-    // Hosts already supply the produced character, including Shift's effect.
-    // Shift extends navigation selections; it must not suppress printable text.
-    return .insertText(String(character))
-  case .space:
-    return .insertText(" ")
-  case .return where traits.isMultiline && traits.submitBehavior == .newline:
-    guard !isSelecting else {
-      return nil
+    // Establish the persistent slot as a render dependency even when a
+    // versioned external binding certifies an unchanged document.
+    _ = retained.wrappedValue
+    let wasInitialized = session.initialized
+    let changed = session.synchronize(
+      text: text, retained: retained, selection: selection, options: options)
+    token = session.documentToken
+    if !traits.isSecure { session.configureLanguage(services) }
+    session.controller = self
+    if session.pointer.timer == nil { session.pointer.timer = context.makeGestureDeadline?() }
+    if session.clipboardTimeout == nil { session.clipboardTimeout = context.makeGestureDeadline?() }
+    if session.statusTimeout == nil { session.statusTimeout = context.makeGestureDeadline?() }
+    if !enabled || (session.wasFocused && !focused) {
+      session.endInteraction()
+      if !enabled { session.clearComposition() } else { finalizeCompositionAfterFocusLoss() }
     }
-    return .insertText("\n")
-  case .backspace:
-    return .deleteBackward(granularity: .character)
-  case .delete:
-    return .deleteForward(granularity: .character)
-  case .arrowLeft:
-    return .move(.left, selecting: isSelecting)
-  case .arrowRight:
-    return .move(.right, selecting: isSelecting)
-  case .arrowUp:
-    return .move(.up, selecting: isSelecting)
-  case .arrowDown:
-    return .move(.down, selecting: isSelecting)
-  case .home:
-    return .move(.lineStart, selecting: isSelecting)
-  case .end:
-    return .move(.lineEnd, selecting: isSelecting)
-  default:
-    return nil
-  }
-}
-
-private func modifiedTextInputCommand(
-  for key: Key,
-  modifiers: EventModifiers,
-  selecting isSelecting: Bool
-) -> TextInputCommand? {
-  switch modifiers {
-  case .alt:
-    return altTextInputCommand(for: key, selecting: isSelecting)
-  case .ctrl:
-    return ctrlTextInputCommand(for: key, selecting: isSelecting)
-  default:
-    return nil
-  }
-}
-
-private func altTextInputCommand(
-  for key: Key,
-  selecting isSelecting: Bool
-) -> TextInputCommand? {
-  switch key {
-  case .arrowLeft:
-    return .move(.wordBackward, selecting: isSelecting)
-  case .arrowRight:
-    return .move(.wordForward, selecting: isSelecting)
-  case .backspace:
-    return .deleteBackward(granularity: .word)
-  default:
-    return nil
-  }
-}
-
-private func ctrlTextInputCommand(
-  for key: Key,
-  selecting isSelecting: Bool
-) -> TextInputCommand? {
-  switch key {
-  case .character("a"), .character("A"):
-    return .selectAll
-  case .character("c"), .character("C"):
-    guard !isSelecting else {
-      return nil
+    let wasFocused = session.wasFocused
+    session.wasFocused = focused
+    if changed, let selection, let supplied = selection.wrappedValue {
+      let effective = TextEditorSelection(value.selection)
+      if supplied != effective {
+        // Publishing while resolving a view would be a render-time write.
+        // The task rechecks both the target and the external request.
+        let expected = revision
+        Task { @MainActor [weak session] in
+          guard let self = session?.controller, self.revision == expected,
+            self.token === session?.documentToken, self.selection?.wrappedValue == supplied,
+            self.value.selection == effective.clamped(to: self.value.source.count)
+          else { return }
+          self.publishSelection()
+        }
+      }
     }
-    return .copySelection
-  case .character("x"), .character("X"):
-    guard !isSelecting else {
-      return nil
-    }
-    return .cutSelection
-  case .character("v"), .character("V"):
-    guard !isSelecting else {
-      return nil
-    }
-    return .pasteClipboard
-  case .arrowLeft:
-    return .move(.wordBackward, selecting: isSelecting)
-  case .arrowRight:
-    return .move(.wordForward, selecting: isSelecting)
-  case .backspace:
-    return .deleteBackward(granularity: .word)
-  default:
-    return nil
+    if focused && (changed || !wasInitialized || !wasFocused) { reveal() }
   }
-}
 
-/// Browser offsets must name complete grapheme boundaries in the shared editor.
-private func textSelection(for edit: AccessibilityTextEdit) -> TextSelection? {
-  guard edit.anchor >= 0, edit.head >= 0 else { return nil }
-  var anchor: Int? = edit.anchor == 0 ? 0 : nil
-  var head: Int? = edit.head == 0 ? 0 : nil
-  var utf16 = 0
-  for (index, character) in edit.text.enumerated() {
-    utf16 += character.utf16.count
-    if utf16 == edit.anchor { anchor = index + 1 }
-    if utf16 == edit.head { head = index + 1 }
+  func commitEditorFocus() -> Set<Identity> {
+    guard enabled, let reader else { return [] }
+    reader.register(self)
+    return reader.observers
   }
-  guard let anchor, let head else { return nil }
-  return .init(anchor: .init(anchor), head: .init(head))
+
+  func synchronize() -> Bool {
+    let changed = session.synchronize(
+      text: text, retained: retained, selection: selection, options: options)
+    if changed { reveal() }
+    return changed
+  }
+
+  func invalidate() {
+    var affected: Set<Identity> = [identity]
+    if let reader { affected.formUnion(reader.observers) }
+    invalidator?.requestInvalidation(of: affected)
+  }
+
+  func reveal() {
+    if traits.isMultiline { scroll?.requestTextInputReveal(identity) }
+  }
+
+  func layout() -> TextInputLayoutMap? {
+    guard !isSecure else { return nil }
+    let configuration = traits.isMultiline ? options.layout : .init(wrapping: .none)
+    let current = viewport
+    let width = current?.viewportRect.size.width
+    if width != session.previousWidth {
+      session.document.resetColumn()
+      session.previousWidth = width
+    }
+    return session.cache.layout(
+      for: displayValue.text, viewport: current, options: configuration,
+      revision: session.displayRevision)
+  }
+
+  /// Publish only a final source and selection. Set the echo before calling
+  /// application code, then reconcile a transformed binding before the next
+  /// operation can observe an invalid undo chain.
+  func publish(_ mutation: TextInputMutation, from original: TextInputValue) {
+    guard !session.isPublishing else { return }
+    session.isPublishing = true
+    session.status = nil
+    if mutation.shouldWriteBinding {
+      session.displayRevision &+= 1
+      session.cancelClipboard()
+      session.cancelLanguageRequest()
+      session.spellingRanges.removeAll()
+      session.pointer.cancel()
+      if let change = mutation.change, !isSecure {
+        session.cache.recordChange(
+          from: original.text, to: value.text, replacing: change.range, with: change.inserted,
+          revision: session.displayRevision)
+      }
+      let expected = value.text
+      text.wrappedValue = expected
+      let accepted = text.wrappedValue
+      if !accepted.hasSameEditingBytes(as: expected) {
+        session.document = TextEditingDocument(
+          value: .init(text: accepted), overwrite: options.overwrite, revision: revision &+ 1)
+        session.displayRevision &+= 1
+        session.closePanel()
+      }
+      session.bindingVersion = text.valueIdentity?()
+      if session.document.historyWasBroken { status("Edit exceeds the undo limit") }
+    }
+    if original.selection != value.selection {
+      session.cancelClipboard()
+      session.cancelLanguageRequest()
+    }
+    if mutation.shouldWriteBinding || original.selection != value.selection
+      || original.preferredVisualColumn != value.preferredVisualColumn
+    {
+      retained.wrappedValue = value
+      publishSelection()
+    }
+    session.isPublishing = false
+    reveal()
+    if mutation.shouldRequestFrame { invalidate() }
+  }
+
+  func publishSelection() {
+    guard let selection else { return }
+    let effective = TextEditorSelection(value.selection)
+    guard selection.wrappedValue != effective else { return }
+    session.selectionEcho = effective
+    selection.wrappedValue = effective
+    session.selectionVersion = selection.valueIdentity?()
+  }
+
+  func place(_ selection: TextSelection) {
+    let original = value
+    session.document.place(selection)
+    publish(.init(value: value, shouldRequestFrame: true), from: original)
+  }
+
+  func applyMutation(_ mutation: TextInputMutation) {
+    guard !mutation.shouldWriteBinding || isEditable else { return }
+    let original = value
+    session.document.apply(mutation, traits: traits, options: options, now: now())
+    publish(mutation, from: original)
+  }
+
+  func status(_ text: String) {
+    if !isSecure {
+      session.status = text
+      let deadline = now().advanced(by: .seconds(3))
+      session.statusDeadline = deadline
+      session.statusTimeout?.request(deadline)
+      AccessibilityAnnouncer.announce(text)
+    }
+    invalidate()
+  }
+
+  func scrollByCommand(_ direction: TextEditingScroll) {
+    guard let layout = layout() else { return }
+    let page = max(1, layout.viewport.size.height - 1)
+    let owner = viewport?.scrollIdentity ?? identity
+    switch direction {
+    case .start: _ = scroll?.scrollTo(y: 0, scopeIdentity: owner)
+    case .end: _ = scroll?.scrollTo(y: layout.contentSize.height, scopeIdentity: owner)
+    case .up: _ = scroll?.scrollBy(y: -1, scopeIdentity: owner)
+    case .down: _ = scroll?.scrollBy(y: 1, scopeIdentity: owner)
+    case .pageUp: _ = scroll?.scrollBy(y: -page, scopeIdentity: owner)
+    case .pageDown: _ = scroll?.scrollBy(y: page, scopeIdentity: owner)
+    }
+    invalidate()
+  }
 }

@@ -208,7 +208,7 @@ package struct TerminalReaderCommands {
     do NUMBER (named action); focus; edit; chunks element|section;
     policy quiet|announce; pause; resume; scenes; scene ID; grid; help; quit/q.
     Editing: read; select START END; insert TEXT; replace TEXT; append-line TEXT;
-    delete; save; cancel. Positions count characters from zero, preserving Unicode graphemes.
+    delete, commands, do COMMAND-ID, save, cancel. Positions count characters from zero.
     Protected editing never echoes or stores draft text in review history.
     Escape cancels the current command or edit. Ctrl-C exits; Ctrl-D exits at an empty prompt.
     F12 switches between the visual grid and reader without restarting application state.

@@ -29,12 +29,17 @@ public struct KeyPressMatch: Equatable, Sendable {
     Self(storage: .exact(keyPress))
   }
 
+  package var capturedKey: KeyPress? {
+    guard case .exact(let press) = storage else { return nil }
+    return press.shortcut
+  }
+
   package func matches(_ keyPress: KeyPress) -> Bool {
     switch storage {
     case .any:
       true
     case .exact(let expected):
-      expected == keyPress
+      expected.shortcut == keyPress.shortcut || expected.shortcut == keyPress.alternateShortcut
     }
   }
 }
@@ -105,7 +110,9 @@ public struct KeyPressModifier: IterativePrimitiveViewModifier, Sendable {
         context: context,
         preferringSnapshot: stateOwnerScope
       )
-      intake.registerKeyPressHandler(identity: node.identity, phase: .interception) { keyPress in
+      intake.registerKeyPressHandler(
+        identity: node.identity, phase: .interception, capturedKey: match.capturedKey
+      ) { keyPress in
         guard match.matches(keyPress) else {
           return false
         }

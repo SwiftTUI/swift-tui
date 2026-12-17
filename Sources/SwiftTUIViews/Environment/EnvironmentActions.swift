@@ -239,7 +239,7 @@ public struct ClipboardWriteAction: Sendable, CustomStringConvertible, CustomDeb
   private let isCustom: Bool
   package let snapshotLabel: String
   package let isPlaceholder: Bool
-  private let handler: @MainActor @Sendable (String) -> Bool
+  package let editorOutcome: @MainActor @Sendable (String) -> EditorClipboardOutcome
 
   @MainActor
   public init(
@@ -248,7 +248,7 @@ public struct ClipboardWriteAction: Sendable, CustomStringConvertible, CustomDeb
     isCustom = true
     snapshotLabel = "ClipboardWriteAction.custom"
     isPlaceholder = false
-    self.handler = handler
+    editorOutcome = { handler($0) ? .confirmed : .failed }
   }
 
   @discardableResult
@@ -256,7 +256,10 @@ public struct ClipboardWriteAction: Sendable, CustomStringConvertible, CustomDeb
   public func callAsFunction(
     _ text: String
   ) -> Bool {
-    handler(text)
+    switch editorOutcome(text) {
+    case .confirmed, .sent: true
+    default: false
+    }
   }
 
   public var description: String {
@@ -275,7 +278,16 @@ public struct ClipboardWriteAction: Sendable, CustomStringConvertible, CustomDeb
     isCustom = false
     self.snapshotLabel = snapshotLabel
     self.isPlaceholder = isPlaceholder
-    self.handler = handler
+    editorOutcome = { handler($0) ? .confirmed : .failed }
+  }
+
+  package init(
+    editorWrite: @escaping @MainActor @Sendable (String) -> EditorClipboardOutcome
+  ) {
+    isCustom = false
+    snapshotLabel = "ClipboardWriteAction.runtime"
+    isPlaceholder = false
+    editorOutcome = editorWrite
   }
 
   package static let placeholder = Self(
@@ -294,11 +306,13 @@ package struct ClipboardReadAction: Sendable, CustomStringConvertible, CustomDeb
   private let isCustom: Bool
   package let snapshotLabel: String
   package let isPlaceholder: Bool
-  private let handler: @MainActor @Sendable () -> String?
+  package let editorOutcome: @MainActor @Sendable () -> EditorClipboardOutcome
+  package let primary: @MainActor @Sendable () -> String?
 
   @MainActor
   package func callAsFunction() -> String? {
-    handler()
+    guard case .text(let text) = editorOutcome() else { return nil }
+    return text
   }
 
   package var description: String {
@@ -312,12 +326,25 @@ package struct ClipboardReadAction: Sendable, CustomStringConvertible, CustomDeb
   package init(
     snapshotLabel: String,
     isPlaceholder: Bool,
+    primary: @escaping @MainActor @Sendable () -> String? = { nil },
     handler: @escaping @MainActor @Sendable () -> String?
   ) {
+    self.init(
+      snapshotLabel: snapshotLabel, isPlaceholder: isPlaceholder, primary: primary,
+      editorOutcome: { handler().map(EditorClipboardOutcome.text) ?? .failed })
+  }
+
+  package init(
+    snapshotLabel: String,
+    isPlaceholder: Bool,
+    primary: @escaping @MainActor @Sendable () -> String?,
+    editorOutcome: @escaping @MainActor @Sendable () -> EditorClipboardOutcome
+  ) {
+    self.primary = primary
     isCustom = false
     self.snapshotLabel = snapshotLabel
     self.isPlaceholder = isPlaceholder
-    self.handler = handler
+    self.editorOutcome = editorOutcome
   }
 
   package static let placeholder = Self(

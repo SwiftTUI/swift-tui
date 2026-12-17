@@ -14,7 +14,10 @@
     "jsonDepth": 32,
     "rasterDimension": 8192,
     "rasterPixels": 16777216,
-    "pointerMagnitude": 16777216
+    "pointerMagnitude": 16777216,
+    "editingTextBytes": 1048576,
+    "editingTargetBytes": 16384,
+    "editingCaptures": 512
   },
   "$defs": {
     "uint64": {
@@ -890,6 +893,9 @@
             "maxItems": 1024
           },
           "maxItems": 1024
+        },
+        "editingInputV2": {
+          "$ref": "#/$defs/editingInputV2"
         }
       },
       "required": [
@@ -1052,6 +1058,9 @@
             "$ref": "#/$defs/deltaRow"
           },
           "maxItems": 1024
+        },
+        "editingInputV2": {
+          "$ref": "#/$defs/editingInputV2"
         }
       },
       "required": [
@@ -1164,6 +1173,12 @@
         },
         "relativeAccessibilityPaths": {
           "type": "boolean"
+        },
+        "editingInputV2": {
+          "type": "boolean"
+        },
+        "editingConvention": {
+          "$ref": "#/$defs/editingConvention"
         }
       },
       "required": [],
@@ -1417,6 +1432,630 @@
       "items": false,
       "minItems": 2,
       "maxItems": 2
+    },
+    "editingConvention": {
+      "type": "string",
+      "enum": [
+        "apple",
+        "desktop",
+        "unknownBrowser"
+      ]
+    },
+    "editingCommand": {
+      "type": "string",
+      "enum": [
+        "undo",
+        "redo",
+        "menu",
+        "copy",
+        "cut",
+        "paste",
+        "selectAll",
+        "submit",
+        "insertNewline"
+      ]
+    },
+    "editingKey": {
+      "type": "string",
+      "enum": [
+        "return",
+        "space",
+        "tab",
+        "arrowLeft",
+        "arrowRight",
+        "arrowUp",
+        "arrowDown",
+        "backspace",
+        "escape",
+        "home",
+        "end",
+        "insert",
+        "delete",
+        "pageUp",
+        "pageDown",
+        "character",
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5",
+        "f6",
+        "f7",
+        "f8",
+        "f9",
+        "f10",
+        "f11",
+        "f12",
+        "f13",
+        "f14",
+        "f15",
+        "f16",
+        "f17",
+        "f18",
+        "f19",
+        "f20",
+        "f21",
+        "f22",
+        "f23",
+        "f24"
+      ]
+    },
+    "editingPhase": {
+      "type": "string",
+      "enum": [
+        "commit",
+        "selection",
+        "insert",
+        "paste"
+      ]
+    },
+    "clipboardOperation": {
+      "type": "string",
+      "enum": [
+        "copy",
+        "cut",
+        "read"
+      ]
+    },
+    "clipboardOutcome": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "text",
+        "denied",
+        "failed",
+        "timeout"
+      ]
+    },
+    "editingCapture": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/editingKey"
+        },
+        "character": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "One non-control extended grapheme cluster, at most 256 UTF-8 bytes."
+        },
+        "modifiers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 63
+        }
+      },
+      "required": [
+        "key",
+        "modifiers"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "key": {
+            "const": "character"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "character"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "character"
+          ]
+        }
+      }
+    },
+    "editingClipboard": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uint64"
+        },
+        "operation": {
+          "$ref": "#/$defs/clipboardOperation"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1048576
+        }
+      },
+      "required": [
+        "id",
+        "operation"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "read"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "text"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "text"
+        ]
+      }
+    },
+    "editingInputV2": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "generation": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "not": {
+                "const": "0"
+              }
+            }
+          ]
+        },
+        "revision": {
+          "$ref": "#/$defs/uint64"
+        },
+        "acknowledged": {
+          "$ref": "#/$defs/uint64"
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "capture": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/editingCapture"
+          }
+        },
+        "editor": {
+          "type": "string",
+          "enum": [
+            "textEditor",
+            "textField",
+            "secureField"
+          ]
+        },
+        "editable": {
+          "type": "boolean"
+        },
+        "clipboard": {
+          "$ref": "#/$defs/editingClipboard"
+        },
+        "caret": {
+          "$ref": "#/$defs/rect"
+        },
+        "selectionRects": {
+          "type": "array",
+          "maxItems": 65536,
+          "items": {
+            "$ref": "#/$defs/rect"
+          }
+        },
+        "visibleRange": {
+          "$ref": "#/$defs/textRange"
+        },
+        "panelActive": {
+          "type": "boolean",
+          "description": "The focused editor is filtering or navigating an editing panel."
+        },
+        "anchorBounds": {
+          "$ref": "#/$defs/rect"
+        }
+      },
+      "required": [
+        "target",
+        "generation",
+        "revision",
+        "acknowledged",
+        "accepted",
+        "capture"
+      ],
+      "additionalProperties": true,
+      "dependentRequired": {
+        "editor": [
+          "editable"
+        ],
+        "editable": [
+          "editor"
+        ],
+        "clipboard": [
+          "editor"
+        ],
+        "panelActive": [
+          "editor"
+        ],
+        "caret": [
+          "editor"
+        ],
+        "selectionRects": [
+          "editor"
+        ],
+        "visibleRange": [
+          "editor"
+        ],
+        "anchorBounds": [
+          "editor"
+        ]
+      },
+      "if": {
+        "properties": {
+          "editor": {
+            "const": "secureField"
+          }
+        },
+        "required": [
+          "editor"
+        ]
+      },
+      "then": {
+        "properties": {
+          "clipboard": {
+            "properties": {
+              "operation": {
+                "const": "read"
+              }
+            }
+          },
+          "caret": false,
+          "selectionRects": false,
+          "visibleRange": false,
+          "panelActive": {
+            "const": false
+          },
+          "anchorBounds": false
+        }
+      }
+    },
+    "key2": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "not": {
+                "const": "0"
+              }
+            }
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "generation": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "not": {
+                "const": "0"
+              }
+            }
+          ]
+        },
+        "key": {
+          "$ref": "#/$defs/editingKey"
+        },
+        "character": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "One non-control extended grapheme cluster, at most 256 UTF-8 bytes."
+        },
+        "modifiers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 63
+        },
+        "phase": {
+          "type": "string",
+          "enum": [
+            "press",
+            "repeat"
+          ]
+        },
+        "alternate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "One non-control extended grapheme cluster, at most 256 UTF-8 bytes."
+        },
+        "capsLock": {
+          "type": "boolean"
+        },
+        "numLock": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sequence",
+        "target",
+        "generation",
+        "key",
+        "modifiers",
+        "phase"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "key": {
+            "const": "character"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "character"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "character"
+          ]
+        }
+      }
+    },
+    "textEdit2": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "not": {
+                "const": "0"
+              }
+            }
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "generation": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "not": {
+                "const": "0"
+              }
+            }
+          ]
+        },
+        "revision": {
+          "$ref": "#/$defs/uint64"
+        },
+        "command": {
+          "$ref": "#/$defs/editingCommand"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "replacement": {
+          "type": "string",
+          "maxLength": 1048576
+        },
+        "anchor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "head": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "phase": {
+          "$ref": "#/$defs/editingPhase"
+        },
+        "dropX": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1023
+        },
+        "dropY": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1023
+        }
+      },
+      "required": [
+        "sequence",
+        "target",
+        "generation",
+        "revision"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "command"
+          ],
+          "maxProperties": 5
+        },
+        {
+          "required": [
+            "start",
+            "end",
+            "replacement",
+            "anchor",
+            "head",
+            "phase"
+          ],
+          "not": {
+            "required": [
+              "command"
+            ]
+          }
+        }
+      ],
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "dropX"
+            ]
+          },
+          {
+            "required": [
+              "dropY"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "required": [
+          "dropX",
+          "dropY"
+        ],
+        "properties": {
+          "phase": {
+            "const": "paste"
+          },
+          "replacement": {
+            "minLength": 1
+          },
+          "start": {
+            "const": 0
+          },
+          "end": {
+            "const": 0
+          },
+          "anchor": {
+            "const": 0
+          },
+          "head": {
+            "const": 0
+          }
+        }
+      }
+    },
+    "clipboardResult2": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "not": {
+                "const": "0"
+              }
+            }
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "generation": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/uint64"
+            },
+            {
+              "not": {
+                "const": "0"
+              }
+            }
+          ]
+        },
+        "requestID": {
+          "$ref": "#/$defs/uint64"
+        },
+        "outcome": {
+          "$ref": "#/$defs/clipboardOutcome"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1048576
+        }
+      },
+      "required": [
+        "sequence",
+        "target",
+        "generation",
+        "requestID",
+        "outcome"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "text"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "text"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "text"
+          ]
+        }
+      }
     }
   },
   "oneOf": [

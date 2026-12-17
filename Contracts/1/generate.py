@@ -92,7 +92,8 @@ def main():
                 'runner': 'conformance/run.py', 'bindingGenerator': 'generate.py',
                 'capabilities': {'delta': 'acceptsDeltaFrames', 'styleAppend': 'styleAppend',
                                  'geometry': 'geometryRevisions', 'viewport': 'geometryRevisions+sharedViewport',
-                                 'relativeAccessibilityPaths': 'relativeAccessibilityPaths'}}
+                                 'relativeAccessibilityPaths': 'relativeAccessibilityPaths',
+                                 'editingInputV2': 'editingInputV2'}}
     content = json.dumps(manifest, indent=2) + '\n'
     path = ROOT / 'manifest.json'
     if not path.exists() or path.read_text() != content:

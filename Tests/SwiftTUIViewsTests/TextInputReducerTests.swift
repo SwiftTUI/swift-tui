@@ -163,13 +163,13 @@ struct TextInputReducerTests {
 
     let movedBackward = reducer.reduce(
       value,
-      command: .move(.wordBackward, selecting: false),
+      command: .move(.previousWord, selecting: false),
       traits: .multiline,
       layout: nil
     ).value
     let movedForward = reducer.reduce(
       TextInputValue(text: "hello, world", selection: .caret(at: TextOffset(0))),
-      command: .move(.wordForward, selecting: false),
+      command: .move(.wordEnd, selecting: false),
       traits: .multiline,
       layout: nil
     ).value
@@ -187,7 +187,7 @@ struct TextInputReducerTests {
 
     let moved = TextInputReducer().reduce(
       value,
-      command: .move(.wordBackward, selecting: true),
+      command: .move(.previousWord, selecting: true),
       traits: .multiline,
       layout: nil
     ).value
@@ -285,70 +285,36 @@ struct TextInputReducerTests {
     #expect(!cut.shouldWriteBinding)
   }
 
-  @Test("modified key presses map to word movement, word deletion, and select all")
-  func modifiedKeyPressesMapToWordMovementWordDeletionAndSelectAll() {
+  @Test("terminal bindings distinguish row motion, word motion and selection")
+  func modifiedKeyPressesMapToEditingCommands() {
+    let map = TextEditingKeymap.automatic
+    #expect(map.command(for: .init(.arrowLeft, modifiers: .alt)) == .move(.previousWord))
     #expect(
-      textInputCommand(
-        for: KeyPress(.arrowLeft, modifiers: .alt),
-        traits: .multiline
-      ) == .move(.wordBackward, selecting: false)
-    )
-    #expect(
-      textInputCommand(
-        for: KeyPress(.arrowRight, modifiers: [.shift, .alt]),
-        traits: .multiline
-      ) == .move(.wordForward, selecting: true)
-    )
-    #expect(
-      textInputCommand(
-        for: KeyPress(.backspace, modifiers: .alt),
-        traits: .multiline
-      ) == .deleteBackward(granularity: .word)
-    )
-    #expect(
-      textInputCommand(
-        for: KeyPress(.character("a"), modifiers: .ctrl),
-        traits: .multiline
-      ) == .selectAll
-    )
-    #expect(
-      textInputCommand(
-        for: KeyPress(.character("c"), modifiers: .ctrl),
-        traits: .multiline
-      ) == .copySelection
-    )
-    #expect(
-      textInputCommand(
-        for: KeyPress(.character("x"), modifiers: .ctrl),
-        traits: .multiline
-      ) == .cutSelection
-    )
-    #expect(
-      textInputCommand(
-        for: KeyPress(.character("v"), modifiers: .ctrl),
-        traits: .multiline
-      ) == .pasteClipboard
-    )
+      map.command(for: .init(.arrowRight, modifiers: [.shift, .alt]))
+        == .move(.wordEnd, extending: true))
+    #expect(map.command(for: .init(.backspace, modifiers: .alt)) == .delete(to: .previousWord))
+    let controlA = KeyPress(.character("a"), modifiers: .ctrl)
+    #expect(map.command(for: controlA) == .move(.rowStart))
+    #expect(TextEditingKeymap.classic.command(for: controlA) == .selectAll)
+    #expect(map.command(for: .init(.character("a"), modifiers: .alt)) == .selectAll)
+    #expect(map.command(for: .init(.character("c"), modifiers: .ctrl)) == .copy)
+    #expect(map.command(for: .init(.character("x"), modifiers: .ctrl)) == .cut)
+    #expect(map.command(for: .init(.character("v"), modifiers: .ctrl)) == .paste)
   }
 
-  @Test("text insertion accepts Shift but does not consume Control or Alt chords")
+  @Test("text insertion accepts Shift but does not consume command chords")
   func shiftedTextPreservesCommandModifiers() {
-    for traits in [TextInputTraits.singleLine, .multiline, .secureField] {
-      for character: Character in [":", "_", "?", "Z"] {
-        #expect(
-          textInputCommand(for: KeyPress(.character(character), modifiers: .shift), traits: traits)
-            == .insertText(String(character)))
-        for modifiers: EventModifiers in [.ctrl, .alt, [.ctrl, .shift], [.alt, .shift]] {
-          #expect(
-            textInputCommand(
-              for: KeyPress(.character(character), modifiers: modifiers), traits: traits)
-              == nil)
-        }
+    for character: Character in [":", "_", "?", "Z"] {
+      let key = Key.character(character)
+      #expect(KeyPress(key, modifiers: .shift).committedCharacters == String(character))
+      for modifiers: EventModifiers in [
+        .ctrl, .alt, [.ctrl, .shift], [.alt, .shift],
+        .command, .hyper, .meta,
+      ] {
+        #expect(KeyPress(key, modifiers: modifiers).committedCharacters == nil)
       }
-      #expect(
-        textInputCommand(for: KeyPress(.space, modifiers: .shift), traits: traits)
-          == .insertText(" "))
     }
+    #expect(KeyPress(.space, modifiers: .shift).committedCharacters == " ")
   }
 
   @Test("home and end move within current line")
@@ -397,7 +363,7 @@ struct TextInputReducerTests {
       layout: nil
     ).value
 
-    #expect(movedDownToShortLine.selection == .caret(at: TextOffset(5)))
+    #expect(movedDownToShortLine.selection == .caret(at: TextOffset(5), affinity: .upstream))
     #expect(movedDownToShortLine.preferredVisualColumn == 3)
     #expect(movedDownToLongLine.selection == .caret(at: TextOffset(9)))
     #expect(movedDownToLongLine.preferredVisualColumn == 3)

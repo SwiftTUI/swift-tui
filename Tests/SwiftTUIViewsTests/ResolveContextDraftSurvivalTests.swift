@@ -28,9 +28,11 @@ struct ResolveContextDraftSurvivalTests {
     let liveScroll = ScrollPositionRegistry()
     let liveFocus = FocusBindingRegistry()
     let liveGesture = GestureRegistry()
+    let liveKeyHandler = KeyHandlerRegistry()
     context.draftScrollPositionRegistry = liveScroll
     context.draftFocusBindingRegistry = liveFocus
     context.draftGestureRegistry = liveGesture
+    context.draftKeyHandlerRegistry = liveKeyHandler
 
     let captured = context.capturingDraftSurvivingRegistries()
     let swapped =
@@ -42,10 +44,12 @@ struct ResolveContextDraftSurvivalTests {
     #expect(swapped.draftScrollPositionRegistry !== liveScroll)
     #expect(swapped.draftFocusBindingRegistry !== liveFocus)
     #expect(swapped.draftGestureRegistry !== liveGesture)
+    #expect(swapped.draftKeyHandlerRegistry !== liveKeyHandler)
     // ...while the live companions still point at the pre-draft instances.
     #expect(swapped.propagated.liveScrollPositionRegistry === liveScroll)
     #expect(swapped.propagated.liveFocusBindingRegistry === liveFocus)
     #expect(swapped.propagated.liveGestureRegistry === liveGesture)
+    #expect(swapped.propagated.liveKeyHandlerRegistry === liveKeyHandler)
   }
 
   @Test("imperative accessors prefer the live instance over the draft")
@@ -54,9 +58,11 @@ struct ResolveContextDraftSurvivalTests {
     let liveScroll = ScrollPositionRegistry()
     let liveFocus = FocusBindingRegistry()
     let liveGesture = GestureRegistry()
+    let liveKeyHandler = KeyHandlerRegistry()
     context.draftScrollPositionRegistry = liveScroll
     context.draftFocusBindingRegistry = liveFocus
     context.draftGestureRegistry = liveGesture
+    context.draftKeyHandlerRegistry = liveKeyHandler
 
     let captured = context.capturingDraftSurvivingRegistries()
     let swapped =
@@ -70,6 +76,7 @@ struct ResolveContextDraftSurvivalTests {
     #expect(swapped.liveScrollPositionRegistry === liveScroll)
     #expect(swapped.liveFocusBindingRegistry === liveFocus)
     #expect(swapped.liveGestureRegistry === liveGesture)
+    #expect(swapped.liveKeyHandlerRegistry === liveKeyHandler)
   }
 
   @Test("seeding never displaces an already-captured live instance")
@@ -80,12 +87,15 @@ struct ResolveContextDraftSurvivalTests {
     let outerScroll = ScrollPositionRegistry()
     let outerFocus = FocusBindingRegistry()
     let outerGesture = GestureRegistry()
+    let outerKeyHandler = KeyHandlerRegistry()
     context.propagated.liveScrollPositionRegistry = outerScroll
     context.propagated.liveFocusBindingRegistry = outerFocus
     context.propagated.liveGestureRegistry = outerGesture
+    context.propagated.liveKeyHandlerRegistry = outerKeyHandler
     context.draftScrollPositionRegistry = ScrollPositionRegistry()
     context.draftFocusBindingRegistry = FocusBindingRegistry()
     context.draftGestureRegistry = GestureRegistry()
+    context.draftKeyHandlerRegistry = KeyHandlerRegistry()
 
     let seeded = context.seedingDraftSurvivingRegistries(
       from: context.capturingDraftSurvivingRegistries()
@@ -94,6 +104,7 @@ struct ResolveContextDraftSurvivalTests {
     #expect(seeded.propagated.liveScrollPositionRegistry === outerScroll)
     #expect(seeded.propagated.liveFocusBindingRegistry === outerFocus)
     #expect(seeded.propagated.liveGestureRegistry === outerGesture)
+    #expect(seeded.propagated.liveKeyHandlerRegistry === outerKeyHandler)
   }
 
   @Test("every live registry is covered by capture, seeding, and an accessor")
@@ -112,7 +123,10 @@ struct ResolveContextDraftSurvivalTests {
 
     #expect(
       liveMembers.sorted()
-        == ["liveFocusBindingRegistry", "liveGestureRegistry", "liveScrollPositionRegistry"],
+        == [
+          "liveFocusBindingRegistry", "liveGestureRegistry", "liveKeyHandlerRegistry",
+          "liveScrollPositionRegistry",
+        ],
       """
       the draft-surviving roster changed (\(liveMembers.sorted())). A new live \
       registry needs: a field in ResolveContext.DraftSurvivingRegistries, a \

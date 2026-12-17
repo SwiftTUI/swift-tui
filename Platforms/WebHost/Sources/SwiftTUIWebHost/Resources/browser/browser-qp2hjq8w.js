@@ -493,13 +493,67 @@ async function loadWebHostSceneManifestFromResponse(response) {
 }
 
 // dist/src/HostContract.generated.js
-var RECORD_BYTES = 4194304, GRID_DIMENSION = 1024, GRID_CELLS = 65536, IMAGES = 1024, METADATA_ENTRIES = 65536, STYLE_BYTES = 1024, RESULT_TOKENS = [
+var RECORD_BYTES = 4194304, GRID_DIMENSION = 1024, GRID_CELLS = 65536, IMAGES = 1024, METADATA_ENTRIES = 65536, STYLE_BYTES = 1024, EDITING_TEXT_BYTES = 1048576;
+var RESULT_TOKENS = [
   "accepted",
   "disabled",
   "invalidValue",
   "outOfScope",
   "staleTarget",
   "unsupported"
+], EDITING_KEY_TOKENS = [
+  "arrowDown",
+  "arrowLeft",
+  "arrowRight",
+  "arrowUp",
+  "backspace",
+  "character",
+  "delete",
+  "end",
+  "escape",
+  "f1",
+  "f10",
+  "f11",
+  "f12",
+  "f13",
+  "f14",
+  "f15",
+  "f16",
+  "f17",
+  "f18",
+  "f19",
+  "f2",
+  "f20",
+  "f21",
+  "f22",
+  "f23",
+  "f24",
+  "f3",
+  "f4",
+  "f5",
+  "f6",
+  "f7",
+  "f8",
+  "f9",
+  "home",
+  "insert",
+  "pageDown",
+  "pageUp",
+  "return",
+  "space",
+  "tab"
+], CLIPBOARD_OPERATION_TOKENS = [
+  "copy",
+  "cut",
+  "read"
+], EDITING_CAPTURE_FIELDS = [
+  "character",
+  "key",
+  "modifiers"
+], EDITING_CLIPBOARD_FIELDS = [
+  "id",
+  "operation",
+  "text"
 ];
 function normalizeWireUInt64(value) {
   if (typeof value !== "string" || value.length < 1 || value.length > 20)
@@ -664,6 +718,66 @@ function encodeGeometryControlMessage(request) {
   if (!isHostGeometryRequest(request))
     throw RangeError("Invalid host geometry request");
   return (/* @__PURE__ */ new TextEncoder()).encode(`\x1Egeometry:${request.revision}:${request.columns}:${request.rows}:${request.cellWidth}:${request.cellHeight}
+`);
+}
+
+// dist/src/EditingWire.js
+function browserEditingConvention(platform = globalThis.window?.navigator?.userAgentData?.platform ?? globalThis.window?.navigator?.platform ?? "") {
+  if (/^(Mac|iPhone|iPad|iPod|iOS)/i.test(platform))
+    return "apple";
+  if (/^(Win|Linux|X11|Android|Chrome OS|CrOS)/i.test(platform))
+    return "desktop";
+  return "unknownBrowser";
+}
+function editingTextFits(value) {
+  return typeof value === "string" && fitsUTF8(value, 1048576) && !/\p{Cs}/u.test(value);
+}
+var segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(void 0, { granularity: "grapheme" }) : void 0;
+function isEditingCharacter(value) {
+  if (typeof value !== "string" || !value || !fitsUTF8(value, 256) || /[\p{Cc}\p{Cs}]/u.test(value))
+    return !1;
+  return segmenter ? segmenter.segment(value).containing(0)?.segment === value : Array.from(value).length === 1;
+}
+function hasOnly(value, allowed) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) && Object.keys(value).every((key) => allowed.includes(key));
+}
+function counter(value, positive = !1) {
+  return typeof value === "string" && (!positive || value !== "0") && normalizeWireUInt64(value) === value;
+}
+function capture(value) {
+  return hasOnly(value, EDITING_CAPTURE_FIELDS) && EDITING_KEY_TOKENS.includes(value.key) && Number.isInteger(value.modifiers) && value.modifiers >= 0 && value.modifiers <= 63 && (value.key === "character" ? isEditingCharacter(value.character) : value.character === void 0);
+}
+function clipboard(value, secure) {
+  return hasOnly(value, EDITING_CLIPBOARD_FIELDS) && counter(value.id) && CLIPBOARD_OPERATION_TOKENS.includes(value.operation) && (value.operation === "read" ? value.text === void 0 : !secure && editingTextFits(value.text));
+}
+function offset(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 2147483647;
+}
+function rect(value) {
+  return Array.isArray(value) && value.length === 4 && value.every(offset);
+}
+function isBrowserEditingFrame(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return !1;
+  let frame = value, secure = frame.editor === "secureField";
+  if (!frame.editor && (frame.anchorBounds !== void 0 || frame.caret !== void 0 || frame.visibleRange !== void 0 || frame.selectionRects !== void 0 || frame.panelActive !== void 0))
+    return !1;
+  if (frame.panelActive !== void 0 && (typeof frame.panelActive !== "boolean" || secure && frame.panelActive))
+    return !1;
+  return counter(frame.generation, !0) && counter(frame.revision) && counter(frame.acknowledged) && typeof frame.accepted === "boolean" && typeof frame.target === "string" && frame.target.length > 0 && fitsUTF8(frame.target, 16384) && !/\p{Cs}/u.test(frame.target) && Array.isArray(frame.capture) && frame.capture.length <= 512 && frame.capture.every(capture) && (frame.editor === void 0 ? frame.editable === void 0 && frame.clipboard === void 0 : (secure || frame.editor === "textField" || frame.editor === "textEditor") && typeof frame.editable === "boolean") && (frame.clipboard === void 0 || clipboard(frame.clipboard, secure)) && (frame.anchorBounds === void 0 || !secure && rect(frame.anchorBounds)) && (frame.caret === void 0 || !secure && rect(frame.caret)) && (frame.selectionRects === void 0 || !secure && Array.isArray(frame.selectionRects) && frame.selectionRects.length <= 65536 && frame.selectionRects.every(rect)) && (frame.visibleRange === void 0 || !secure && Array.isArray(frame.visibleRange) && frame.visibleRange.length === 2 && frame.visibleRange.every(offset) && frame.visibleRange[0] <= frame.visibleRange[1]);
+}
+var encoder = /* @__PURE__ */ new TextEncoder;
+function encodeBrowserInput(frame, sequence, input) {
+  let body = JSON.stringify({
+    sequence,
+    target: frame.target,
+    generation: frame.generation,
+    ...input.name === "textEdit2" ? { revision: frame.revision } : {},
+    ...input.data
+  }), record = `\x1E${input.name}:${body}`;
+  if (!fitsUTF8(record, 4194304))
+    return;
+  return encoder.encode(`${record}
 `);
 }
 
@@ -847,8 +961,8 @@ function encodeAccessibilityActionMessage(target, request, requestID) {
     case "editText":
     case "selectText": {
       let { text: sourceText, anchor, head } = request, text = escapedAccessibilityField(sourceText, "text");
-      for (let offset of [anchor, head])
-        if (!Number.isSafeInteger(offset) || offset < 0 || offset > sourceText.length)
+      for (let offset2 of [anchor, head])
+        if (!Number.isSafeInteger(offset2) || offset2 < 0 || offset2 > sourceText.length)
           invalidAccessibilityField("UTF-16 selection");
       value = `:text:${text}:${anchor}:${head}`;
       break;
@@ -905,16 +1019,16 @@ var WebHostOutputDecoder = class {
   imageResyncOutstandingIds = /* @__PURE__ */ new Set;
   imageResyncPendingIds = /* @__PURE__ */ new Set;
   feed(chunk) {
-    let records = [], offset = 0;
-    while (offset < chunk.length) {
-      let newline = chunk.indexOf(10, offset), end = newline < 0 ? chunk.length : newline;
+    let records = [], offset2 = 0;
+    while (offset2 < chunk.length) {
+      let newline = chunk.indexOf(10, offset2), end = newline < 0 ? chunk.length : newline;
       if (!this.discardingLine)
-        if (end - offset > HOST_WIRE_MAX_RECORD_BYTES - this.bufferedBytes)
+        if (end - offset2 > HOST_WIRE_MAX_RECORD_BYTES - this.bufferedBytes)
           this.bufferedText = "", this.bufferedBytes = 0, this.textDecoder = new TextDecoder("utf-8", { fatal: !0 }), this.discardingLine = !0, records.push(this.refuseBudget());
         else {
-          this.bufferedBytes += end - offset;
+          this.bufferedBytes += end - offset2;
           try {
-            this.bufferedText += this.textDecoder.decode(chunk.subarray(offset, end), newline < 0 ? streamingDecodeOptions : void 0);
+            this.bufferedText += this.textDecoder.decode(chunk.subarray(offset2, end), newline < 0 ? streamingDecodeOptions : void 0);
           } catch {
             records.push(this.refuseUTF8());
           }
@@ -928,7 +1042,7 @@ var WebHostOutputDecoder = class {
           }
         this.bufferedText = "", this.bufferedBytes = 0, this.discardingLine = !1;
       }
-      offset = end + 1;
+      offset2 = end + 1;
     }
     if (this.bufferedText.length > 4096 && !this.bufferedText.startsWith(recordPrefix))
       records.push({
@@ -1208,6 +1322,7 @@ var WebHostOutputDecoder = class {
       rows,
       images: frame.images,
       damage: frame.damage,
+      editingInputV2: frame.editingInputV2,
       accessibilityTree: frame.accessibilityTree,
       accessibilityActionResponse: frame.accessibilityActionResponse,
       accessibilityFocusRequest: frame.accessibilityFocusRequest,
@@ -1291,7 +1406,7 @@ function encodeRenderStyleControlMessage(style) {
 `);
 }
 function encodeCapabilitiesControlMessage() {
-  return textEncoder.encode(`${recordPrefix}caps:{"acceptsDeltaFrames":true,"styleAppend":true,"geometryRevisions":true,"sharedViewport":true,"relativeAccessibilityPaths":true}
+  return textEncoder.encode(`${recordPrefix}caps:{"acceptsDeltaFrames":true,"styleAppend":true,"geometryRevisions":true,"sharedViewport":true,"relativeAccessibilityPaths":true,"editingInputV2":true,"editingConvention":"${browserEditingConvention()}"}
 `);
 }
 function encodePointerCapabilitiesControlMessage(supportsScrollPanning) {
@@ -1307,7 +1422,9 @@ function encodeResyncControlMessage(request) {
 `);
 }
 function encodeKeyInputMessage(input) {
-  let modifiers = Math.max(0, Math.round(input.modifiers ?? 0));
+  let modifiers = input.modifiers ?? 0;
+  if (!Number.isInteger(modifiers) || modifiers < 0 || modifiers > 7)
+    throw RangeError("Legacy key modifiers must fit in three bits");
   if (input.key === "character")
     return textEncoder.encode(`${recordPrefix}key:character:${encodeURIComponent(input.character ?? "")}:${modifiers}
 `);
@@ -1323,8 +1440,20 @@ function encodeMouseInputMessage(input, geometryRevision, viewportRevision) {
     throw RangeError("Invalid shared viewport pointer revision");
   if (viewportRevision === void 0 && geometryRevision !== void 0 && !isGeometryRevision(geometryRevision))
     throw RangeError("Invalid pointer geometry revision");
+  let { pointer, modifiers = 0 } = input;
+  if (!Number.isInteger(modifiers) || modifiers < 0 || modifiers > (pointer ? 63 : 7))
+    throw RangeError("Invalid mouse modifiers");
+  if (pointer && (!Number.isInteger(pointer.id) || pointer.id < 0 || pointer.id > 2147483647 || !Number.isInteger(pointer.count) || pointer.count < 0 || pointer.count > 255))
+    throw RangeError("Invalid pointer identity or click count");
   return textEncoder.encode(recordPrefix + [
-    ...viewportRevision !== void 0 ? [
+    ...pointer ? [
+      "mouse2",
+      geometryRevision ?? 0,
+      viewportRevision ?? 0,
+      pointer.id,
+      pointer.count,
+      pointer.touch ? 1 : 0
+    ] : viewportRevision !== void 0 ? [
       "mouseViewport",
       geometryRevision,
       viewportRevision
@@ -1335,7 +1464,7 @@ function encodeMouseInputMessage(input, geometryRevision, viewportRevision) {
     input.button ?? "none",
     Math.round(input.deltaX ?? 0),
     Math.round(input.deltaY ?? 0),
-    Math.max(0, Math.round(input.modifiers ?? 0))
+    modifiers
   ].join(":") + `
 `);
 }
@@ -1358,7 +1487,7 @@ function isSurfaceGridDimension(value) {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2147483647;
 }
 function hasValidAdditiveFrameFields(frame) {
-  return (frame.accessibilityFocusRequest === void 0 || isAccessibilityFocusRequest(frame.accessibilityFocusRequest)) && isOptionalSafeInteger(frame.epoch) && isOptionalSafeInteger(frame.gen) && (frame.geometryRevision === void 0 || isGeometryRevision(frame.geometryRevision, !0)) && (frame.viewportRevision === void 0 || isGeometryRevision(frame.viewportRevision) && frame.geometryRevision !== void 0) && (frame.dragRegions === void 0 || Array.isArray(frame.dragRegions) && frame.dragRegions.length <= HOST_WIRE_MAX_METADATA_ENTRIES && frame.dragRegions.every((rect) => isHostWireRect(rect) && rect.every(Number.isSafeInteger) && rect[0] >= 0 && rect[1] >= 0 && rect[2] > 0 && rect[3] > 0 && rect[0] + rect[2] <= (frame.width ?? 0) && rect[1] + rect[3] <= (frame.height ?? 0))) && (frame.links === void 0 || isHostWireLinks(frame.links)) && (frame.linkTargets === void 0 || isHostWireLinkTargets(frame.linkTargets)) && (frame.focusIndicator === void 0 || isHostWireFocusIndicator(frame.focusIndicator)) && (frame.preferredGridWidth === void 0 || Number.isSafeInteger(frame.preferredGridWidth) && frame.preferredGridWidth >= 0) && (frame.preferredGridHeight === void 0 || Number.isSafeInteger(frame.preferredGridHeight) && frame.preferredGridHeight >= 0);
+  return (frame.editingInputV2 === void 0 || isBrowserEditingFrame(frame.editingInputV2)) && (frame.accessibilityFocusRequest === void 0 || isAccessibilityFocusRequest(frame.accessibilityFocusRequest)) && isOptionalSafeInteger(frame.epoch) && isOptionalSafeInteger(frame.gen) && (frame.geometryRevision === void 0 || isGeometryRevision(frame.geometryRevision, !0)) && (frame.viewportRevision === void 0 || isGeometryRevision(frame.viewportRevision) && frame.geometryRevision !== void 0) && (frame.dragRegions === void 0 || Array.isArray(frame.dragRegions) && frame.dragRegions.length <= HOST_WIRE_MAX_METADATA_ENTRIES && frame.dragRegions.every((rect2) => isHostWireRect(rect2) && rect2.every(Number.isSafeInteger) && rect2[0] >= 0 && rect2[1] >= 0 && rect2[2] > 0 && rect2[3] > 0 && rect2[0] + rect2[2] <= (frame.width ?? 0) && rect2[1] + rect2[3] <= (frame.height ?? 0))) && (frame.links === void 0 || isHostWireLinks(frame.links)) && (frame.linkTargets === void 0 || isHostWireLinkTargets(frame.linkTargets)) && (frame.focusIndicator === void 0 || isHostWireFocusIndicator(frame.focusIndicator)) && (frame.preferredGridWidth === void 0 || Number.isSafeInteger(frame.preferredGridWidth) && frame.preferredGridWidth >= 0) && (frame.preferredGridHeight === void 0 || Number.isSafeInteger(frame.preferredGridHeight) && frame.preferredGridHeight >= 0);
 }
 function isAccessibilityFocusRequest(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -1442,7 +1571,7 @@ function isHostWireAccessibilityNode(value) {
   if (!value || typeof value !== "object")
     return !1;
   let node = value;
-  return (node.opensLink === void 0 || typeof node.opensLink === "boolean") && (node.customActions === void 0 || Array.isArray(node.customActions) && node.customActions.length <= 65536 && node.customActions.every((name) => typeof name === "string" && name.trim().length > 0) && new Set(node.customActions).size === node.customActions.length) && (node.selection === void 0 || isAccessibilitySelection(node.selection)) && (node.textSelection === void 0 || Array.isArray(node.textSelection) && node.textSelection.length === 2 && node.textSelection.every((offset) => Number.isSafeInteger(offset) && offset >= 0)) && (node.properties === void 0 || isAccessibilityProperties(node.properties)) && typeof node.id === "string" && (node.parentId === void 0 || typeof node.parentId === "string") && isHostWireRect(node.rect) && typeof node.role === "string" && (node.label === void 0 || typeof node.label === "string") && (node.hint === void 0 || typeof node.hint === "string") && (node.hidden === void 0 || typeof node.hidden === "boolean") && (node.liveRegion === void 0 || typeof node.liveRegion === "string") && (node.cursorAnchor === void 0 || isHostWireAccessibilityPoint(node.cursorAnchor)) && (node.isFocused === void 0 || typeof node.isFocused === "boolean") && (node.isAccessibilityFocused === void 0 || typeof node.isAccessibilityFocused === "boolean") && (node.navigationCategories === void 0 || Array.isArray(node.navigationCategories) && node.navigationCategories.length <= 65536 && node.navigationCategories.every((name) => typeof name === "string" && name.trim().length > 0) && new Set(node.navigationCategories).size === node.navigationCategories.length) && (node.actionTarget === void 0 || typeof node.actionTarget === "string") && (node.actions === void 0 || Array.isArray(node.actions) && node.actions.every((action) => typeof action === "string")) && (node.isEnabled === void 0 || typeof node.isEnabled === "boolean") && (node.value === void 0 || isAccessibilityValue(node.value)) && isOptionalFiniteNumber(node.valueMin) && isOptionalFiniteNumber(node.valueMax) && isOptionalFiniteNumber(node.valueStep);
+  return (node.opensLink === void 0 || typeof node.opensLink === "boolean") && (node.customActions === void 0 || Array.isArray(node.customActions) && node.customActions.length <= 65536 && node.customActions.every((name) => typeof name === "string" && name.trim().length > 0) && new Set(node.customActions).size === node.customActions.length) && (node.selection === void 0 || isAccessibilitySelection(node.selection)) && (node.textSelection === void 0 || Array.isArray(node.textSelection) && node.textSelection.length === 2 && node.textSelection.every((offset2) => Number.isSafeInteger(offset2) && offset2 >= 0)) && (node.properties === void 0 || isAccessibilityProperties(node.properties)) && typeof node.id === "string" && (node.parentId === void 0 || typeof node.parentId === "string") && isHostWireRect(node.rect) && typeof node.role === "string" && (node.label === void 0 || typeof node.label === "string") && (node.hint === void 0 || typeof node.hint === "string") && (node.hidden === void 0 || typeof node.hidden === "boolean") && (node.liveRegion === void 0 || typeof node.liveRegion === "string") && (node.cursorAnchor === void 0 || isHostWireAccessibilityPoint(node.cursorAnchor)) && (node.isFocused === void 0 || typeof node.isFocused === "boolean") && (node.isAccessibilityFocused === void 0 || typeof node.isAccessibilityFocused === "boolean") && (node.navigationCategories === void 0 || Array.isArray(node.navigationCategories) && node.navigationCategories.length <= 65536 && node.navigationCategories.every((name) => typeof name === "string" && name.trim().length > 0) && new Set(node.navigationCategories).size === node.navigationCategories.length) && (node.actionTarget === void 0 || typeof node.actionTarget === "string") && (node.actions === void 0 || Array.isArray(node.actions) && node.actions.every((action) => typeof action === "string")) && (node.isEnabled === void 0 || typeof node.isEnabled === "boolean") && (node.value === void 0 || isAccessibilityValue(node.value)) && isOptionalFiniteNumber(node.valueMin) && isOptionalFiniteNumber(node.valueMax) && isOptionalFiniteNumber(node.valueStep);
 }
 function isOptionalFiniteNumber(value) {
   return value === void 0 || typeof value === "number" && Number.isFinite(value);
@@ -1700,10 +1829,115 @@ function selectionFocusElement(element) {
   return element.querySelector("input[tabindex='0']") ?? element;
 }
 
+// dist/src/BrowserTextMirror.js
+function sameMirror(a, b) {
+  return a?.text === b?.text && a?.anchor === b?.anchor && a?.head === b?.head;
+}
+function documentMirror(node) {
+  if (!node || node.role === "secureField")
+    return;
+  let text = node.value?.type === "text" ? node.value.value : "", [anchor, head] = node.textSelection ?? [text.length, text.length];
+  return {
+    text,
+    anchor,
+    head
+  };
+}
+function nativeMirror(document2) {
+  let { text, anchor, head } = document2;
+  if (!text.includes("\r"))
+    return document2;
+  let normalized = (value) => value.replace(/\r\n?/g, `
+`);
+  return {
+    text: normalized(text),
+    anchor: normalized(text.slice(0, anchor)).length,
+    head: normalized(text.slice(0, head)).length
+  };
+}
+function documentOffset(text, offset2) {
+  let index = text.indexOf(`\r
+`);
+  while (index !== -1 && index < offset2)
+    offset2++, index = text.indexOf(`\r
+`, index + 2);
+  return offset2;
+}
+function selectionEdit(previous, selection) {
+  let native = nativeMirror(previous);
+  if (native.text !== selection.text || sameMirror(native, selection))
+    return;
+  return {
+    phase: "selection",
+    start: 0,
+    end: 0,
+    replacement: "",
+    anchor: documentOffset(previous.text, selection.anchor),
+    head: documentOffset(previous.text, selection.head)
+  };
+}
+var segmenter2 = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(void 0, { granularity: "grapheme" }) : void 0;
+function changedSpan(before, after) {
+  let { text, anchor, head } = before, start = Math.min(anchor, head), end = Math.max(anchor, head);
+  if (after.length >= start + text.length - end && after.startsWith(text.slice(0, start)) && after.endsWith(text.slice(end)))
+    return [start, end];
+  if (!segmenter2)
+    return [0, text.length];
+  start = 0;
+  while (start < text.length && text[start] === after[start])
+    start++;
+  end = text.length;
+  let tail = after.length;
+  while (end > start && tail > start && text[end - 1] === after[tail - 1])
+    end--, tail--;
+  let segments = segmenter2.segment(text);
+  start = segments.containing(start)?.index ?? start;
+  let last = segments.containing(end);
+  if (last && last.index !== end)
+    end = last.index + last.segment.length;
+  return [start, end];
+}
+function committedEdit(previous, selection, phase) {
+  let native = nativeMirror(previous);
+  if (native.text === selection.text)
+    return selectionEdit(previous, selection);
+  let [lower, upper] = changedSpan(native, selection.text), start = documentOffset(previous.text, lower), end = documentOffset(previous.text, upper), replacement = selection.text.slice(lower, selection.text.length - native.text.length + upper), text = previous.text.slice(0, start) + replacement + previous.text.slice(end), typed = phase === "insert" && isEditingCharacter(replacement) && Math.min(previous.anchor, previous.head) === start && Math.max(previous.anchor, previous.head) === end;
+  return {
+    phase: phase === "paste" ? "paste" : typed ? "insert" : "commit",
+    start,
+    end,
+    replacement,
+    anchor: documentOffset(text, selection.anchor),
+    head: documentOffset(text, selection.head)
+  };
+}
+function replacingSelection(document2, replacement, phase) {
+  let { anchor, head } = document2 ?? {
+    anchor: 0,
+    head: 0
+  }, start = Math.min(anchor, head), end = Math.max(anchor, head), caret = start + replacement.length;
+  return {
+    start,
+    end,
+    replacement,
+    anchor: caret,
+    head: caret,
+    phase
+  };
+}
+function applyingEdit(document2, edit) {
+  return {
+    text: document2.text.slice(0, edit.start) + edit.replacement + document2.text.slice(edit.end),
+    anchor: edit.anchor,
+    head: edit.head
+  };
+}
+
 // dist/src/AccessibilityTree.js
 var AccessibilityTreeMounter = class {
   sendAction;
   openLink;
+  editing;
   element;
   announcerElement;
   navigationElement;
@@ -1730,9 +1964,12 @@ var AccessibilityTreeMounter = class {
   pendingMenu;
   pendingMenuReturn;
   appliedAssistiveFocusGeneration = -1n;
+  preedit;
+  metrics;
   composing = /* @__PURE__ */ new WeakSet;
   textSelections = /* @__PURE__ */ new WeakMap;
   compositionCommits = /* @__PURE__ */ new WeakMap;
+  nativeEchoes = /* @__PURE__ */ new WeakMap;
   get hasInteractiveControls() {
     return [...this.modelsById.values()].some((node) => this.isTabStop(node));
   }
@@ -1784,8 +2021,8 @@ var AccessibilityTreeMounter = class {
       }
     }, String(this.requests.issue(trigger.actionTarget))), !0;
   }
-  constructor(sendAction, openLink) {
-    this.sendAction = sendAction, this.openLink = openLink, this.navigationElement = document.createElement("details"), this.navigationElement.hidden = !0, this.navigationElement.className = "webhost-scene__content-navigation";
+  constructor(sendAction, openLink, editing) {
+    this.sendAction = sendAction, this.openLink = openLink, this.editing = editing, this.navigationElement = document.createElement("details"), this.navigationElement.hidden = !0, this.navigationElement.className = "webhost-scene__content-navigation";
     let summary = document.createElement("summary");
     summary.textContent = "Navigate content";
     let categoryLabel = document.createElement("label");
@@ -1807,7 +2044,7 @@ var AccessibilityTreeMounter = class {
   present(nodes, metrics, announcements = [], options = {}) {
     if (this.hasPresentedSession && this.presentedEpoch !== options.epoch)
       this.resetSession();
-    this.presentedEpoch = options.epoch, this.hasPresentedSession = !0, this.presenting = !0;
+    this.metrics = metrics, this.presentedEpoch = options.epoch, this.hasPresentedSession = !0, this.presenting = !0;
     try {
       this.presentFrame(nodes, metrics, announcements, options);
     } finally {
@@ -1826,7 +2063,7 @@ var AccessibilityTreeMounter = class {
       this.requests.settle(options.actionResponse);
     let previousById = this.nodesById, nextById = /* @__PURE__ */ new Map, modelsById = new Map(visibleNodes.map((node) => [node.id, node]));
     for (let node of visibleNodes) {
-      let existing = previousById.get(node.id), tag = this.elementTag(node), previousModel = this.modelsById.get(node.id), reusable = existing?.tagName.toLowerCase() === tag && previousModel?.actionTarget === node.actionTarget && previousModel?.selection?.pattern === node.selection?.pattern, element2 = reusable ? existing : this.createElement(node, tag);
+      let existing = previousById.get(node.id), tag = this.elementTag(node), previousModel = this.modelsById.get(node.id), reusable = existing?.tagName.toLowerCase() === tag && previousModel?.actionTarget === node.actionTarget && previousModel?.role === "secureField" === (node.role === "secureField") && previousModel?.selection?.pattern === node.selection?.pattern, element2 = reusable ? existing : this.createElement(node, tag);
       if (!reusable) {
         if (existing)
           this.clearEditable(existing);
@@ -1854,13 +2091,13 @@ var AccessibilityTreeMounter = class {
       let element2 = nextById.get(node.id);
       if (!element2)
         continue;
-      let container = (node.parentId ? nextById.get(node.parentId) : void 0) ?? this.element, offset = childOffsets.get(container) ?? 0;
-      if (container.children[offset] !== element2)
-        container.insertBefore(element2, container.children[offset] ?? null);
+      let container = (node.parentId ? nextById.get(node.parentId) : void 0) ?? this.element, offset2 = childOffsets.get(container) ?? 0;
+      if (container.children[offset2] !== element2)
+        container.insertBefore(element2, container.children[offset2] ?? null);
       let group = this.presentCustomActions(node, element2);
-      if (group && container.children[offset + 1] !== group)
-        container.insertBefore(group, container.children[offset + 1] ?? null);
-      childOffsets.set(container, offset + (group ? 2 : 1));
+      if (group && container.children[offset2 + 1] !== group)
+        container.insertBefore(group, container.children[offset2 + 1] ?? null);
+      childOffsets.set(container, offset2 + (group ? 2 : 1));
     }
     let tabGroups = /* @__PURE__ */ new Map;
     for (let node of visibleNodes)
@@ -1923,8 +2160,28 @@ var AccessibilityTreeMounter = class {
         focusElement.focus?.({ preventScroll: !0 });
     }
   }
+  textInputAt(x, y) {
+    return [...this.modelsById.values()].reverse().find((node) => {
+      if (!node.actionTarget || node.hidden || node.isEnabled === !1 || ![
+        "textField",
+        "textEditor",
+        "secureField"
+      ].includes(node.role))
+        return !1;
+      let [left, top, width, height] = node.rect;
+      return x >= left && x < left + width && y >= top && y < top + height;
+    });
+  }
+  focusTextInput(node) {
+    this.nodesById.get(node.id)?.focus({ preventScroll: !0 });
+  }
+  focusEditor() {
+    let node = [...this.modelsById.values()].find((item) => this.editing?.matches(item.actionTarget));
+    if (node)
+      this.nodesById.get(node.id)?.focus({ preventScroll: !0 });
+  }
   resetSession() {
-    this.presentedEpoch = void 0, this.hasPresentedSession = !1, this.requests.reset(), this.pendingMenu = void 0, this.pendingMenuReturn = void 0, this.hasLiveRegionBaseline = !1;
+    this.dismissPreedit(), this.presentedEpoch = void 0, this.hasPresentedSession = !1, this.requests.reset(), this.pendingMenu = void 0, this.pendingMenuReturn = void 0, this.hasLiveRegionBaseline = !1;
     for (let element of this.nodesById.values())
       this.clearEditable(element);
     this.nodesById.clear(), this.actionGroupsById.clear(), this.modelsById.clear(), this.previousLabelsById.clear(), this.pendingValues.clear(), this.pendingFocus = void 0, this.runtimeFocusedElement = void 0, this.appliedAssistiveFocusGeneration = -1n, this.element.replaceChildren(), this.announcerElement.replaceChildren(), this.refreshNavigation([]);
@@ -1961,7 +2218,9 @@ var AccessibilityTreeMounter = class {
   clearEditable(element) {
     if (element.tagName === "INPUT" || element.tagName === "TEXTAREA")
       element.value = "";
-    this.compositionCommits.delete(element), this.composing.delete(element), this.textSelections.delete(element);
+    if (this.compositionCommits.delete(element), this.nativeEchoes.delete(element), this.composing.delete(element))
+      this.dismissPreedit();
+    this.textSelections.delete(element);
   }
   elementTag(node) {
     if (node.role === "link")
@@ -2004,25 +2263,32 @@ var AccessibilityTreeMounter = class {
       });
     }
     group.setAttribute("aria-label", `${node.label ?? "Control"} actions`), group.style.cssText = owner.style.cssText;
-    let previous = new Map(Array.from(group.children, (child) => [child.textContent, child]));
+    let editingActions = this.editing?.negotiated && (node.role === "textEditor" || node.role === "textField" || node.role === "secureField"), previous = new Map(Array.from(group.children, (child) => [child.textContent, child]));
     for (let [index, name] of names.entries()) {
       let button = previous.get(name);
       if (!button)
-        button = document.createElement("button"), button.type = "button", button.textContent = name, button.addEventListener("click", () => {
+        button = document.createElement("button"), button.type = "button", button.textContent = name, button.addEventListener("click", (event) => {
           let current = this.modelsById.get(node.id);
-          if (this.actionGroupsById.get(node.id) !== group || !current?.actionTarget || current.isEnabled === !1 || current.properties?.readOnly === !0 || !current.customActions?.includes(name))
+          if (this.actionGroupsById.get(node.id) !== group || !current?.actionTarget || current.isEnabled === !1 || this.blocksCustomAction(current) || !current.customActions?.includes(name))
             return;
+          if (this.editing?.matches(current.actionTarget))
+            this.editing.clipboard.beginAction(event);
           this.sendAction?.(current.actionTarget, {
             action: "custom",
             name
           }, String(this.requests.issue(current.actionTarget)));
         });
-      if (previous.delete(name), button.disabled = node.isEnabled === !1 || node.properties?.readOnly === !0, button.tabIndex = button.disabled ? -1 : 0, group.children[index] !== button)
+      if (previous.delete(name), button.disabled = node.isEnabled === !1 || this.blocksCustomAction(node), button.tabIndex = button.disabled || editingActions ? -1 : 0, group.children[index] !== button)
         group.insertBefore(button, group.children[index] ?? null);
     }
     for (let button of previous.values())
       button.remove();
     return group;
+  }
+  blocksCustomAction(node) {
+    if (node.properties?.readOnly !== !0)
+      return !1;
+    return !(this.editing?.negotiated && (node.role === "textEditor" || node.role === "textField") && node.actions?.includes("selectText") && !node.actions.includes("editText"));
   }
   createElement(node, tag) {
     let element = document.createElement(tag);
@@ -2046,6 +2312,8 @@ var AccessibilityTreeMounter = class {
     let model = this.currentModel(control);
     if (this.presenting || !model?.actionTarget || !acceptsAction(model, request.action))
       return;
+    if (request.action === "focus")
+      this.editing?.expectFocus(model);
     let requestID = this.requests.issue(model.actionTarget);
     this.trackReply(control, request.action, requestID), this.sendAction?.(model.actionTarget, request, String(requestID));
   }
@@ -2117,8 +2385,24 @@ var AccessibilityTreeMounter = class {
       event.stopPropagation();
       return;
     }
-    if (!model || event.key === "Tab")
+    if (!model)
       return;
+    if (this.editing?.editor && this.editing.matches(model.actionTarget))
+      this.reportNativeSelection(control);
+    if (this.nativeEchoes.delete(control.element), this.editing?.key(event, model.actionTarget)) {
+      this.suppressNativeEcho(control.element);
+      return;
+    }
+    if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented || event.cancelable === !1) {
+      event.stopPropagation();
+      return;
+    }
+    if (event.key === "Tab")
+      return;
+    if (event.shiftKey || this.editing?.negotiated && (model.role === "textEditor" || model.role === "textField" || model.role === "secureField")) {
+      event.stopPropagation();
+      return;
+    }
     let menu = this.enclosingMenu(model);
     if (this.closeMenuOnKey(menu, event))
       return;
@@ -2137,7 +2421,7 @@ var AccessibilityTreeMounter = class {
     this.handleControlKey(control, model, event);
   }
   isCompositionKey(element, event) {
-    return this.composing.has(element) || event.isComposing || event.key === "Enter" && event.keyCode === 229;
+    return this.composing.has(element) || event.isComposing || event.keyCode === 229 || event.key === "Dead" || event.key === "Process";
   }
   closeMenuOnKey(menu, event) {
     if (!menu || !["Escape", "ArrowLeft"].includes(event.key))
@@ -2232,29 +2516,156 @@ var AccessibilityTreeMounter = class {
     if (request)
       event.preventDefault(), this.sendControlAction(control, request);
   }
+  suppressNativeEcho(element, inputType, compositionText) {
+    let token = {
+      inputType,
+      compositionText
+    };
+    this.nativeEchoes.set(element, token), setTimeout(() => {
+      if (this.nativeEchoes.get(element) === token)
+        this.nativeEchoes.delete(element);
+    }, 0);
+  }
+  isNativeEcho(element, { inputType, data }) {
+    let echo = this.nativeEchoes.get(element);
+    if (!echo)
+      return !1;
+    return !echo.inputType || echo.inputType === inputType || echo.inputType === "insertCompositionText" && (inputType === "insertFromComposition" || inputType === "insertText" && (this.editing?.editor === "secureField" || !!data && data === echo.compositionText));
+  }
   listenForNativeEditing(control) {
-    let { element } = control, input = element;
+    let { element } = control, input = element, editing = this.editing, compositionEpoch, previousValue = "";
     element.addEventListener("blur", () => {
-      if (this.composing.delete(element), this.textSelections.delete(element), this.compositionCommits.delete(element), this.currentModel(control)?.role === "secureField")
+      if (this.composing.delete(element), this.nativeEchoes.delete(element), this.dismissPreedit(), previousValue = "", this.textSelections.delete(element), this.compositionCommits.delete(element), this.currentModel(control)?.role === "secureField")
         input.value = "";
-    }), element.addEventListener("paste", (event) => event.stopPropagation()), element.addEventListener("selectionchange", () => this.reportNativeSelection(control)), element.addEventListener("compositionstart", () => {
-      this.composing.add(element), this.compositionCommits.delete(element);
-    }), element.addEventListener("compositionend", () => {
+    }), element.addEventListener("beforeinput", (event) => {
+      let model = this.currentModel(control);
+      if (!editing?.negotiated || !model?.actionTarget || this.composing.has(element))
+        return;
+      let before = event;
+      if (this.isNativeEcho(element, before) || editing.beforeInput(model.actionTarget, before)) {
+        if (before.cancelable)
+          before.preventDefault();
+        before.stopPropagation(), this.suppressNativeEcho(element, before.inputType);
+      }
+    });
+    for (let operation of [
+      "copy",
+      "cut",
+      "paste"
+    ])
+      element.addEventListener(operation, (event) => {
+        event.stopPropagation();
+        let model = this.currentModel(control);
+        if (!editing?.negotiated || !model?.actionTarget || !editing.matches(model.actionTarget) || !editing.editor || !event.cancelable)
+          return;
+        if (event.preventDefault(), this.reportNativeSelection(control), (operation === "paste" ? editing.clipboard.capturePaste(event) : editing.clipboard.consumedEvent(operation)) || this.composing.has(element))
+          return;
+        if (operation === "paste") {
+          let text = event.clipboardData?.getData("text/plain");
+          if (!text)
+            return;
+          if (editing.panelActive)
+            editing.panelText(model.actionTarget, text);
+          else
+            editing.insert(model.actionTarget, text, "paste");
+          this.suppressNativeEcho(element, "insertFromPaste");
+        } else if (model.role !== "secureField" && !editing.panelActive) {
+          if (editing.command(operation, model.actionTarget), operation === "cut")
+            this.suppressNativeEcho(element, "deleteByCut");
+        }
+      });
+    element.addEventListener("contextmenu", (event) => {
+      let model = this.currentModel(control);
+      if (event.cancelable && model?.actionTarget && model.role !== "secureField" && editing?.command("menu", model.actionTarget))
+        event.preventDefault(), event.stopPropagation();
+    }), element.addEventListener("selectionchange", () => this.reportNativeSelection(control)), element.addEventListener("compositionstart", () => {
+      this.composing.add(element), this.nativeEchoes.delete(element), this.compositionCommits.delete(element), compositionEpoch = editing?.compositionEpoch, previousValue = this.currentModel(control)?.role === "secureField" ? "" : input.value;
+    }), element.addEventListener("compositionupdate", (event) => {
+      let model = this.currentModel(control);
+      if (this.composing.has(element) && model?.role !== "secureField" && editing?.matches(model?.actionTarget) && editing.caret)
+        this.showPreedit(event.data, editing.caret);
+    }), element.addEventListener("compositionend", (event) => {
       if (!this.composing.delete(element))
         return;
-      if (!this.currentModel(control))
+      this.dismissPreedit();
+      let model = this.currentModel(control);
+      if (!model)
         return;
-      this.commitNativeValue(control), this.compositionCommits.set(element, input.value);
+      let text = event.data;
+      if (compositionEpoch !== editing?.compositionEpoch || editing?.negotiated && !text)
+        this.restoreNative(control);
+      else if (editing?.panelActive && model.actionTarget)
+        editing.panelText(model.actionTarget, text), this.restoreNative(control);
+      else if (text && input.value === previousValue && editing?.matches(model.actionTarget) && model.actionTarget)
+        editing.insert(model.actionTarget, text, "commit");
+      else
+        this.commitNativeValue(control, "commit");
+      if (previousValue = "", model.role !== "secureField")
+        this.compositionCommits.set(element, input.value);
+      this.suppressNativeEcho(element, "insertCompositionText", model.role === "secureField" ? void 0 : text);
     }), element.addEventListener("input", (event) => {
-      if (this.composing.has(element) || event.isComposing)
+      let { inputType, isComposing } = event;
+      if (this.composing.has(element) || isComposing)
         return;
       let previous = this.compositionCommits.get(element);
-      if (this.compositionCommits.delete(element), previous !== void 0 && previous === input.value)
+      if (this.compositionCommits.delete(element), previous !== void 0 && previous === input.value) {
+        this.nativeEchoes.delete(element);
         return;
-      this.commitNativeValue(control);
+      }
+      if (this.isNativeEcho(element, event)) {
+        if (this.nativeEchoes.delete(element), editing?.negotiated)
+          this.restoreNative(control);
+        return;
+      }
+      let model = this.currentModel(control);
+      if (model?.actionTarget && editing?.panelInput(model.actionTarget, event)) {
+        this.restoreNative(control);
+        return;
+      }
+      if (editing?.negotiated && (inputType === "historyUndo" || inputType === "historyRedo")) {
+        if (model?.actionTarget)
+          editing.command(inputType === "historyUndo" ? "undo" : "redo", model.actionTarget);
+        this.restoreNative(control);
+        return;
+      }
+      this.commitNativeValue(control, inputType === "insertText" ? "insert" : inputType === "insertFromPaste" || inputType === "insertFromDrop" ? "paste" : "commit");
     });
   }
-  commitNativeValue(control) {
+  restoreNative(control) {
+    let model = this.currentModel(control), input = control.element, mirror = this.editing?.projectedMirror(model?.actionTarget) ?? documentMirror(model);
+    if (!mirror) {
+      input.value = "";
+      return;
+    }
+    let native = nativeMirror(mirror);
+    input.value = native.text, input.setSelectionRange(Math.min(native.anchor, native.head), Math.max(native.anchor, native.head), native.head < native.anchor ? "backward" : "forward"), this.textSelections.set(control.element, native);
+  }
+  showPreedit(text, [x, y]) {
+    if (!text || !this.metrics) {
+      this.dismissPreedit();
+      return;
+    }
+    let label = this.preedit ?? document.createElement("span");
+    if (!this.preedit)
+      this.preedit = label, label.setAttribute("aria-hidden", "true"), label.className = "webhost-scene__preedit", this.element.parentElement?.append(label);
+    let { cellWidth, cellHeight } = this.metrics;
+    label.textContent = text, Object.assign(label.style, {
+      position: "absolute",
+      zIndex: "4",
+      pointerEvents: "none",
+      left: `${(this.element.offsetLeft || 0) + x * cellWidth}px`,
+      top: `${(this.element.offsetTop || 0) + y * cellHeight}px`,
+      lineHeight: `${cellHeight}px`,
+      whiteSpace: "pre",
+      color: "CanvasText",
+      backgroundColor: "Canvas",
+      textDecoration: "underline"
+    });
+  }
+  dismissPreedit() {
+    this.preedit?.remove(), this.preedit = void 0;
+  }
+  commitNativeValue(control, phase) {
     let model = this.currentModel(control);
     if (!model)
       return;
@@ -2269,6 +2680,12 @@ var AccessibilityTreeMounter = class {
             value: number
           }
         });
+    } else if (this.editing?.negotiated && model.actionTarget && (model.role === "textEditor" || model.role === "textField" || model.role === "secureField")) {
+      let selection = nativeTextSelection(input);
+      if (this.editing.nativeEdit(model.actionTarget, selection, phase), model.role === "secureField")
+        input.value = "";
+      else
+        this.textSelections.set(control.element, selection);
     } else if (model.actions?.includes("editText")) {
       let selection = nativeTextSelection(input);
       this.textSelections.set(control.element, selection), this.sendControlAction(control, {
@@ -2286,15 +2703,18 @@ var AccessibilityTreeMounter = class {
   }
   reportNativeSelection(control) {
     let { element } = control, model = this.currentModel(control);
-    if (this.presenting || this.composing.has(element) || document.activeElement !== element || !model?.actions?.includes("selectText"))
+    if (this.presenting || this.composing.has(element) || this.editing?.panelActive || document.activeElement !== element || !model?.actions?.includes("selectText"))
       return;
     let selection = nativeTextSelection(element), previous = this.textSelections.get(element);
     if (previous?.text === selection.text && previous.anchor === selection.anchor && previous.head === selection.head)
       return;
-    this.textSelections.set(element, selection), this.sendControlAction(control, {
-      action: "selectText",
-      ...selection
-    });
+    if (this.textSelections.set(element, selection), this.editing?.negotiated && model.actionTarget)
+      this.editing.nativeEdit(model.actionTarget, selection, "selection");
+    else
+      this.sendControlAction(control, {
+        action: "selectText",
+        ...selection
+      });
   }
   applyNodeAttributes(element, node, metrics, parent) {
     if (element.dataset.accessibilityId = node.wireId, this.keysByElement.set(element, node.id), element.tabIndex = this.isTabStop(node) ? 0 : -1, element.tagName === "A") {
@@ -2333,9 +2753,9 @@ var AccessibilityTreeMounter = class {
       let input = element;
       if (element.tagName === "INPUT")
         input.type = node.role === "secureField" ? "password" : node.role === "slider" ? "range" : node.role === "stepper" ? "number" : "text";
-      input.disabled = node.isEnabled === !1, input.readOnly = properties?.readOnly === !0, input.required = properties?.required === !0, setOrRemoveAttribute(element, "min", node.valueMin === void 0 ? void 0 : String(node.valueMin)), setOrRemoveAttribute(element, "max", node.valueMax === void 0 ? void 0 : String(node.valueMax)), setOrRemoveAttribute(element, "step", node.valueStep === void 0 ? void 0 : String(node.valueStep));
-      let value = node.value ? String(node.value.value) : "", pending = this.pendingValues.get(node.id);
-      if (!this.composing.has(element) && (pending === void 0 || !this.requests.has(pending))) {
+      input.disabled = node.isEnabled === !1, input.readOnly = properties?.readOnly === !0 && !(this.editing?.panelActive && this.editing.matches(node.actionTarget)), input.required = properties?.required === !0, setOrRemoveAttribute(element, "min", node.valueMin === void 0 ? void 0 : String(node.valueMin)), setOrRemoveAttribute(element, "max", node.valueMax === void 0 ? void 0 : String(node.valueMax)), setOrRemoveAttribute(element, "step", node.valueStep === void 0 ? void 0 : String(node.valueStep));
+      let sourceMirror = this.editing?.negotiated && (node.role === "textField" || node.role === "textEditor") ? documentMirror(node) : void 0, native = sourceMirror && nativeMirror(sourceMirror), value = native?.text ?? (node.value ? String(node.value.value) : ""), pending = this.pendingValues.get(node.id);
+      if (!this.composing.has(element) && !this.editing?.preservesNativeValue(node.actionTarget) && (pending === void 0 || !this.requests.has(pending))) {
         this.pendingValues.delete(node.id);
         let previous = nativeTextSelection(input);
         if (node.role !== "secureField" && input.value !== value)
@@ -2343,10 +2763,11 @@ var AccessibilityTreeMounter = class {
         let range = this.pendingTextRanges.get(element);
         if (input.selectionStart !== null && (range === void 0 || !this.requests.has(range))) {
           this.pendingTextRanges.delete(element);
-          let [anchor, head] = node.textSelection ?? [previous.anchor, previous.head], boundedAnchor = Math.min(anchor, input.value.length), boundedHead = Math.min(head, input.value.length);
+          let [anchor, head] = native ? [native.anchor, native.head] : node.textSelection ?? [previous.anchor, previous.head], boundedAnchor = Math.min(anchor, input.value.length), boundedHead = Math.min(head, input.value.length);
           if (input.selectionStart !== Math.min(boundedAnchor, boundedHead) || input.selectionEnd !== Math.max(boundedAnchor, boundedHead) || boundedAnchor !== boundedHead && input.selectionDirection !== (boundedHead < boundedAnchor ? "backward" : "forward"))
             input.setSelectionRange(Math.min(boundedAnchor, boundedHead), Math.max(boundedAnchor, boundedHead), boundedHead < boundedAnchor ? "backward" : "forward");
-          this.textSelections.set(element, nativeTextSelection(input));
+          if (node.role !== "secureField")
+            this.textSelections.set(element, nativeTextSelection(input));
         }
       }
     }
@@ -2606,6 +3027,786 @@ function nativeTextSelection(input) {
   };
 }
 
+// dist/src/InputEventEncoder.js
+var DOM_DELTA_LINE = 1, DOM_DELTA_PAGE = 2, noWheelTravel = {
+  travel: 0,
+  unitsPerCell: 1
+}, InputEventEncoder = class {
+  editingInputV2 = !1;
+  wheelCarryX = noWheelTravel;
+  wheelCarryY = noWheelTravel;
+  encodeKey(event) {
+    if (event.metaKey || nativeCompositionKey(event))
+      return;
+    let key = keyInputFromKeyboardEvent(event);
+    if (!key)
+      return;
+    return encodeKeyInputMessage({
+      ...key,
+      modifiers: modifierMask(event)
+    });
+  }
+  encodePaste(text) {
+    return encodePasteInputMessage(text);
+  }
+  pointerSample(event) {
+    if (!this.editingInputV2)
+      return;
+    return {
+      id: Math.max(0, event.pointerId ?? 0),
+      count: Math.min(255, Math.max(0, event.detail || 0)),
+      touch: event.pointerType === "touch"
+    };
+  }
+  encodePointerDown(location, button, event, geometryRevision, viewportRevision) {
+    return encodeMouseInputMessage({
+      kind: "down",
+      x: location.x,
+      y: location.y,
+      button,
+      pointer: this.pointerSample(event),
+      modifiers: modifierMask(event)
+    }, geometryRevision, viewportRevision);
+  }
+  encodePointerUp(location, button, event, geometryRevision, viewportRevision) {
+    return encodeMouseInputMessage({
+      kind: "up",
+      x: location.x,
+      y: location.y,
+      button,
+      pointer: this.pointerSample(event),
+      modifiers: modifierMask(event)
+    }, geometryRevision, viewportRevision);
+  }
+  encodePointerCancel(location, geometryRevision, viewportRevision, pointerID = 0) {
+    return encodeMouseInputMessage({
+      kind: "cancelled",
+      x: location.x,
+      y: location.y,
+      pointer: this.editingInputV2 ? {
+        id: Math.max(0, pointerID),
+        count: 0,
+        touch: !1
+      } : void 0
+    }, geometryRevision, viewportRevision);
+  }
+  encodePointerMove(location, button, event, geometryRevision, viewportRevision) {
+    return encodeMouseInputMessage({
+      kind: event.buttons ? "dragged" : "moved",
+      x: location.x,
+      y: location.y,
+      button,
+      pointer: this.pointerSample(event),
+      modifiers: modifierMask(event)
+    }, geometryRevision, viewportRevision);
+  }
+  encodeWheel(location, event, metrics, geometryRevision, viewportRevision) {
+    let mode = event.deltaMode, [deltaX, carryX] = wholeWheelCells(this.wheelCarryX, wheelTravel(event.deltaX, mode, metrics.cellWidth, metrics.columns)), [deltaY, carryY] = wholeWheelCells(this.wheelCarryY, wheelTravel(event.deltaY, mode, metrics.cellHeight, metrics.rows));
+    if (this.wheelCarryX = carryX, this.wheelCarryY = carryY, deltaX === 0 && deltaY === 0)
+      return;
+    return encodeMouseInputMessage({
+      kind: "scrolled",
+      x: location.x,
+      y: location.y,
+      deltaX,
+      deltaY,
+      pointer: this.editingInputV2 ? {
+        id: 0,
+        count: 0,
+        touch: !1
+      } : void 0,
+      modifiers: modifierMask(event)
+    }, geometryRevision, viewportRevision);
+  }
+  observeUnforwardedWheel(event) {
+    this.wheelCarryX = droppingReversedCarry(this.wheelCarryX, event.deltaX), this.wheelCarryY = droppingReversedCarry(this.wheelCarryY, event.deltaY);
+  }
+  pointerButton(button) {
+    return pointerButton(button);
+  }
+};
+function keyInputFromKeyboardEvent(event) {
+  switch (event.key) {
+    case "Enter":
+      return { key: "return" };
+    case " ":
+      return { key: "space" };
+    case "Tab":
+      return { key: "tab" };
+    case "ArrowLeft":
+      return { key: "arrowLeft" };
+    case "ArrowRight":
+      return { key: "arrowRight" };
+    case "ArrowUp":
+      return { key: "arrowUp" };
+    case "ArrowDown":
+      return { key: "arrowDown" };
+    case "Backspace":
+      return { key: "backspace" };
+    case "Escape":
+      return { key: "escape" };
+    case "Home":
+      return { key: "home" };
+    case "End":
+      return { key: "end" };
+    case "Delete":
+      return { key: "delete" };
+    case "Insert":
+      return { key: "insert" };
+    case "PageUp":
+      return { key: "pageUp" };
+    case "PageDown":
+      return { key: "pageDown" };
+    default:
+      if (/^F(?:[1-9]|1[0-9]|2[0-4])$/.test(event.key))
+        return { key: event.key.toLowerCase() };
+      if (!isEditingCharacter(event.key))
+        return;
+      return {
+        key: "character",
+        character: event.key
+      };
+  }
+}
+function nativeCompositionKey(event) {
+  return event.isComposing || event.key === "Enter" && event.keyCode === 229 || event.key === "Dead" || event.key === "Process" || event.getModifierState?.("AltGraph") && isEditingCharacter(event.key);
+}
+function browserKey(event, convention) {
+  if (event.defaultPrevented || event.cancelable === !1 || nativeCompositionKey(event))
+    return;
+  let key = keyInputFromKeyboardEvent(event);
+  if (!key || reservedBrowserKey(event, convention))
+    return;
+  if (convention === "apple" && event.altKey && !event.ctrlKey && !event.metaKey && (key.key === "character" || key.key === "space"))
+    return;
+  let modifiers = modifierMask(event), alternate = key.key === "character" && modifiers > 1 && /^Key[A-Z]$/.test(event.code) ? event.code.slice(3).toLowerCase() : void 0;
+  return {
+    ...key,
+    modifiers,
+    phase: event.repeat ? "repeat" : "press",
+    ...alternate && alternate !== key.character ? { alternate } : {},
+    ...event.getModifierState?.("CapsLock") ? { capsLock: !0 } : {},
+    ...event.getModifierState?.("NumLock") ? { numLock: !0 } : {}
+  };
+}
+function capturesKey(capture2, key) {
+  let character = key.character, primary = character && key.modifiers > 1 && /^[A-Z]$/.test(character) ? character.toLowerCase() : character;
+  return capture2.some((binding) => binding.modifiers === key.modifiers && binding.key === key.key && (binding.character === primary || key.alternate !== void 0 && binding.character === key.alternate));
+}
+function reservedBrowserKey(event, convention) {
+  let logical = event.key.toLowerCase(), key = (logical.codePointAt(0) ?? 0) > 127 && /^Key[A-Z]$/.test(event.code) ? event.code.slice(3).toLowerCase() : logical;
+  if ([
+    "f5",
+    "f6",
+    "f11",
+    "f12"
+  ].includes(key))
+    return !0;
+  if (event.altKey && ([
+    "f4",
+    "tab",
+    "escape"
+  ].includes(key) || convention !== "apple" && ["arrowleft", "arrowright"].includes(key)))
+    return !0;
+  if (event.ctrlKey && [
+    "tab",
+    "pageup",
+    "pagedown",
+    "escape"
+  ].includes(key))
+    return !0;
+  if (event.ctrlKey && event.altKey && key === "delete")
+    return !0;
+  if (event.metaKey && ([
+    "m",
+    "escape",
+    "`",
+    "~"
+  ].includes(key) || event.ctrlKey && key === "f"))
+    return !0;
+  if (!event.metaKey && !(event.ctrlKey && convention !== "apple"))
+    return !1;
+  return [
+    "tab",
+    " ",
+    "q",
+    "w",
+    "t",
+    "n",
+    "r",
+    "l",
+    "h",
+    "j",
+    "d",
+    "u",
+    "o",
+    "p",
+    "[",
+    "]",
+    "{",
+    "}",
+    "=",
+    "+",
+    "-",
+    "_",
+    ",",
+    "."
+  ].includes(key) || /^[0-9]$/.test(key) || event.shiftKey && [
+    "i",
+    "c",
+    "b"
+  ].includes(key) || event.altKey && [
+    "i",
+    "j",
+    "c"
+  ].includes(key);
+}
+function pointerButton(button) {
+  switch (button) {
+    case 1:
+      return "middle";
+    case 2:
+      return "secondary";
+    default:
+      return "primary";
+  }
+}
+function modifierMask(event) {
+  let mask = 0;
+  if (event.shiftKey)
+    mask |= 1;
+  if (event.altKey)
+    mask |= 2;
+  if (event.ctrlKey)
+    mask |= 4;
+  if (event.metaKey)
+    mask |= 8;
+  return mask;
+}
+function wheelTravel(delta, mode, pitch, extent) {
+  if (!Number.isFinite(delta) || delta === 0)
+    return;
+  switch (mode) {
+    case DOM_DELTA_LINE:
+      return {
+        travel: delta,
+        unitsPerCell: 1
+      };
+    case DOM_DELTA_PAGE:
+      return {
+        travel: delta * (Number.isFinite(extent) && extent >= 1 ? extent : 1),
+        unitsPerCell: 1
+      };
+    default:
+      return Number.isFinite(pitch) && pitch > 0 ? {
+        travel: delta,
+        unitsPerCell: pitch
+      } : {
+        travel: Math.sign(delta),
+        unitsPerCell: 1
+      };
+  }
+}
+function wholeWheelCells(carry, next) {
+  if (!next)
+    return [0, carry];
+  let unit = next.unitsPerCell, kept = droppingReversedCarry(carry, next.travel), total = (kept.unitsPerCell === unit ? kept.travel : kept.travel / kept.unitsPerCell * unit) + next.travel;
+  if (Math.abs(total) > 16 * unit)
+    return [Math.sign(total) * 16, {
+      travel: 0,
+      unitsPerCell: unit
+    }];
+  let remainder = total % unit;
+  return [Math.round((total - remainder) / unit) || 0, {
+    travel: remainder,
+    unitsPerCell: unit
+  }];
+}
+function droppingReversedCarry(carry, delta) {
+  return Number.isFinite(delta) && delta !== 0 && Math.sign(delta) !== Math.sign(carry.travel) ? {
+    travel: 0,
+    unitsPerCell: carry.unitsPerCell
+  } : carry;
+}
+
+// dist/src/BrowserEditingClipboard.js
+var timeoutMilliseconds = 8000, BrowserEditingClipboard = class {
+  reply;
+  clipboard;
+  lastID;
+  expire;
+  timer;
+  actionDeadline = 0;
+  hidden = !1;
+  consumed;
+  constructor(reply, clipboard2) {
+    this.reply = reply, this.clipboard = clipboard2;
+  }
+  setVisible(visible) {
+    if (this.hidden = !visible, !visible)
+      this.actionDeadline = 0, this.expire?.();
+  }
+  reset() {
+    clearTimeout(this.timer), this.expire = void 0, this.lastID = void 0, this.actionDeadline = 0, this.consumed = void 0;
+  }
+  beginAction(event) {
+    if (event.isTrusted && !this.hidden)
+      this.actionDeadline = performance.now() + 1500;
+  }
+  consume(gesture) {
+    let token = { gesture };
+    this.consumed = token, setTimeout(() => {
+      if (this.consumed === token)
+        this.consumed = void 0;
+    }, 0);
+  }
+  consumedEvent(operation) {
+    let gesture = this.consumed?.gesture;
+    return (typeof gesture === "object" ? gesture.operation : gesture) === operation;
+  }
+  capturePaste(event) {
+    let gesture = this.consumed?.gesture;
+    if (event.isTrusted && typeof gesture === "object" && gesture.text === void 0) {
+      let text = event.clipboardData?.getData("text/plain");
+      gesture.text = editingTextFits(text) ? text : null;
+    }
+    return this.consumedEvent("paste");
+  }
+  present(frame, gesture) {
+    let request = frame.clipboard;
+    if (request?.id === this.lastID)
+      return;
+    if (clearTimeout(this.timer), this.lastID = request?.id, this.expire = void 0, !request)
+      return;
+    let requestID = request.id, operation = request.operation === "read" ? "paste" : request.operation, action = gesture === "command" || performance.now() < this.actionDeadline;
+    if (this.actionDeadline = 0, this.hidden || operation !== (typeof gesture === "object" ? gesture.operation : gesture) && !(action && globalThis.navigator?.userActivation?.isActive) || frame.editor === "secureField" && request.operation !== "read") {
+      this.reply({
+        requestID,
+        outcome: "denied"
+      });
+      return;
+    }
+    if (request.operation === "read" && typeof gesture === "object" && gesture.text !== void 0) {
+      this.reply(gesture.text === null ? {
+        requestID,
+        outcome: "failed"
+      } : {
+        requestID,
+        outcome: "text",
+        text: gesture.text
+      });
+      return;
+    }
+    let finish = (result) => {
+      if (this.expire !== expire)
+        return;
+      clearTimeout(this.timer), this.expire = void 0, this.reply(result);
+    }, expire = () => finish({
+      requestID,
+      outcome: "timeout"
+    });
+    this.expire = expire, this.timer = setTimeout(expire, timeoutMilliseconds), this.access(request).then(finish);
+  }
+  async access(request) {
+    let requestID = request.id;
+    try {
+      let api = this.clipboard();
+      if (!api)
+        return {
+          requestID,
+          outcome: "failed"
+        };
+      if (request.operation === "read") {
+        let text = await api.readText();
+        return editingTextFits(text) ? {
+          requestID,
+          outcome: "text",
+          text
+        } : {
+          requestID,
+          outcome: "failed"
+        };
+      }
+      if (request.text === void 0)
+        return {
+          requestID,
+          outcome: "failed"
+        };
+      return await api.writeText(request.text), {
+        requestID,
+        outcome: "confirmed"
+      };
+    } catch (error) {
+      return {
+        requestID,
+        outcome: error instanceof Error && (error.name === "NotAllowedError" || error.name === "SecurityError") ? "denied" : "failed"
+      };
+    }
+  }
+};
+function clipboardShortcut(key) {
+  if (key.modifiers === 1 && key.key === "insert")
+    return "paste";
+  if (key.modifiers === 1 && key.key === "delete")
+    return "cut";
+  if (key.modifiers === 4 && key.key === "insert")
+    return "copy";
+  if (key.modifiers !== 4 && key.modifiers !== 8)
+    return;
+  switch (key.character?.toLowerCase()) {
+    case "v":
+      return "paste";
+    case "c":
+      return "copy";
+    case "x":
+      return "cut";
+    default:
+      return;
+  }
+}
+
+// dist/src/BrowserEditingSession.js
+var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSession = class {
+  send;
+  report;
+  convention;
+  frame;
+  sequence = 0n;
+  outstanding;
+  mirrorEpoch = 0;
+  clipboard;
+  queue = [];
+  pendingUnits = 0;
+  authority;
+  projected;
+  waiting;
+  commandPending = !1;
+  inputTimer;
+  constructor(send, report, convention = browserEditingConvention(), clipboard2 = () => globalThis.navigator?.clipboard) {
+    this.send = send, this.report = report, this.convention = convention, this.clipboard = new BrowserEditingClipboard((data) => {
+      this.enqueue({ input: {
+        name: "clipboardResult2",
+        data
+      } });
+    }, clipboard2);
+  }
+  get negotiated() {
+    return this.frame !== void 0;
+  }
+  get panelActive() {
+    return this.frame?.panelActive === !0;
+  }
+  get caret() {
+    return this.frame?.caret;
+  }
+  get editor() {
+    return this.frame?.editor;
+  }
+  get compositionEpoch() {
+    return this.mirrorEpoch;
+  }
+  matches(target) {
+    return target !== void 0 && this.frame?.target === target;
+  }
+  projectedMirror(target) {
+    return this.matches(target) ? this.projected : void 0;
+  }
+  preservesNativeValue(target) {
+    return this.matches(target) && !!this.outstanding || !!target && this.waiting?.target === target && this.waiting.edits.length > 0;
+  }
+  expectFocus(node) {
+    if (!this.frame || !node.actionTarget || this.matches(node.actionTarget)) {
+      this.waiting = void 0;
+      return;
+    }
+    if (node.role !== "textEditor" && node.role !== "textField" && node.role !== "secureField") {
+      this.waiting = void 0;
+      return;
+    }
+    let before = documentMirror(node);
+    this.waiting = {
+      target: node.actionTarget,
+      role: node.role,
+      before,
+      projected: before,
+      edits: [],
+      units: 0
+    };
+  }
+  setVisible(visible) {
+    if (!visible) {
+      if (this.outstanding)
+        this.outstanding.gesture = void 0;
+      for (let pending of this.queue)
+        pending.gesture = void 0;
+    }
+    this.clipboard.setVisible(visible);
+  }
+  reset() {
+    this.clearPending(), this.frame = void 0, this.sequence = 0n, this.authority = void 0, this.projected = void 0, this.waiting = void 0, this.clipboard.reset(), this.mirrorEpoch++;
+  }
+  clearPending() {
+    this.queue = [], this.outstanding = void 0, this.pendingUnits = 0, this.commandPending = !1, this.projected = this.authority, clearTimeout(this.inputTimer);
+  }
+  present(surface) {
+    let frame = surface.editingInputV2;
+    if (!frame) {
+      if (this.frame)
+        this.reset();
+      return;
+    }
+    let node = frame.editor ? surface.accessibilityTree?.find((item) => item.actionTarget === frame.target && item.role === frame.editor) : void 0, previous = this.frame, changed = !this.matches(frame.target) || frame.generation !== previous?.generation || frame.editor !== previous?.editor || frame.panelActive !== previous?.panelActive, panelDismissed = previous?.target === frame.target && previous.editor === frame.editor && previous.panelActive && !frame.panelActive, grant = (!changed || panelDismissed) && frame.accepted && this.outstanding?.sequence === frame.acknowledged ? this.outstanding.gesture : void 0;
+    this.frame = frame, this.authority = documentMirror(node);
+    let ack = BigInt(frame.acknowledged);
+    if (ack > this.sequence)
+      this.sequence = ack;
+    if (changed) {
+      if (this.clearPending(), !panelDismissed)
+        this.clipboard.reset();
+      this.mirrorEpoch++;
+      let waiting = this.waiting;
+      if (this.waiting = void 0, waiting?.target === frame.target && waiting.role === frame.editor && sameMirror(waiting.before, this.authority))
+        for (let edit of waiting.edits)
+          this.queueEdit(edit);
+    } else if (this.outstanding && ack >= BigInt(this.outstanding.sequence)) {
+      let { sequence, expected } = this.outstanding;
+      if (clearTimeout(this.inputTimer), this.outstanding = void 0, frame.acknowledged !== sequence || !frame.accepted || expected && !sameMirror(expected, this.authority))
+        this.clearPending(), this.mirrorEpoch++;
+      else {
+        if (!expected && previous?.revision !== frame.revision)
+          this.mirrorEpoch++;
+        if (this.queue.length === 0)
+          this.clearPending();
+        else
+          this.flush();
+      }
+    } else if (previous?.revision !== frame.revision)
+      this.mirrorEpoch++, this.clearPending();
+    else if (!this.outstanding)
+      this.projected = this.authority;
+    if (this.waiting) {
+      let reply = surface.accessibilityActionResponse;
+      if (!surface.accessibilityTree?.some((item) => item.actionTarget === this.waiting?.target) || reply?.target === this.waiting.target && reply.result !== "accepted")
+        this.waiting = void 0;
+    }
+    this.clipboard.present(frame, grant);
+  }
+  enqueue(pending) {
+    let units = typeof pending.gesture === "object" ? EDITING_TEXT_BYTES : ("replacement" in pending.input.data) ? pending.input.data.replacement.length : 0;
+    if (this.queue.length >= maximumPendingInputs && pending.input.name !== "clipboardResult2" || this.pendingUnits + units > 4194304)
+      return this.report("Editing input queue full. Wait for the application to catch up."), !1;
+    if (this.pendingUnits += units, this.queue.push({
+      ...pending,
+      units
+    }), !("replacement" in pending.input.data) || pending.input.data.dropX !== void 0)
+      this.commandPending = !0;
+    return this.flush(), !0;
+  }
+  flush() {
+    let frame = this.frame;
+    if (!frame || this.outstanding)
+      return;
+    let pending = this.queue.shift();
+    if (!pending)
+      return;
+    this.pendingUnits -= pending.units;
+    let input = pending.input, expected;
+    if (input.name === "textEdit2" && "replacement" in input.data) {
+      let edit = input.data;
+      if (pending.useCurrentSelection && edit.phase !== "selection")
+        input = {
+          name: "textEdit2",
+          data: replacingSelection(this.authority, edit.replacement, edit.phase)
+        };
+      if (!this.panelActive && this.authority && "replacement" in input.data && input.data.dropX === void 0)
+        expected = applyingEdit(this.authority, input.data);
+    }
+    let sequence = String(++this.sequence), bytes = encodeBrowserInput(frame, sequence, input);
+    if (!bytes) {
+      this.clearPending(), this.report("The edit exceeds the browser input limit.");
+      return;
+    }
+    this.outstanding = {
+      sequence,
+      expected,
+      gesture: pending.gesture
+    }, this.inputTimer = setTimeout(() => {
+      this.clearPending(), this.report("Editing timed out. The next frame will restore the current text.");
+    }, maximumWaitMilliseconds), this.send(bytes);
+  }
+  key(event, target, canvas = !1) {
+    let frame = this.frame;
+    if (!frame || target !== void 0 && !this.matches(target))
+      return !1;
+    let key = browserKey(event, this.convention);
+    if (!key)
+      return !1;
+    let captured = capturesKey(frame.capture, key) || this.panelActive && key.modifiers <= 1 && (key.key === "character" || key.key === "space");
+    if (!captured && (!canvas || key.modifiers > 1 || key.key === "tab"))
+      return !1;
+    let shortcut = clipboardShortcut(key), gesture = shortcut === "paste" && event.isTrusted && frame.editor && !this.panelActive ? { operation: "paste" } : shortcut;
+    if (captured) {
+      if (typeof gesture !== "object")
+        event.preventDefault();
+      event.stopPropagation();
+    }
+    if (gesture)
+      this.clipboard.consume(gesture);
+    return this.enqueue({
+      input: {
+        name: "key2",
+        data: key
+      },
+      gesture: gesture ?? (captured && event.isTrusted ? "command" : void 0)
+    }), !0;
+  }
+  command(command, target = this.frame?.target) {
+    if (!this.matches(target) || !this.frame?.editor)
+      return !1;
+    let gesture = command === "copy" || command === "cut" || command === "paste" ? command : void 0;
+    if (gesture)
+      this.clipboard.consume(gesture);
+    return this.enqueue({
+      input: {
+        name: "textEdit2",
+        data: { command }
+      },
+      gesture
+    });
+  }
+  beforeInput(target, event) {
+    if (!this.matches(target) || event.defaultPrevented || event.isComposing)
+      return !1;
+    if (this.panelActive)
+      return this.panelInput(target, event);
+    if (event.inputType === "historyUndo" || event.inputType === "historyRedo")
+      return this.command(event.inputType === "historyUndo" ? "undo" : "redo");
+    if (!event.cancelable || !this.frame?.editable)
+      return !1;
+    if (event.inputType === "insertText" && event.data && (this.commandPending || this.editor === "secureField"))
+      return this.insert(target, event.data, isEditingCharacter(event.data) ? "insert" : "commit");
+    return this.inputKey(event.inputType);
+  }
+  panelInput(target, event) {
+    if (!this.panelActive || !this.matches(target))
+      return !1;
+    if (event.data && event.inputType.startsWith("insert"))
+      this.panelText(target, event.data);
+    else
+      this.inputKey(event.inputType);
+    return !0;
+  }
+  inputKey(inputType) {
+    let key = {
+      insertParagraph: "return",
+      insertLineBreak: "return",
+      deleteContentBackward: "backspace",
+      deleteContentForward: "delete"
+    }[inputType];
+    if (!key || !this.frame)
+      return !1;
+    let data = {
+      key,
+      modifiers: 0,
+      phase: "press"
+    };
+    if (!capturesKey(this.frame.capture, data))
+      return !1;
+    return this.enqueue({ input: {
+      name: "key2",
+      data
+    } });
+  }
+  panelText(target, text) {
+    if (!this.panelActive || !this.matches(target) || !text || !editingTextFits(text))
+      return;
+    this.enqueue({ input: {
+      name: "textEdit2",
+      data: replacingSelection(void 0, text, "insert")
+    } });
+  }
+  queueEdit(edit, useCurrentSelection = !1) {
+    if (!editingTextFits(edit.replacement))
+      return this.report("The inserted text is invalid or exceeds the browser input limit."), !1;
+    let before = this.projected;
+    if (before && !useCurrentSelection && edit.dropX === void 0)
+      this.projected = applyingEdit(before, edit);
+    let accepted = this.enqueue({
+      input: {
+        name: "textEdit2",
+        data: edit
+      },
+      useCurrentSelection
+    });
+    if (!accepted)
+      this.projected = before;
+    return accepted;
+  }
+  deferUntilFocus(waiting, edit) {
+    if (waiting.edits.length >= maximumPendingInputs || waiting.units + edit.replacement.length > 4194304 || !editingTextFits(edit.replacement)) {
+      this.report("The pending focus edit exceeds the browser input limit.");
+      return;
+    }
+    if (waiting.edits.push(edit), waiting.units += edit.replacement.length, waiting.projected && edit.dropX === void 0)
+      waiting.projected = applyingEdit(waiting.projected, edit);
+  }
+  drop(target, text, x, y) {
+    let waiting = this.waiting?.target === target ? this.waiting : void 0;
+    if ((waiting?.role ?? this.editor) === "secureField" || this.panelActive || !text || !waiting && (!this.matches(target) || !this.frame?.editable))
+      return;
+    if (!editingTextFits(text)) {
+      this.report("Dropped text is invalid or exceeds the browser input limit.");
+      return;
+    }
+    let edit = {
+      phase: "paste",
+      replacement: text,
+      start: 0,
+      end: 0,
+      anchor: 0,
+      head: 0,
+      dropX: Math.floor(x),
+      dropY: Math.floor(y)
+    };
+    if (waiting)
+      this.deferUntilFocus(waiting, edit);
+    else
+      this.queueEdit(edit);
+  }
+  paste(text) {
+    if (!this.frame?.editor)
+      return;
+    if (this.panelActive)
+      this.panelText(this.frame.target, text);
+    else
+      this.insert(this.frame.target, text, "paste");
+  }
+  insert(target, text, phase) {
+    if (!text || !this.matches(target) || !this.frame?.editable)
+      return !1;
+    if (phase === "paste") {
+      if (text = this.editor === "textEditor" ? text.replace(/\r\n?/g, `
+`) : text.replace(/[\r\n\v\f\u0085\u2028\u2029]/g, ""), !text)
+        return !1;
+    }
+    return this.queueEdit(replacingSelection(this.projected, text, phase), this.commandPending);
+  }
+  nativeEdit(target, selection, phase) {
+    let waiting = this.waiting?.target === target ? this.waiting : void 0;
+    if (!waiting && !this.matches(target))
+      return;
+    if (!waiting && phase !== "selection" && !this.frame?.editable)
+      return;
+    let previous = waiting ? waiting.projected : this.projected, secure = (waiting ? waiting.role : this.editor) === "secureField", edit = previous ? phase === "selection" ? selectionEdit(previous, selection) : committedEdit(previous, selection, phase) : secure && phase !== "selection" && selection.text ? replacingSelection(void 0, selection.text, phase) : void 0;
+    if (!edit)
+      return;
+    if (waiting)
+      this.deferUntilFocus(waiting, edit);
+    else
+      this.queueEdit(edit);
+  }
+};
+
 // dist/src/CanvasFocusIndicator.js
 var CanvasFocusIndicator = class {
   terminal;
@@ -2613,6 +3814,27 @@ var CanvasFocusIndicator = class {
   ring = document.createElement("div");
   caret = document.createElement("div");
   hasFocus = !1;
+  touch = !1;
+  handles = [];
+  setTouchInput(active) {
+    if (this.touch === active)
+      return;
+    this.touch = active, this.refresh();
+  }
+  touchHandleOffset(location, cellWidth, cellHeight) {
+    if (!this.touch || this.element.hidden)
+      return;
+    let closest = 22, result;
+    for (let { position, center } of this.handles) {
+      let distance = Math.hypot((center.x - location.x) * cellWidth, (center.y - location.y) * cellHeight);
+      if (distance < closest)
+        closest = distance, result = {
+          x: position.x - location.x,
+          y: position.y - location.y
+        };
+    }
+    return result;
+  }
   presentation;
   constructor(terminal) {
     this.terminal = terminal, this.element.className = "webhost-scene__focus-layer", this.element.setAttribute("aria-hidden", "true"), Object.assign(this.element.style, {
@@ -2655,7 +3877,10 @@ var CanvasFocusIndicator = class {
   }
   paintFocus() {
     let { frame, metrics, offsetX, offsetY } = this.presentation, active = document.activeElement?.closest("[data-accessibility-id]"), activeID = active && this.terminal.contains(active) ? active.dataset.accessibilityId : void 0, focused = frame?.accessibilityTree?.find((node) => !node.hidden && (activeID ? node.id === activeID : node.isFocused));
-    if (this.hasFocus = focused !== void 0, this.element.style.left = `${offsetX}px`, this.element.style.top = `${offsetY}px`, this.element.style.width = `${metrics.columns * metrics.cellWidth}px`, this.element.style.height = `${metrics.rows * metrics.cellHeight}px`, this.element.style.overflow = "hidden", focused) {
+    this.hasFocus = focused !== void 0;
+    for (let handle of this.handles)
+      handle.label.remove();
+    if (this.handles.length = 0, this.element.style.left = `${offsetX}px`, this.element.style.top = `${offsetY}px`, this.element.style.width = `${metrics.columns * metrics.cellWidth}px`, this.element.style.height = `${metrics.rows * metrics.cellHeight}px`, this.element.style.overflow = "hidden", focused) {
       let [x, y, width, height] = focused.rect, forced = globalThis.matchMedia?.("(forced-colors: active)").matches, color = forced ? "CanvasText" : focusColor(metrics.style.theme.background), companionColor = forced ? "Canvas" : color === "#000000" ? "#ffffff" : "#000000";
       Object.assign(this.ring.style, {
         left: `${x * metrics.cellWidth}px`,
@@ -2667,6 +3892,39 @@ var CanvasFocusIndicator = class {
         boxShadow: `inset 0 0 0 4px ${companionColor}`,
         forcedColorAdjust: "none"
       });
+      let editing = frame?.editingInputV2, selection = focused.textSelection;
+      if (this.touch && editing && !editing.panelActive && editing.editor !== "secureField" && editing.target === focused.actionTarget && selection && selection[0] !== selection[1]) {
+        let backward = selection[1] < selection[0];
+        for (let [bounds, above] of [[editing.anchorBounds, !backward], [editing.caret, backward]]) {
+          if (!bounds)
+            continue;
+          let [x2, y2] = bounds, ball = document.createElement("span"), px = Math.max(7, Math.min(metrics.columns * metrics.cellWidth - 7, x2 * metrics.cellWidth)), py = Math.max(7, Math.min(metrics.rows * metrics.cellHeight - 7, above ? y2 * metrics.cellHeight - 4 : (y2 + 1) * metrics.cellHeight + 4));
+          ball.className = "webhost-scene__selection-handle", Object.assign(ball.style, {
+            position: "absolute",
+            pointerEvents: "none",
+            boxSizing: "border-box",
+            left: `${px - 7}px`,
+            top: `${py - 7}px`,
+            width: "14px",
+            height: "14px",
+            background: forced ? "Highlight" : "#2078e6",
+            border: `2px solid ${color}`,
+            borderRadius: "50%",
+            boxShadow: `0 0 0 1px ${companionColor}`,
+            forcedColorAdjust: "none"
+          }), this.element.appendChild(ball), this.handles.push({
+            label: ball,
+            center: {
+              x: px / metrics.cellWidth,
+              y: py / metrics.cellHeight
+            },
+            position: {
+              x: x2 + 0.01,
+              y: y2 + 0.5
+            }
+          });
+        }
+      }
       let anchor = focused.cursorAnchor;
       if (this.caret.hidden = !anchor || !focused.isFocused || focused.isEnabled === !1 || ![
         "textField",
@@ -2696,7 +3954,7 @@ function focusColor(background) {
     0,
     2,
     4
-  ].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4), luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  ].map((offset2) => parseInt(hex.slice(offset2, offset2 + 2), 16) / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4), luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
   return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? "#000000" : "#ffffff";
 }
 
@@ -2809,10 +4067,10 @@ var CanvasCellProbe = class {
       line.style.lineHeight = text.style.lineHeight = spacing.lineHeight === void 0 ? "1.35" : `${spacing.lineHeight}px`, text.style.letterSpacing = `${spacing.letterSpacing ?? 0}px`, text.style.wordSpacing = `${spacing.wordSpacing ?? 0}px`;
     let width = 0, height = 0, baseline = 0;
     for (let face2 of this.faces) {
-      let rect = face2.text.getBoundingClientRect(), line = face2.line.getBoundingClientRect();
-      if (!(rect.width > 0 && line.height > 0))
+      let rect2 = face2.text.getBoundingClientRect(), line = face2.line.getBoundingClientRect();
+      if (!(rect2.width > 0 && line.height > 0))
         return;
-      width = Math.max(width, rect.width / scaleX / 64), height = Math.max(height, line.height / scaleY), baseline = Math.max(baseline, (face2.baseline.getBoundingClientRect().top - line.top) / scaleY);
+      width = Math.max(width, rect2.width / scaleX / 64), height = Math.max(height, line.height / scaleY), baseline = Math.max(baseline, (face2.baseline.getBoundingClientRect().top - line.top) / scaleY);
     }
     let baseAdvance = width, face = this.faces[0];
     for (let [sample, span] of [
@@ -2823,8 +4081,8 @@ var CanvasCellProbe = class {
       ["\uD83D\uDC69‍\uD83D\uDCBB", 2]
     ]) {
       face.text.textContent = sample;
-      let rect = face.text.getBoundingClientRect();
-      width = Math.max(width, rect.width / scaleX / span), height = Math.max(height, face.line.getBoundingClientRect().height / scaleY);
+      let rect2 = face.text.getBoundingClientRect();
+      width = Math.max(width, rect2.width / scaleX / span), height = Math.max(height, face.line.getBoundingClientRect().height / scaleY);
     }
     if (face.text.textContent = "W".repeat(64), ![
       width,
@@ -2895,11 +4153,11 @@ function validateTransforms(mount) {
   }
 }
 function measureCanvasContentBox(mount) {
-  let rect = mount.getBoundingClientRect();
-  if (!(rect.width > 0 && rect.height > 0))
+  let rect2 = mount.getBoundingClientRect();
+  if (!(rect2.width > 0 && rect2.height > 0))
     return;
   validateTransforms(mount);
-  let css = mount.ownerDocument?.defaultView?.getComputedStyle(mount), number = (value) => Number.parseFloat(value ?? "") || 0, pl = number(css?.paddingLeft), pr = number(css?.paddingRight), pt = number(css?.paddingTop), pb = number(css?.paddingBottom), bl = number(css?.borderLeftWidth), br = number(css?.borderRightWidth), bt = number(css?.borderTopWidth), bb = number(css?.borderBottomWidth), borderBox = css?.boxSizing === "border-box", width = css ? number(css.width) - (borderBox ? pl + pr + bl + br : 0) : rect.width, height = css ? number(css.height) - (borderBox ? pt + pb + bt + bb : 0) : rect.height, scaleX = rect.width / (width + pl + pr + bl + br), scaleY = rect.height / (height + pt + pb + bt + bb);
+  let css = mount.ownerDocument?.defaultView?.getComputedStyle(mount), number = (value) => Number.parseFloat(value ?? "") || 0, pl = number(css?.paddingLeft), pr = number(css?.paddingRight), pt = number(css?.paddingTop), pb = number(css?.paddingBottom), bl = number(css?.borderLeftWidth), br = number(css?.borderRightWidth), bt = number(css?.borderTopWidth), bb = number(css?.borderBottomWidth), borderBox = css?.boxSizing === "border-box", width = css ? number(css.width) - (borderBox ? pl + pr + bl + br : 0) : rect2.width, height = css ? number(css.height) - (borderBox ? pt + pb + bt + bb : 0) : rect2.height, scaleX = rect2.width / (width + pl + pr + bl + br), scaleY = rect2.height / (height + pt + pb + bt + bb);
   if (!(width > 0 && height > 0 && scaleX > 0 && scaleY > 0))
     return;
   return {
@@ -2907,8 +4165,8 @@ function measureCanvasContentBox(mount) {
     height,
     scaleX,
     scaleY,
-    left: rect.left + (bl + pl) * scaleX,
-    top: rect.top + (bt + pt) * scaleY,
+    left: rect2.left + (bl + pl) * scaleX,
+    top: rect2.top + (bt + pt) * scaleY,
     offsetX: pl,
     offsetY: pt
   };
@@ -3009,40 +4267,40 @@ function firstGifFrame(bytes) {
   };
   if (bytes.length < 13 || String.fromCharCode(...bytes.subarray(0, 6)) !== "GIF89a" && String.fromCharCode(...bytes.subarray(0, 6)) !== "GIF87a")
     return fail();
-  let offset = 13 + (bytes[10] & 128 ? 3 * 2 ** ((bytes[10] & 7) + 1) : 0);
-  if (offset > bytes.length)
+  let offset2 = 13 + (bytes[10] & 128 ? 3 * 2 ** ((bytes[10] & 7) + 1) : 0);
+  if (offset2 > bytes.length)
     return fail();
-  let header = bytes.slice(0, offset), control = /* @__PURE__ */ new Uint8Array(0), subBlocks = () => {
-    while (offset < bytes.length) {
-      let size = bytes[offset++];
+  let header = bytes.slice(0, offset2), control = /* @__PURE__ */ new Uint8Array(0), subBlocks = () => {
+    while (offset2 < bytes.length) {
+      let size = bytes[offset2++];
       if (!size)
         return;
-      if (offset += size, offset > bytes.length)
+      if (offset2 += size, offset2 > bytes.length)
         return fail();
     }
     return fail();
   };
-  while (offset < bytes.length) {
-    let start = offset, marker = bytes[offset++];
+  while (offset2 < bytes.length) {
+    let start = offset2, marker = bytes[offset2++];
     if (marker === 33) {
-      let label = bytes[offset++];
-      if (label === 249 && bytes[offset] !== 4)
+      let label = bytes[offset2++];
+      if (label === 249 && bytes[offset2] !== 4)
         return fail();
       if (subBlocks(), label === 249)
-        control = bytes.slice(start, offset);
+        control = bytes.slice(start, offset2);
     } else if (marker === 44) {
-      if (offset + 9 > bytes.length)
+      if (offset2 + 9 > bytes.length)
         return fail();
-      let word = (at) => bytes[at] | bytes[at + 1] << 8, width = word(offset + 4), height = word(offset + 6);
-      if (!width || !height || word(offset) + width > word(6) || word(offset + 2) + height > word(8))
+      let word = (at) => bytes[at] | bytes[at + 1] << 8, width = word(offset2 + 4), height = word(offset2 + 6);
+      if (!width || !height || word(offset2) + width > word(6) || word(offset2 + 2) + height > word(8))
         return fail();
-      let packed = bytes[offset + 8];
-      if (offset += 9 + (packed & 128 ? 3 * 2 ** ((packed & 7) + 1) : 0), offset >= bytes.length)
+      let packed = bytes[offset2 + 8];
+      if (offset2 += 9 + (packed & 128 ? 3 * 2 ** ((packed & 7) + 1) : 0), offset2 >= bytes.length)
         return fail();
-      if (bytes[offset] < 2 || bytes[offset] > 8)
+      if (bytes[offset2] < 2 || bytes[offset2] > 8)
         return fail();
-      offset++, subBlocks();
-      let frame = bytes.subarray(start, offset), result = new Uint8Array(header.length + control.length + frame.length + 1);
+      offset2++, subBlocks();
+      let frame = bytes.subarray(start, offset2), result = new Uint8Array(header.length + control.length + frame.length + 1);
       return result.set(header), result.set(control, header.length), result.set(frame, header.length + control.length), result[result.length - 1] = 59, result;
     } else
       return fail();
@@ -3763,16 +5021,16 @@ function canRenderGeometricGlyph(text) {
     return !1;
   return codePoint >= 9472 && codePoint <= 9631 || codePoint >= 10240 && codePoint <= 10495;
 }
-function emitGlyphGeometry(context, text, rect) {
+function emitGlyphGeometry(context, text, rect2) {
   let codePoint = singleCodePoint(text);
   if (codePoint === void 0)
     return !1;
   if (codePoint >= 9472 && codePoint <= 9599)
-    return drawBoxDrawingCodePoint(context, codePoint, rect);
+    return drawBoxDrawingCodePoint(context, codePoint, rect2);
   if (codePoint >= 9600 && codePoint <= 9631)
-    return drawBlockElement(context, codePoint, rect);
+    return drawBlockElement(context, codePoint, rect2);
   if (codePoint >= 10240 && codePoint <= 10495)
-    return drawBraille(context, codePoint, rect);
+    return drawBraille(context, codePoint, rect2);
   return !1;
 }
 function singleCodePoint(text) {
@@ -3781,87 +5039,87 @@ function singleCodePoint(text) {
     return;
   return characters[0]?.codePointAt(0);
 }
-function drawBoxDrawingCodePoint(context, codePoint, rect) {
+function drawBoxDrawingCodePoint(context, codePoint, rect2) {
   let spec = lineSpecs[codePoint];
   if (spec)
-    return drawCellLines(context, spec, rect), !0;
+    return drawCellLines(context, spec, rect2), !0;
   switch (codePoint) {
     case 9476:
-      return drawDashedHorizontal(context, rect, 1, 3), !0;
+      return drawDashedHorizontal(context, rect2, 1, 3), !0;
     case 9477:
-      return drawDashedHorizontal(context, rect, 2, 3), !0;
+      return drawDashedHorizontal(context, rect2, 2, 3), !0;
     case 9478:
-      return drawDashedVertical(context, rect, 1, 3), !0;
+      return drawDashedVertical(context, rect2, 1, 3), !0;
     case 9479:
-      return drawDashedVertical(context, rect, 2, 3), !0;
+      return drawDashedVertical(context, rect2, 2, 3), !0;
     case 9480:
-      return drawDashedHorizontal(context, rect, 1, 4), !0;
+      return drawDashedHorizontal(context, rect2, 1, 4), !0;
     case 9481:
-      return drawDashedHorizontal(context, rect, 2, 4), !0;
+      return drawDashedHorizontal(context, rect2, 2, 4), !0;
     case 9482:
-      return drawDashedVertical(context, rect, 1, 4), !0;
+      return drawDashedVertical(context, rect2, 1, 4), !0;
     case 9483:
-      return drawDashedVertical(context, rect, 2, 4), !0;
+      return drawDashedVertical(context, rect2, 2, 4), !0;
     case 9548:
-      return drawDashedHorizontal(context, rect, 1, 2), !0;
+      return drawDashedHorizontal(context, rect2, 1, 2), !0;
     case 9549:
-      return drawDashedHorizontal(context, rect, 2, 2), !0;
+      return drawDashedHorizontal(context, rect2, 2, 2), !0;
     case 9550:
-      return drawDashedVertical(context, rect, 1, 2), !0;
+      return drawDashedVertical(context, rect2, 1, 2), !0;
     case 9551:
-      return drawDashedVertical(context, rect, 2, 2), !0;
+      return drawDashedVertical(context, rect2, 2, 2), !0;
     case 9585:
-      return drawDiagonal(context, rect, !1), !0;
+      return drawDiagonal(context, rect2, !1), !0;
     case 9586:
-      return drawDiagonal(context, rect, !0), !0;
+      return drawDiagonal(context, rect2, !0), !0;
     case 9587:
-      return drawDiagonal(context, rect, !1), drawDiagonal(context, rect, !0), !0;
+      return drawDiagonal(context, rect2, !1), drawDiagonal(context, rect2, !0), !0;
     case 9581:
-      return drawArc(context, rect, "topLeft"), !0;
+      return drawArc(context, rect2, "topLeft"), !0;
     case 9582:
-      return drawArc(context, rect, "topRight"), !0;
+      return drawArc(context, rect2, "topRight"), !0;
     case 9583:
-      return drawArc(context, rect, "bottomRight"), !0;
+      return drawArc(context, rect2, "bottomRight"), !0;
     case 9584:
-      return drawArc(context, rect, "bottomLeft"), !0;
+      return drawArc(context, rect2, "bottomLeft"), !0;
     default:
       return !1;
   }
 }
-function strokeMetrics(rect) {
-  let unit = Math.max(1, Math.round(Math.min(rect.width, rect.height) / 16));
+function strokeMetrics(rect2) {
+  let unit = Math.max(1, Math.round(Math.min(rect2.width, rect2.height) / 16));
   return {
     light: unit,
     heavy: unit * 2,
     doubleGap: unit
   };
 }
-function drawCellLines(context, spec, rect) {
-  let metrics = strokeMetrics(rect), edges = [
+function drawCellLines(context, spec, rect2) {
+  let metrics = strokeMetrics(rect2), edges = [
     [spec[0], "north"],
     [spec[1], "east"],
     [spec[2], "south"],
     [spec[3], "west"]
   ];
   for (let [weight, direction] of edges.sort((lhs, rhs) => lhs[0] - rhs[0]))
-    drawHalfStroke(context, weight, direction, rect, metrics);
+    drawHalfStroke(context, weight, direction, rect2, metrics);
 }
-function drawHalfStroke(context, weight, direction, rect, metrics) {
+function drawHalfStroke(context, weight, direction, rect2, metrics) {
   if (weight === 0)
     return;
-  let cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2, maxX = rect.x + rect.width, maxY = rect.y + rect.height, segment = (thickness, offset) => {
+  let cx = rect2.x + rect2.width / 2, cy = rect2.y + rect2.height / 2, maxX = rect2.x + rect2.width, maxY = rect2.y + rect2.height, segment = (thickness, offset2) => {
     switch (direction) {
       case "north":
-        context.fillRect(cx - thickness / 2 + offset, rect.y, thickness, cy - rect.y + thickness / 2);
+        context.fillRect(cx - thickness / 2 + offset2, rect2.y, thickness, cy - rect2.y + thickness / 2);
         break;
       case "south":
-        context.fillRect(cx - thickness / 2 + offset, cy - thickness / 2, thickness, maxY - cy + thickness / 2);
+        context.fillRect(cx - thickness / 2 + offset2, cy - thickness / 2, thickness, maxY - cy + thickness / 2);
         break;
       case "west":
-        context.fillRect(rect.x, cy - thickness / 2 + offset, cx - rect.x + thickness / 2, thickness);
+        context.fillRect(rect2.x, cy - thickness / 2 + offset2, cx - rect2.x + thickness / 2, thickness);
         break;
       case "east":
-        context.fillRect(cx - thickness / 2, cy - thickness / 2 + offset, maxX - cx + thickness / 2, thickness);
+        context.fillRect(cx - thickness / 2, cy - thickness / 2 + offset2, maxX - cx + thickness / 2, thickness);
         break;
     }
   };
@@ -3873,62 +5131,62 @@ function drawHalfStroke(context, weight, direction, rect, metrics) {
       segment(metrics.heavy, 0);
       break;
     case 3: {
-      let thickness = metrics.light, offset = (thickness + metrics.doubleGap) / 2;
-      segment(thickness, -offset), segment(thickness, offset);
+      let thickness = metrics.light, offset2 = (thickness + metrics.doubleGap) / 2;
+      segment(thickness, -offset2), segment(thickness, offset2);
       break;
     }
   }
 }
-function drawDashedHorizontal(context, rect, weight, segments) {
-  let metrics = strokeMetrics(rect), thickness = weight === 2 ? metrics.heavy : metrics.light, segmentWidth = rect.width / segments, dashWidth = segmentWidth * 0.55, gapWidth = segmentWidth - dashWidth, cy = rect.y + rect.height / 2;
+function drawDashedHorizontal(context, rect2, weight, segments) {
+  let metrics = strokeMetrics(rect2), thickness = weight === 2 ? metrics.heavy : metrics.light, segmentWidth = rect2.width / segments, dashWidth = segmentWidth * 0.55, gapWidth = segmentWidth - dashWidth, cy = rect2.y + rect2.height / 2;
   for (let index = 0;index < segments; index += 1) {
-    let x = rect.x + index * segmentWidth + gapWidth / 2;
+    let x = rect2.x + index * segmentWidth + gapWidth / 2;
     context.fillRect(x, cy - thickness / 2, dashWidth, thickness);
   }
 }
-function drawDashedVertical(context, rect, weight, segments) {
-  let metrics = strokeMetrics(rect), thickness = weight === 2 ? metrics.heavy : metrics.light, segmentHeight = rect.height / segments, dashHeight = segmentHeight * 0.55, gapHeight = segmentHeight - dashHeight, cx = rect.x + rect.width / 2;
+function drawDashedVertical(context, rect2, weight, segments) {
+  let metrics = strokeMetrics(rect2), thickness = weight === 2 ? metrics.heavy : metrics.light, segmentHeight = rect2.height / segments, dashHeight = segmentHeight * 0.55, gapHeight = segmentHeight - dashHeight, cx = rect2.x + rect2.width / 2;
   for (let index = 0;index < segments; index += 1) {
-    let y = rect.y + index * segmentHeight + gapHeight / 2;
+    let y = rect2.y + index * segmentHeight + gapHeight / 2;
     context.fillRect(cx - thickness / 2, y, thickness, dashHeight);
   }
 }
-function drawDiagonal(context, rect, descending) {
-  if (context.lineWidth = strokeMetrics(rect).light, context.lineCap = "square", context.setLineDash([]), context.beginPath(), descending)
-    context.moveTo(rect.x, rect.y), context.lineTo(rect.x + rect.width, rect.y + rect.height);
+function drawDiagonal(context, rect2, descending) {
+  if (context.lineWidth = strokeMetrics(rect2).light, context.lineCap = "square", context.setLineDash([]), context.beginPath(), descending)
+    context.moveTo(rect2.x, rect2.y), context.lineTo(rect2.x + rect2.width, rect2.y + rect2.height);
   else
-    context.moveTo(rect.x + rect.width, rect.y), context.lineTo(rect.x, rect.y + rect.height);
+    context.moveTo(rect2.x + rect2.width, rect2.y), context.lineTo(rect2.x, rect2.y + rect2.height);
   context.stroke(), context.lineCap = "butt";
 }
-function drawArc(context, rect, corner) {
-  let metrics = strokeMetrics(rect), cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2, maxX = rect.x + rect.width, maxY = rect.y + rect.height, radius = Math.min(rect.width, rect.height) * 0.4, kappa = radius * 0.5523;
+function drawArc(context, rect2, corner) {
+  let metrics = strokeMetrics(rect2), cx = rect2.x + rect2.width / 2, cy = rect2.y + rect2.height / 2, maxX = rect2.x + rect2.width, maxY = rect2.y + rect2.height, radius = Math.min(rect2.width, rect2.height) * 0.4, kappa = radius * 0.5523;
   switch (context.lineWidth = metrics.light, context.lineCap = "butt", context.setLineDash([]), context.beginPath(), corner) {
     case "topLeft":
       context.moveTo(cx, cy + radius), context.lineTo(cx, maxY), context.moveTo(cx + radius, cy), context.lineTo(maxX, cy), context.moveTo(cx, cy + radius), context.bezierCurveTo(cx, cy + radius - kappa, cx + radius - kappa, cy, cx + radius, cy);
       break;
     case "topRight":
-      context.moveTo(cx, cy + radius), context.lineTo(cx, maxY), context.moveTo(cx - radius, cy), context.lineTo(rect.x, cy), context.moveTo(cx - radius, cy), context.bezierCurveTo(cx - radius + kappa, cy, cx, cy + radius - kappa, cx, cy + radius);
+      context.moveTo(cx, cy + radius), context.lineTo(cx, maxY), context.moveTo(cx - radius, cy), context.lineTo(rect2.x, cy), context.moveTo(cx - radius, cy), context.bezierCurveTo(cx - radius + kappa, cy, cx, cy + radius - kappa, cx, cy + radius);
       break;
     case "bottomRight":
-      context.moveTo(cx, cy - radius), context.lineTo(cx, rect.y), context.moveTo(cx - radius, cy), context.lineTo(rect.x, cy), context.moveTo(cx, cy - radius), context.bezierCurveTo(cx, cy - radius + kappa, cx - radius + kappa, cy, cx - radius, cy);
+      context.moveTo(cx, cy - radius), context.lineTo(cx, rect2.y), context.moveTo(cx - radius, cy), context.lineTo(rect2.x, cy), context.moveTo(cx, cy - radius), context.bezierCurveTo(cx, cy - radius + kappa, cx - radius + kappa, cy, cx - radius, cy);
       break;
     case "bottomLeft":
-      context.moveTo(cx, cy - radius), context.lineTo(cx, rect.y), context.moveTo(cx + radius, cy), context.lineTo(maxX, cy), context.moveTo(cx + radius, cy), context.bezierCurveTo(cx + radius - kappa, cy, cx, cy - radius + kappa, cx, cy - radius);
+      context.moveTo(cx, cy - radius), context.lineTo(cx, rect2.y), context.moveTo(cx + radius, cy), context.lineTo(maxX, cy), context.moveTo(cx + radius, cy), context.bezierCurveTo(cx + radius - kappa, cy, cx, cy - radius + kappa, cx, cy - radius);
       break;
   }
   context.stroke();
 }
-function drawBlockElement(context, codePoint, rect) {
-  let maxX = rect.x + rect.width, maxY = rect.y + rect.height, lowerEighths = (count) => {
-    let height = rect.height * count / 8;
-    context.fillRect(rect.x, maxY - height, rect.width, height);
+function drawBlockElement(context, codePoint, rect2) {
+  let maxX = rect2.x + rect2.width, maxY = rect2.y + rect2.height, lowerEighths = (count) => {
+    let height = rect2.height * count / 8;
+    context.fillRect(rect2.x, maxY - height, rect2.width, height);
   }, leftEighths = (count) => {
-    let width = rect.width * count / 8;
-    context.fillRect(rect.x, rect.y, width, rect.height);
+    let width = rect2.width * count / 8;
+    context.fillRect(rect2.x, rect2.y, width, rect2.height);
   };
   switch (codePoint) {
     case 9600:
-      return context.fillRect(rect.x, rect.y, rect.width, rect.height / 2), !0;
+      return context.fillRect(rect2.x, rect2.y, rect2.width, rect2.height / 2), !0;
     case 9601:
       return lowerEighths(1), !0;
     case 9602:
@@ -3944,7 +5202,7 @@ function drawBlockElement(context, codePoint, rect) {
     case 9607:
       return lowerEighths(7), !0;
     case 9608:
-      return context.fillRect(rect.x, rect.y, rect.width, rect.height), !0;
+      return context.fillRect(rect2.x, rect2.y, rect2.width, rect2.height), !0;
     case 9609:
       return leftEighths(7), !0;
     case 9610:
@@ -3960,49 +5218,49 @@ function drawBlockElement(context, codePoint, rect) {
     case 9615:
       return leftEighths(1), !0;
     case 9616:
-      return context.fillRect(rect.x + rect.width / 2, rect.y, rect.width / 2, rect.height), !0;
+      return context.fillRect(rect2.x + rect2.width / 2, rect2.y, rect2.width / 2, rect2.height), !0;
     case 9617:
-      return drawShade(context, rect, "light"), !0;
+      return drawShade(context, rect2, "light"), !0;
     case 9618:
-      return drawShade(context, rect, "medium"), !0;
+      return drawShade(context, rect2, "medium"), !0;
     case 9619:
-      return drawShade(context, rect, "dark"), !0;
+      return drawShade(context, rect2, "dark"), !0;
     case 9620:
-      return context.fillRect(rect.x, rect.y, rect.width, rect.height / 8), !0;
+      return context.fillRect(rect2.x, rect2.y, rect2.width, rect2.height / 8), !0;
     case 9621:
-      return context.fillRect(maxX - rect.width / 8, rect.y, rect.width / 8, rect.height), !0;
+      return context.fillRect(maxX - rect2.width / 8, rect2.y, rect2.width / 8, rect2.height), !0;
     case 9622:
-      return fillQuadrants(context, rect, ["bottomLeft"]), !0;
+      return fillQuadrants(context, rect2, ["bottomLeft"]), !0;
     case 9623:
-      return fillQuadrants(context, rect, ["bottomRight"]), !0;
+      return fillQuadrants(context, rect2, ["bottomRight"]), !0;
     case 9624:
-      return fillQuadrants(context, rect, ["topLeft"]), !0;
+      return fillQuadrants(context, rect2, ["topLeft"]), !0;
     case 9625:
-      return fillQuadrants(context, rect, [
+      return fillQuadrants(context, rect2, [
         "topLeft",
         "bottomLeft",
         "bottomRight"
       ]), !0;
     case 9626:
-      return fillQuadrants(context, rect, ["topLeft", "bottomRight"]), !0;
+      return fillQuadrants(context, rect2, ["topLeft", "bottomRight"]), !0;
     case 9627:
-      return fillQuadrants(context, rect, [
+      return fillQuadrants(context, rect2, [
         "topLeft",
         "topRight",
         "bottomLeft"
       ]), !0;
     case 9628:
-      return fillQuadrants(context, rect, [
+      return fillQuadrants(context, rect2, [
         "topLeft",
         "topRight",
         "bottomRight"
       ]), !0;
     case 9629:
-      return fillQuadrants(context, rect, ["topRight"]), !0;
+      return fillQuadrants(context, rect2, ["topRight"]), !0;
     case 9630:
-      return fillQuadrants(context, rect, ["topRight", "bottomLeft"]), !0;
+      return fillQuadrants(context, rect2, ["topRight", "bottomLeft"]), !0;
     case 9631:
-      return fillQuadrants(context, rect, [
+      return fillQuadrants(context, rect2, [
         "topRight",
         "bottomLeft",
         "bottomRight"
@@ -4011,35 +5269,35 @@ function drawBlockElement(context, codePoint, rect) {
       return !1;
   }
 }
-function fillQuadrants(context, rect, quadrants) {
-  let halfWidth = rect.width / 2, halfHeight = rect.height / 2;
+function fillQuadrants(context, rect2, quadrants) {
+  let halfWidth = rect2.width / 2, halfHeight = rect2.height / 2;
   for (let quadrant of quadrants)
     switch (quadrant) {
       case "topLeft":
-        context.fillRect(rect.x, rect.y, halfWidth, halfHeight);
+        context.fillRect(rect2.x, rect2.y, halfWidth, halfHeight);
         break;
       case "topRight":
-        context.fillRect(rect.x + halfWidth, rect.y, halfWidth, halfHeight);
+        context.fillRect(rect2.x + halfWidth, rect2.y, halfWidth, halfHeight);
         break;
       case "bottomLeft":
-        context.fillRect(rect.x, rect.y + halfHeight, halfWidth, halfHeight);
+        context.fillRect(rect2.x, rect2.y + halfHeight, halfWidth, halfHeight);
         break;
       case "bottomRight":
-        context.fillRect(rect.x + halfWidth, rect.y + halfHeight, halfWidth, halfHeight);
+        context.fillRect(rect2.x + halfWidth, rect2.y + halfHeight, halfWidth, halfHeight);
         break;
     }
 }
-function drawShade(context, rect, density) {
+function drawShade(context, rect2, density) {
   let pixels = density === "light" ? [[0, 0]] : density === "medium" ? [[0, 0], [1, 1]] : [
     [0, 0],
     [1, 0],
     [0, 1]
   ];
-  for (let y = rect.y;y < rect.y + rect.height; y += 2)
-    for (let x = rect.x;x < rect.x + rect.width; x += 2)
+  for (let y = rect2.y;y < rect2.y + rect2.height; y += 2)
+    for (let x = rect2.x;x < rect2.x + rect2.width; x += 2)
       for (let [px, py] of pixels) {
         let dotX = x + (px ?? 0), dotY = y + (py ?? 0);
-        if (dotX < rect.x + rect.width && dotY < rect.y + rect.height)
+        if (dotX < rect2.x + rect2.width && dotY < rect2.y + rect2.height)
           context.fillRect(dotX, dotY, 1, 1);
       }
 }
@@ -4085,15 +5343,15 @@ var brailleSubpixels = [
     3
   ]
 ];
-function drawBraille(context, codePoint, rect) {
+function drawBraille(context, codePoint, rect2) {
   let mask = codePoint - 10240;
   if (mask === 0)
     return !0;
-  let cellWidth = rect.width / 2, rowHeight = rect.height / 4;
+  let cellWidth = rect2.width / 2, rowHeight = rect2.height / 4;
   for (let [bit, col, row] of brailleSubpixels) {
     if ((mask & bit) === 0)
       continue;
-    let x = rect.x + col * cellWidth, y = rect.y + row * rowHeight;
+    let x = rect2.x + col * cellWidth, y = rect2.y + row * rowHeight;
     context.fillRect(x, y, cellWidth, rowHeight);
   }
   return !0;
@@ -4115,28 +5373,28 @@ function imageSize(bytes) {
     return [view.getUint16(6, !0), view.getUint16(8, !0)];
   if (bytes.length < 4 || view.getUint16(0) !== 65496)
     return;
-  let offset = 2;
-  while (offset < bytes.length) {
-    if (bytes[offset++] !== 255)
+  let offset2 = 2;
+  while (offset2 < bytes.length) {
+    if (bytes[offset2++] !== 255)
       return;
-    while (bytes[offset] === 255)
-      offset++;
-    let marker = bytes[offset++];
+    while (bytes[offset2] === 255)
+      offset2++;
+    let marker = bytes[offset2++];
     if (marker === void 0 || marker === 218 || marker === 217)
       return;
     if (marker === 1 || marker >= 208 && marker <= 215)
       continue;
-    if (offset + 2 > bytes.length)
+    if (offset2 + 2 > bytes.length)
       return;
-    let length = view.getUint16(offset);
-    if (length < 2 || offset + length > bytes.length)
+    let length = view.getUint16(offset2);
+    if (length < 2 || offset2 + length > bytes.length)
       return;
     if (marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204) {
       if (length < 8)
         return;
-      return [view.getUint16(offset + 5), view.getUint16(offset + 3)];
+      return [view.getUint16(offset2 + 5), view.getUint16(offset2 + 3)];
     }
-    offset += length;
+    offset2 += length;
   }
 }
 
@@ -4206,16 +5464,16 @@ var MAX_DECODED_IMAGE_CACHE_BYTES = 67108864, CanvasSurfacePainter = class {
     }
     let scale = metrics.pixelScale ?? (globalThis.window?.devicePixelRatio || 1);
     if (context.setTransform(scale, 0, 0, scale, 0, 0), context.textBaseline = "alphabetic", context.fillStyle = forcedColors ? "Canvas" : webTUITerminalBackgroundColor(metrics.style), dirtyRegion)
-      for (let rect of dirtyRegion.rects)
-        context.clearRect(rect.x, rect.y, rect.width, rect.height), context.fillRect(rect.x, rect.y, rect.width, rect.height);
+      for (let rect2 of dirtyRegion.rects)
+        context.clearRect(rect2.x, rect2.y, rect2.width, rect2.height), context.fillRect(rect2.x, rect2.y, rect2.width, rect2.height);
     else
       context.clearRect(0, 0, canvas.width / scale, canvas.height / scale), context.fillRect(0, 0, canvas.width / scale, canvas.height / scale);
     if (!frame)
       return;
     if (dirtyRegion) {
       context.save(), context.beginPath();
-      for (let rect of dirtyRegion.rects)
-        context.rect(rect.x, rect.y, rect.width, rect.height);
+      for (let rect2 of dirtyRegion.rects)
+        context.rect(rect2.x, rect2.y, rect2.width, rect2.height);
       context.clip();
     }
     try {
@@ -4616,180 +5874,6 @@ var HostGeometrySession = class {
   }
 };
 
-// dist/src/InputEventEncoder.js
-var DOM_DELTA_LINE = 1, DOM_DELTA_PAGE = 2, noWheelTravel = {
-  travel: 0,
-  unitsPerCell: 1
-}, InputEventEncoder = class {
-  wheelCarryX = noWheelTravel;
-  wheelCarryY = noWheelTravel;
-  encodeKey(event) {
-    let key = keyInputFromKeyboardEvent(event);
-    if (!key)
-      return;
-    return encodeKeyInputMessage({
-      ...key,
-      modifiers: modifierMask(event)
-    });
-  }
-  encodePaste(text) {
-    return encodePasteInputMessage(text);
-  }
-  encodePointerDown(location, button, event, geometryRevision, viewportRevision) {
-    return encodeMouseInputMessage({
-      kind: "down",
-      x: location.x,
-      y: location.y,
-      button,
-      modifiers: modifierMask(event)
-    }, geometryRevision, viewportRevision);
-  }
-  encodePointerUp(location, button, event, geometryRevision, viewportRevision) {
-    return encodeMouseInputMessage({
-      kind: "up",
-      x: location.x,
-      y: location.y,
-      button,
-      modifiers: modifierMask(event)
-    }, geometryRevision, viewportRevision);
-  }
-  encodePointerCancel(location, geometryRevision, viewportRevision) {
-    return encodeMouseInputMessage({
-      kind: "cancelled",
-      x: location.x,
-      y: location.y
-    }, geometryRevision, viewportRevision);
-  }
-  encodePointerMove(location, button, event, geometryRevision, viewportRevision) {
-    return encodeMouseInputMessage({
-      kind: event.buttons ? "dragged" : "moved",
-      x: location.x,
-      y: location.y,
-      button,
-      modifiers: modifierMask(event)
-    }, geometryRevision, viewportRevision);
-  }
-  encodeWheel(location, event, metrics, geometryRevision, viewportRevision) {
-    let mode = event.deltaMode, [deltaX, carryX] = wholeWheelCells(this.wheelCarryX, wheelTravel(event.deltaX, mode, metrics.cellWidth, metrics.columns)), [deltaY, carryY] = wholeWheelCells(this.wheelCarryY, wheelTravel(event.deltaY, mode, metrics.cellHeight, metrics.rows));
-    if (this.wheelCarryX = carryX, this.wheelCarryY = carryY, deltaX === 0 && deltaY === 0)
-      return;
-    return encodeMouseInputMessage({
-      kind: "scrolled",
-      x: location.x,
-      y: location.y,
-      deltaX,
-      deltaY,
-      modifiers: modifierMask(event)
-    }, geometryRevision, viewportRevision);
-  }
-  observeUnforwardedWheel(event) {
-    this.wheelCarryX = droppingReversedCarry(this.wheelCarryX, event.deltaX), this.wheelCarryY = droppingReversedCarry(this.wheelCarryY, event.deltaY);
-  }
-  pointerButton(button) {
-    return pointerButton(button);
-  }
-};
-function keyInputFromKeyboardEvent(event) {
-  switch (event.key) {
-    case "Enter":
-      return { key: "return" };
-    case " ":
-      return { key: "space" };
-    case "Tab":
-      return { key: "tab" };
-    case "ArrowLeft":
-      return { key: "arrowLeft" };
-    case "ArrowRight":
-      return { key: "arrowRight" };
-    case "ArrowUp":
-      return { key: "arrowUp" };
-    case "ArrowDown":
-      return { key: "arrowDown" };
-    case "Backspace":
-      return { key: "backspace" };
-    case "Escape":
-      return { key: "escape" };
-    case "Home":
-      return { key: "home" };
-    case "End":
-      return { key: "end" };
-    default: {
-      let characters = Array.from(event.key);
-      if (characters.length !== 1)
-        return;
-      return {
-        key: "character",
-        character: characters[0]
-      };
-    }
-  }
-}
-function pointerButton(button) {
-  switch (button) {
-    case 1:
-      return "middle";
-    case 2:
-      return "secondary";
-    default:
-      return "primary";
-  }
-}
-function modifierMask(event) {
-  let mask = 0;
-  if (event.shiftKey)
-    mask |= 1;
-  if (event.altKey)
-    mask |= 2;
-  if (event.ctrlKey)
-    mask |= 4;
-  return mask;
-}
-function wheelTravel(delta, mode, pitch, extent) {
-  if (!Number.isFinite(delta) || delta === 0)
-    return;
-  switch (mode) {
-    case DOM_DELTA_LINE:
-      return {
-        travel: delta,
-        unitsPerCell: 1
-      };
-    case DOM_DELTA_PAGE:
-      return {
-        travel: delta * (Number.isFinite(extent) && extent >= 1 ? extent : 1),
-        unitsPerCell: 1
-      };
-    default:
-      return Number.isFinite(pitch) && pitch > 0 ? {
-        travel: delta,
-        unitsPerCell: pitch
-      } : {
-        travel: Math.sign(delta),
-        unitsPerCell: 1
-      };
-  }
-}
-function wholeWheelCells(carry, next) {
-  if (!next)
-    return [0, carry];
-  let unit = next.unitsPerCell, kept = droppingReversedCarry(carry, next.travel), total = (kept.unitsPerCell === unit ? kept.travel : kept.travel / kept.unitsPerCell * unit) + next.travel;
-  if (Math.abs(total) > 16 * unit)
-    return [Math.sign(total) * 16, {
-      travel: 0,
-      unitsPerCell: unit
-    }];
-  let remainder = total % unit;
-  return [Math.round((total - remainder) / unit) || 0, {
-    travel: remainder,
-    unitsPerCell: unit
-  }];
-}
-function droppingReversedCarry(carry, delta) {
-  return Number.isFinite(delta) && delta !== 0 && Math.sign(delta) !== Math.sign(carry.travel) ? {
-    travel: 0,
-    unitsPerCell: carry.unitsPerCell
-  } : carry;
-}
-
 // dist/src/PointerGeometry.js
 function cellLocationForEvent(event, metrics) {
   let location = rawCellLocationForEvent(event, metrics);
@@ -4801,12 +5885,12 @@ function cellLocationForEvent(event, metrics) {
   return location;
 }
 function rawCellLocationForEvent(event, metrics) {
-  let rect = metrics.rect;
-  if (!rect)
+  let rect2 = metrics.rect;
+  if (!rect2)
     return;
   return {
-    x: (event.clientX - rect.left) / metrics.cellWidth,
-    y: (event.clientY - rect.top) / metrics.cellHeight
+    x: (event.clientX - rect2.left) / metrics.cellWidth,
+    y: (event.clientY - rect2.top) / metrics.cellHeight
   };
 }
 function linkTargetAt(links, linkTargets, location) {
@@ -5126,6 +6210,8 @@ var WebHostSceneRuntime = class {
   painter;
   paintScheduler;
   inputEncoder = new InputEventEncoder;
+  editing;
+  editButton;
   awaitingConnectionFrame = !1;
   currentStyle;
   canvas;
@@ -5138,6 +6224,7 @@ var WebHostSceneRuntime = class {
   geometryDiagnostic;
   geometryMeasurable = !1;
   touchPan;
+  touchHandleShift;
   capturedPointerId;
   canceledPointerId;
   capturedPointerLocation;
@@ -5185,7 +6272,13 @@ var WebHostSceneRuntime = class {
     this.descriptor = options.descriptor, this.embeddingMount = options.mount, this.currentStyle = normalizeWebHostTerminalStyle(options.style), this.bridge = options.bridge, this.onInput = (chunk) => {
       if (!this.awaitingConnectionFrame)
         options.onInput(chunk);
-    }, this.onFrameDiagnostic = options.onFrameDiagnostic, this.onSurfacePainted = options.onSurfacePainted, this.synchronizeAccessibilityFocus = options.synchronizeAccessibilityFocus ?? !0, this.wheelMode = options.wheelMode ?? legacyWheelMode(options.captureWheelInput), this.sceneFrame = options.sceneFrame ?? "fill", this.painter = new CanvasSurfacePainter({ onImagePayloadMiss: (ids) => this.bridge?.requestImagePayloads?.(ids) });
+    }, this.editing = new BrowserEditingSession((chunk) => this.onInput(chunk), (description) => this.notifyRuntimeIssue({
+      severity: "warning",
+      code: "browser.editing",
+      origin: "host",
+      message: description,
+      description
+    }, !0)), this.onFrameDiagnostic = options.onFrameDiagnostic, this.onSurfacePainted = options.onSurfacePainted, this.synchronizeAccessibilityFocus = options.synchronizeAccessibilityFocus ?? !0, this.wheelMode = options.wheelMode ?? legacyWheelMode(options.captureWheelInput), this.sceneFrame = options.sceneFrame ?? "fill", this.painter = new CanvasSurfacePainter({ onImagePayloadMiss: (ids) => this.bridge?.requestImagePayloads?.(ids) });
     let paintScheduling = options.paintScheduling ?? defaultAnimationFrameScheduler();
     this.paintScheduler = new SurfacePaintScheduler(paintScheduling === "synchronous" ? void 0 : paintScheduling, (request) => this.paint(request), (frame) => !this.geometry || this.geometrySession.canPresent(frame), (message) => {
       if (options.onSceneFailure) {
@@ -5196,7 +6289,10 @@ var WebHostSceneRuntime = class {
 `), this.bridge?.dispose();
     }), this.onOpenHyperlink = options.onOpenHyperlink, this.suspendWhenHidden = options.suspendWhenHidden ?? !0, this.element = document.createElement("section"), this.element.className = "webhost-scene", this.element.dataset.sceneId = options.descriptor.id, this.element.hidden = !0;
     let header = document.createElement("div");
-    this.chrome = document.createElement("div"), this.chrome.className = "webhost-scene__chrome", this.chrome.append(header), header.className = "webhost-scene__header", header.textContent = options.descriptor.title ?? options.descriptor.id, this.terminalMount = document.createElement("div"), this.terminalMount.className = "webhost-scene__terminal", this.terminalMount.tabIndex = 0, this.element.append(this.chrome, this.terminalMount), options.mount.appendChild(this.element), this.applyVisibility();
+    this.chrome = document.createElement("div"), this.chrome.className = "webhost-scene__chrome", this.editButton = document.createElement("button"), this.editButton.type = "button", this.editButton.textContent = "Edit", this.editButton.className = "webhost-scene__edit", this.editButton.hidden = !0, this.editButton.addEventListener("click", () => {
+      if (this.editing.command("menu"))
+        this.accessibilityTree?.focusEditor();
+    }), this.chrome.append(header, this.editButton), header.className = "webhost-scene__header", header.textContent = options.descriptor.title ?? options.descriptor.id, this.terminalMount = document.createElement("div"), this.terminalMount.className = "webhost-scene__terminal", this.terminalMount.tabIndex = 0, this.element.append(this.chrome, this.terminalMount), options.mount.appendChild(this.element), this.applyVisibility();
   }
   async mount() {
     if (this.disposed)
@@ -5206,11 +6302,11 @@ var WebHostSceneRuntime = class {
     let canvas = document.createElement("canvas");
     if (canvas.className = "webhost-scene__surface", canvas.setAttribute("aria-hidden", "true"), this.canvas = canvas, this.painter.attach(canvas, () => this.paintScheduler.requestRepaint()), this.accessibilityTree = new AccessibilityTreeMounter((target, request, requestID) => {
       this.onInput(encodeAccessibilityActionMessage(target, request, requestID));
-    }, this.onOpenHyperlink), this.chrome.append(this.accessibilityTree.navigationElement), this.terminalMount.replaceChildren(canvas, this.accessibilityTree.element, this.accessibilityTree.announcerElement), this.focusOverlay = new CanvasFocusIndicator(this.terminalMount), this.terminalMount.ownerDocument?.defaultView?.getComputedStyle)
+    }, this.onOpenHyperlink, this.editing), this.chrome.append(this.accessibilityTree.navigationElement), this.terminalMount.replaceChildren(canvas, this.accessibilityTree.element, this.accessibilityTree.announcerElement), this.focusOverlay = new CanvasFocusIndicator(this.terminalMount), this.focusOverlay.setTouchInput(coarsePrimaryPointer()), this.terminalMount.ownerDocument?.defaultView?.getComputedStyle)
       this.geometry = new CanvasGeometryController(this.terminalMount), this.paintScheduler.setHeld(!0);
     this.installInputHandlers(), this.installResizeObserver(), this.bridge?.bindOutput({
       resetSurfaceSession: () => {
-        this.debugBuild = void 0, this.accessibilityTree?.resetSession(), this.awaitingConnectionFrame = !0, this.currentFrame = void 0, this.paintedGeometryRevision = void 0, this.paintedViewportRevision = void 0, this.finishGeometryWait(), this.geometrySession.resetConnection(), this.paintScheduler.resetSession(), this.terminalMount.setAttribute("aria-busy", "true"), this.lastSentResize = void 0, this.cancelGeometryPointer(), this.refreshGeometry();
+        this.debugBuild = void 0, this.editing.reset(), this.inputEncoder.editingInputV2 = !1, this.editButton.hidden = !0, this.accessibilityTree?.resetSession(), this.awaitingConnectionFrame = !0, this.currentFrame = void 0, this.paintedGeometryRevision = void 0, this.paintedViewportRevision = void 0, this.finishGeometryWait(), this.geometrySession.resetConnection(), this.paintScheduler.resetSession(), this.terminalMount.setAttribute("aria-busy", "true"), this.lastSentResize = void 0, this.cancelGeometryPointer(), this.refreshGeometry();
       },
       presentSurface: (frame, recoveredImagePayloadIds) => this.presentSurface(frame, recoveredImagePayloadIds),
       writeClipboard: (text) => this.writeClipboard(text),
@@ -5225,7 +6321,7 @@ var WebHostSceneRuntime = class {
       return;
     if (!visible)
       this.cancelGeometryPointer();
-    if (this.isVisible = visible, this.applyVisibility(), visible) {
+    if (this.isVisible = visible, this.editing.setVisible(this.isVisible && this.documentVisible), this.applyVisibility(), visible) {
       if (this.resizeToMount(), this.synchronizeAccessibilityFocus)
         this.terminalMount.focus?.({ preventScroll: !0 });
     }
@@ -5237,7 +6333,7 @@ var WebHostSceneRuntime = class {
     if (!visible)
       this.cancelGeometryPointer();
     let becameVisible = visible && !this.documentVisible;
-    if (this.documentVisible = visible, this.updateRuntimeSuspension(), becameVisible && this.paintScheduler.statistics.pending)
+    if (this.documentVisible = visible, this.editing.setVisible(this.isVisible && this.documentVisible), this.updateRuntimeSuspension(), becameVisible && this.paintScheduler.statistics.pending)
       this.paintScheduler.repaintNow();
   }
   get paintStatistics() {
@@ -5328,11 +6424,11 @@ var WebHostSceneRuntime = class {
     this.onFrameDiagnostic?.(diagnostic);
   }
   async writeClipboard(text) {
-    let clipboard = globalThis.navigator?.clipboard;
-    if (!clipboard?.writeText)
+    let clipboard2 = globalThis.navigator?.clipboard;
+    if (!clipboard2?.writeText)
       return;
     try {
-      await clipboard.writeText(text);
+      await clipboard2.writeText(text);
     } catch {}
   }
   sendInput(chunk) {
@@ -5341,7 +6437,7 @@ var WebHostSceneRuntime = class {
   dispose() {
     if (this.cancelGeometryPointer(), this.disposed = !0, this.finishGeometryWait(), this.geometryRefreshHandle !== void 0)
       globalThis.cancelAnimationFrame?.(this.geometryRefreshHandle);
-    this.geometry?.dispose(), this.paintScheduler.dispose(), this.painter.dispose(), this.focusOverlay?.dispose(), this.accessibilityTree?.dispose(), this.accessibilityTree = void 0, this.detachInputHandlers?.(), this.detachPointerParadigmObserver?.(), this.resizeObserver?.disconnect(), this.detachMetricObservers?.(), this.element.remove();
+    this.geometry?.dispose(), this.paintScheduler.dispose(), this.painter.dispose(), this.focusOverlay?.dispose(), this.editing.reset(), this.accessibilityTree?.dispose(), this.accessibilityTree = void 0, this.detachInputHandlers?.(), this.detachPointerParadigmObserver?.(), this.resizeObserver?.disconnect(), this.detachMetricObservers?.(), this.element.remove();
   }
   sendPointerCapabilitiesIfChanged(supportsScrollPanning) {
     if (this.lastSentPointerCapabilities === supportsScrollPanning)
@@ -5470,39 +6566,103 @@ var WebHostSceneRuntime = class {
   }
   installInputHandlers() {
     let handleKeyDown = (event) => {
-      if (event.metaKey || event.isComposing || event.key === "Enter" && event.keyCode === 229)
+      if (this.awaitingConnectionFrame || event.defaultPrevented || event.cancelable === !1 || event.isComposing || event.key === "Enter" && event.keyCode === 229)
+        return;
+      if (this.editing.key(event, void 0, !0))
+        return;
+      if (event.metaKey || event.key === "Tab" && (event.altKey || event.ctrlKey))
         return;
       if (event.key === "Tab" && this.accessibilityTree?.hasInteractiveControls) {
         if (this.accessibilityTree.advanceFocus(event.shiftKey))
           event.preventDefault(), event.stopPropagation();
         return;
       }
+      if (this.editing.negotiated)
+        return;
       let message = this.inputEncoder.encodeKey(event);
       if (!message)
         return;
       this.onInput(message), event.preventDefault();
     }, handlePaste = (event) => {
+      if (this.editing.editor && this.editing.clipboard.capturePaste(event)) {
+        event.preventDefault();
+        return;
+      }
       let text = event.clipboardData?.getData("text/plain") ?? "";
       if (!text)
         return;
-      this.onInput(this.inputEncoder.encodePaste(text)), event.preventDefault();
+      if (this.editing.editor)
+        this.editing.paste(text);
+      else
+        this.onInput(this.inputEncoder.encodePaste(text));
+      event.preventDefault();
+    }, dropTarget = (event) => {
+      if (!this.editing.negotiated || !event.dataTransfer?.types.includes("text/plain"))
+        return;
+      let location = this.cellLocation(event);
+      if (!location)
+        return;
+      let node = this.accessibilityTree?.textInputAt(location.x, location.y);
+      if (!node?.actionTarget)
+        return;
+      if (event.preventDefault(), node.role === "secureField" || !node.actions?.includes("editText") || node.properties?.readOnly || this.editing.panelActive) {
+        event.dataTransfer.dropEffect = "none";
+        return;
+      }
+      return event.dataTransfer.dropEffect = "copy", {
+        node,
+        location
+      };
+    }, handleDrop = (event) => {
+      let hit = dropTarget(event), text = event.dataTransfer?.getData("text/plain");
+      if (!hit?.node.actionTarget || !text)
+        return;
+      this.accessibilityTree?.focusTextInput(hit.node), this.editing.drop(hit.node.actionTarget, text, hit.location.x, hit.location.y);
+    }, adjustTouchHandle = (location) => {
+      let shift = this.touchHandleShift;
+      if (!shift || !location)
+        return location;
+      return {
+        x: location.x + shift.x,
+        y: location.y + shift.y
+      };
     }, handlePointerDown = (event) => {
+      if (event.metaKey && !this.editing.negotiated) {
+        this.canceledPointerId = event.pointerId;
+        return;
+      }
       if (event.pointerType === "touch" || event.pointerType === "mouse")
         this.sendPointerCapabilitiesIfChanged(event.pointerType === "touch");
       if (event.pointerType === "touch" && event.isPrimary === !1) {
         this.cancelGeometryPointer();
         return;
       }
-      let location = this.cellLocation(event), directions = event.pointerType === "touch" && location ? touchPanDirections(this.currentFrame, location) : void 0;
-      if (!location)
+      let raw = this.cellLocation(event);
+      if (!raw)
         return;
+      let touch = event.pointerType === "touch", metrics = this.pointerMetrics();
+      this.touchHandleShift = touch ? this.focusOverlay?.touchHandleOffset(raw, metrics.cellWidth, metrics.cellHeight) : void 0, this.focusOverlay?.setTouchInput(touch);
+      let location = adjustTouchHandle(raw) ?? raw, directions = this.touchHandleShift ? {
+        up: !0,
+        down: !0,
+        left: !0,
+        right: !0
+      } : touch ? touchPanDirections(this.currentFrame, location) : void 0;
       this.touchPan = directions ? {
         clientX: event.clientX,
         clientY: event.clientY,
         directions
       } : void 0, this.canceledPointerId = void 0;
       let button = this.inputEncoder.pointerButton(event.button);
-      this.activePointerButton = button, this.hasCapturedPointer = !0, this.capturedPointerId = event.pointerId, this.capturedPointerLocation = location, this.capturedPointerRevision = this.pointerRevision, this.capturedViewportRevision = this.pointerViewportRevision, this.pointerDownLinkTarget = button === "primary" ? this.linkTarget(location) : void 0, this.terminalMount.focus?.({ preventScroll: !0 }), this.terminalMount.setPointerCapture?.(event.pointerId), this.onInput(this.inputEncoder.encodePointerDown(location, button, event, this.pointerRevision, this.pointerViewportRevision)), event.preventDefault();
+      this.activePointerButton = button, this.hasCapturedPointer = !0, this.capturedPointerId = event.pointerId, this.capturedPointerLocation = location, this.capturedPointerRevision = this.pointerRevision, this.capturedViewportRevision = this.pointerViewportRevision, this.pointerDownLinkTarget = button === "primary" ? this.linkTarget(location) : void 0;
+      let editor = this.editing.negotiated ? this.accessibilityTree?.textInputAt(location.x, location.y) : void 0;
+      if (this.editing.panelActive)
+        this.editing.clipboard.beginAction(event);
+      if (editor)
+        this.accessibilityTree?.focusTextInput(editor);
+      else
+        this.terminalMount.focus?.({ preventScroll: !0 });
+      this.terminalMount.setPointerCapture?.(event.pointerId), this.onInput(this.inputEncoder.encodePointerDown(location, button, event, this.pointerRevision, this.pointerViewportRevision)), event.preventDefault();
     }, handleTouchMove = (event) => {
       let pan = this.touchPan;
       if (!pan || event.touches.length !== 1 || !event.cancelable)
@@ -5519,22 +6679,30 @@ var WebHostSceneRuntime = class {
       if (pan.claimed)
         event.preventDefault();
     }, handlePointerUp = (event) => {
+      if (event.metaKey && !this.editing.negotiated) {
+        this.cancelGeometryPointer();
+        return;
+      }
       if (event.pointerType === "touch" && event.isPrimary === !1)
         return;
       if (this.touchPan = void 0, event.pointerId === this.canceledPointerId) {
         this.canceledPointerId = void 0;
         return;
       }
-      let location = this.hasCapturedPointer ? this.rawCellLocation(event) : this.cellLocation(event);
-      this.hasCapturedPointer = !1, this.capturedPointerId = void 0, this.capturedPointerLocation = void 0, this.capturedPointerRevision = void 0, this.capturedViewportRevision = void 0, this.terminalMount.releasePointerCapture?.(event.pointerId);
+      let location = this.hasCapturedPointer ? adjustTouchHandle(this.rawCellLocation(event)) : this.cellLocation(event);
+      this.touchHandleShift = void 0, this.hasCapturedPointer = !1, this.capturedPointerId = void 0, this.capturedPointerLocation = void 0, this.capturedPointerRevision = void 0, this.capturedViewportRevision = void 0, this.terminalMount.releasePointerCapture?.(event.pointerId);
       let downLinkTarget = this.pointerDownLinkTarget;
       if (this.pointerDownLinkTarget = void 0, !location)
         return;
+      if (this.editing.panelActive)
+        this.editing.clipboard.beginAction(event);
       let button = this.inputEncoder.pointerButton(event.button) ?? this.activePointerButton;
       if (this.onInput(this.inputEncoder.encodePointerUp(location, button, event, this.pointerRevision, this.pointerViewportRevision)), downLinkTarget !== void 0 && this.linkTarget(location) === downLinkTarget)
         this.openHyperlink(downLinkTarget);
       event.preventDefault();
     }, handlePointerMove = (event) => {
+      if (event.metaKey && !this.editing.negotiated)
+        return;
       if (event.pointerType === "touch" && event.isPrimary === !1)
         return;
       if (event.pointerId === this.canceledPointerId) {
@@ -5542,7 +6710,7 @@ var WebHostSceneRuntime = class {
           return;
         this.canceledPointerId = void 0;
       }
-      let location = event.buttons && this.hasCapturedPointer ? this.rawCellLocation(event) : this.cellLocation(event);
+      let location = event.buttons && this.hasCapturedPointer ? adjustTouchHandle(this.rawCellLocation(event)) : this.cellLocation(event);
       if (!location)
         return;
       if (!this.hasCapturedPointer)
@@ -5566,11 +6734,20 @@ var WebHostSceneRuntime = class {
     }, cancelPointer = (event) => {
       if (event.pointerId === this.capturedPointerId)
         this.cancelGeometryPointer();
+    }, handleContextMenu = (event) => {
+      if (!event.cancelable || !this.editing.negotiated)
+        return;
+      let location = this.cellLocation(event);
+      if (!location)
+        return;
+      let hit = this.accessibilityTree?.textInputAt(location.x, location.y);
+      if (hit && hit.role !== "secureField")
+        event.preventDefault();
     }, blurPointer = () => this.cancelGeometryPointer();
-    globalThis.window?.addEventListener?.("blur", blurPointer), this.terminalMount.addEventListener("pointercancel", cancelPointer), this.terminalMount.addEventListener("lostpointercapture", cancelPointer), this.terminalMount.addEventListener("keydown", handleKeyDown), this.terminalMount.addEventListener("paste", handlePaste), this.terminalMount.addEventListener("pointerdown", handlePointerDown), this.terminalMount.addEventListener("pointerup", handlePointerUp), this.terminalMount.addEventListener("pointermove", handlePointerMove);
+    globalThis.window?.addEventListener?.("blur", blurPointer), this.terminalMount.addEventListener("pointercancel", cancelPointer), this.terminalMount.addEventListener("lostpointercapture", cancelPointer), this.terminalMount.addEventListener("keydown", handleKeyDown), this.terminalMount.addEventListener("paste", handlePaste), this.terminalMount.addEventListener("dragover", dropTarget), this.terminalMount.addEventListener("drop", handleDrop), this.terminalMount.addEventListener("contextmenu", handleContextMenu), this.terminalMount.addEventListener("pointerdown", handlePointerDown), this.terminalMount.addEventListener("pointerup", handlePointerUp), this.terminalMount.addEventListener("pointermove", handlePointerMove);
     let listeningForPans = !1;
     this.syncTouchMoveListener = (frame) => {
-      let needed = !!this.touchPan || !!frame?.dragRegions?.length || !!frame?.scrollRegions?.some(({ rect, content }) => content[0] > rect[2] || content[1] > rect[3]);
+      let needed = !!this.touchPan || !!frame?.editingInputV2?.selectionRects?.length || !!frame?.dragRegions?.length || !!frame?.scrollRegions?.some(({ rect: rect2, content }) => content[0] > rect2[2] || content[1] > rect2[3]);
       if (needed === listeningForPans)
         return;
       if (listeningForPans = needed, needed)
@@ -5578,7 +6755,7 @@ var WebHostSceneRuntime = class {
       else
         this.terminalMount.removeEventListener("touchmove", handleTouchMove);
     }, this.terminalMount.addEventListener("wheel", handleWheel, { passive: !1 }), this.detachInputHandlers = () => {
-      globalThis.window?.removeEventListener?.("blur", blurPointer), this.terminalMount.removeEventListener("pointercancel", cancelPointer), this.terminalMount.removeEventListener("lostpointercapture", cancelPointer), this.terminalMount.removeEventListener("keydown", handleKeyDown), this.terminalMount.removeEventListener("paste", handlePaste), this.terminalMount.removeEventListener("pointerdown", handlePointerDown), this.terminalMount.removeEventListener("pointerup", handlePointerUp), this.terminalMount.removeEventListener("pointermove", handlePointerMove), this.syncTouchMoveListener = void 0, this.terminalMount.removeEventListener("touchmove", handleTouchMove), this.terminalMount.removeEventListener("wheel", handleWheel);
+      globalThis.window?.removeEventListener?.("blur", blurPointer), this.terminalMount.removeEventListener("pointercancel", cancelPointer), this.terminalMount.removeEventListener("lostpointercapture", cancelPointer), this.terminalMount.removeEventListener("keydown", handleKeyDown), this.terminalMount.removeEventListener("paste", handlePaste), this.terminalMount.removeEventListener("dragover", dropTarget), this.terminalMount.removeEventListener("drop", handleDrop), this.terminalMount.removeEventListener("contextmenu", handleContextMenu), this.terminalMount.removeEventListener("pointerdown", handlePointerDown), this.terminalMount.removeEventListener("pointerup", handlePointerUp), this.terminalMount.removeEventListener("pointermove", handlePointerMove), this.syncTouchMoveListener = void 0, this.terminalMount.removeEventListener("touchmove", handleTouchMove), this.terminalMount.removeEventListener("wheel", handleWheel);
     };
   }
   resizeToMount() {
@@ -5632,7 +6809,7 @@ var WebHostSceneRuntime = class {
       return;
     }
     this.measureCells();
-    let rect = this.terminalMount.getBoundingClientRect?.(), width = this.terminalMount.clientWidth || (rect?.width && rect.width > 0 ? rect.width : this.columns * this.cellWidth), height = this.terminalMount.clientHeight || (rect?.height && rect.height > 0 ? rect.height : this.rows * this.cellHeight);
+    let rect2 = this.terminalMount.getBoundingClientRect?.(), width = this.terminalMount.clientWidth || (rect2?.width && rect2.width > 0 ? rect2.width : this.columns * this.cellWidth), height = this.terminalMount.clientHeight || (rect2?.height && rect2.height > 0 ? rect2.height : this.rows * this.cellHeight);
     this.surfaceCSSWidth = width, this.surfaceCSSHeight = height;
     let nextColumns = Math.max(1, Math.floor(width / this.cellWidth)), nextRows = Math.max(1, Math.floor(height / this.cellHeight));
     this.columns = nextColumns, this.rows = nextRows, this.sendResizeIfNeeded(), this.paintScheduler.repaintNow();
@@ -5649,11 +6826,11 @@ var WebHostSceneRuntime = class {
     this.lastSentResize = current, this.bridge?.resize(current.columns, current.rows, current.cellWidth, current.cellHeight);
   }
   cancelGeometryPointer() {
-    this.touchPan = void 0;
+    this.touchPan = void 0, this.touchHandleShift = void 0;
     let id = this.capturedPointerId, location = this.capturedPointerLocation, revision = this.capturedPointerRevision, viewportRevision = this.capturedViewportRevision;
     if (this.capturedPointerId = void 0, this.capturedPointerLocation = void 0, this.capturedPointerRevision = void 0, this.capturedViewportRevision = void 0, this.hasCapturedPointer = !1, this.pointerDownLinkTarget = void 0, id !== void 0) {
       if (this.canceledPointerId = id, location)
-        this.onInput(this.inputEncoder.encodePointerCancel(location, revision, viewportRevision));
+        this.onInput(this.inputEncoder.encodePointerCancel(location, revision, viewportRevision, id));
       if (this.terminalMount.hasPointerCapture?.(id))
         this.terminalMount.releasePointerCapture?.(id);
     }
@@ -5736,7 +6913,7 @@ var WebHostSceneRuntime = class {
     let tree = this.accessibilityTree;
     if (!tree || !frame)
       return;
-    tree.present(frame.accessibilityTree ?? [], {
+    this.editing.present(frame), this.inputEncoder.editingInputV2 = this.editing.negotiated, this.editButton.hidden = !this.editing.editor || this.editing.editor === "secureField", tree.present(frame.accessibilityTree ?? [], {
       cellWidth: this.cellWidth,
       cellHeight: this.cellHeight
     }, [...announcements], {
@@ -6167,8 +7344,8 @@ function ringAdvance(index, delta, length) {
   return (index + delta) % (2 * length);
 }
 function writeToRingBuffer(buffer, chunk, startIndex) {
-  let offset = startIndex % buffer.length, firstSegmentLength = Math.min(chunk.length, buffer.length - offset);
-  if (buffer.set(chunk.subarray(0, firstSegmentLength), offset), firstSegmentLength < chunk.length)
+  let offset2 = startIndex % buffer.length, firstSegmentLength = Math.min(chunk.length, buffer.length - offset2);
+  if (buffer.set(chunk.subarray(0, firstSegmentLength), offset2), firstSegmentLength < chunk.length)
     buffer.set(chunk.subarray(firstSegmentLength), 0);
 }
 
@@ -6348,6 +7525,8 @@ var maximumWASIResyncControlBytes = sharedInputQueueDefaultCapacity - 1, Browser
       SWIFTTUI_MODE: "browser",
       SWIFTTUI_TRANSPORT: "surface",
       SWIFTTUI_HOST_WIRE_DELTA: "1",
+      SWIFTTUI_HOST_WIRE_EDITING_INPUT_V2: "1",
+      SWIFTTUI_HOST_WIRE_EDITING_CONVENTION: browserEditingConvention(),
       SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS: "1",
       SWIFTTUI_GEOMETRY_REVISIONS: "1",
       SWIFTTUI_SCENE: options.sceneId,

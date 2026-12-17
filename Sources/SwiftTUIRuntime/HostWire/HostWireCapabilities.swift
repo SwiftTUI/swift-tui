@@ -1,3 +1,5 @@
+import SwiftTUICore
+
 /// Host-declared wire capabilities: what a connected host has said it can
 /// accept beyond today's deployed defaults.
 ///
@@ -28,19 +30,27 @@ package struct HostWireCapabilities: Equatable, Sendable {
   package var sharedViewport: Bool
   /// Host can reconstruct accessibility identities from relative paths.
   package var relativeAccessibilityPaths: Bool
+  /// The peer understands focus-scoped key, text and clipboard records.
+  package var editingInputV2: Bool
+  /// Supplied by the input device, independent of the process platform.
+  package var editingConvention: TextEditingConvention
 
   package init(
     acceptsDeltaFrames: Bool = false,
     styleAppend: Bool = false,
     geometryRevisions: Bool = false,
     sharedViewport: Bool = false,
-    relativeAccessibilityPaths: Bool = false
+    relativeAccessibilityPaths: Bool = false,
+    editingInputV2: Bool = false,
+    editingConvention: TextEditingConvention = .unknownBrowser
   ) {
     self.acceptsDeltaFrames = acceptsDeltaFrames
     self.styleAppend = styleAppend
     self.geometryRevisions = geometryRevisions
     self.sharedViewport = sharedViewport
     self.relativeAccessibilityPaths = relativeAccessibilityPaths
+    self.editingInputV2 = editingInputV2
+    self.editingConvention = editingConvention
   }
 
   /// The encoding state a host with these capabilities receives.
@@ -62,6 +72,7 @@ package struct HostWireCapabilities: Equatable, Sendable {
       geometryRevisionsEnabled: geometryRevisions,
       sharedViewportEnabled: geometryRevisions && sharedViewport,
       relativeAccessibilityPathsEnabled: relativeAccessibilityPaths,
+      editingInputV2Enabled: editingInputV2,
       styleAppendEnabled: styleAppend,
       announcesDebugBuild: announcesDebugBuild
     )
@@ -83,6 +94,7 @@ package struct HostWireCapabilities: Equatable, Sendable {
       geometryRevisionsEnabled: geometryRevisions,
       sharedViewportEnabled: geometryRevisions && sharedViewport,
       relativeAccessibilityPathsEnabled: relativeAccessibilityPaths,
+      editingInputV2Enabled: editingInputV2,
       styleAppendEnabled: styleAppend,
       epochID: epochID
     )
@@ -136,6 +148,20 @@ package struct HostWireCapabilities: Equatable, Sendable {
 
       var recognized = true
       switch key {
+      case "editingInputV2":
+        if let value = scanner.consumeBool() {
+          capabilities.editingInputV2 = value
+        } else if !scanner.skipValue() {
+          return nil
+        }
+      case "editingConvention":
+        if let value = scanner.consumeString() {
+          capabilities.editingConvention =
+            TextEditingConvention(browserToken: value)
+            ?? .unknownBrowser
+        } else if !scanner.skipValue() {
+          return nil
+        }
       case "acceptsDeltaFrames":
         if let value = scanner.consumeBool() {
           capabilities.acceptsDeltaFrames = value
@@ -282,7 +308,7 @@ package struct HostWireResyncRequest: Equatable, Sendable {
 /// Minimal JSON scanner for the `caps:` and `resync:` objects. It validates
 /// the full grammar of skipped values, including nested containers, so
 /// unknown future keys remain additive without admitting malformed records.
-private struct CapsJSONScanner {
+struct CapsJSONScanner {
   private let scalars: [Unicode.Scalar]
   private var index = 0
 
@@ -321,6 +347,22 @@ private struct CapsJSONScanner {
       return nil
     }
     return String(value)
+  }
+
+  /// Exact, canonical, nonnegative JSON integers representable on wasm32.
+  /// The caller still has to consume the field separator or object end.
+  mutating func consumeOffset() -> Int? {
+    guard !isAtEnd else { return nil }
+    if consume("0") { return 0 }
+    var value = 0
+    let start = index
+    while !isAtEnd, (48...57).contains(scalars[index].value) {
+      let digit = Int(scalars[index].value) - 48
+      guard value <= (Int(Int32.max) - digit) / 10 else { return nil }
+      value = value * 10 + digit
+      index += 1
+    }
+    return index == start ? nil : value
   }
 
   // Unknown field values and nested object keys need validation, not storage.

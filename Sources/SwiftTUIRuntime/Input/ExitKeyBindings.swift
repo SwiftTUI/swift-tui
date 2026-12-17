@@ -38,15 +38,9 @@ public struct ExitKeyBindings: Sendable, Equatable {
   public static let none = ExitKeyBindings([])
 
   /// Returns `true` when `keyPress` is configured as an exit key.
-  @inlinable
   public func contains(_ keyPress: KeyPress) -> Bool {
     keys.contains { binding in
-      if binding.modifiers == keyPress.modifiers, keyPress.modifiers.contains(.ctrl),
-        case .character(let lhs) = binding.key, case .character(let rhs) = keyPress.key
-      {
-        return lhs.lowercased() == rhs.lowercased()
-      }
-      return binding == keyPress
+      binding.shortcut == keyPress.shortcut || binding.shortcut == keyPress.alternateShortcut
     }
   }
 }

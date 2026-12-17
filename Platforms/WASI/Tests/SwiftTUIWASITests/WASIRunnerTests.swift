@@ -53,6 +53,8 @@ struct WASIRunnerTests {
     let environment = [
       "SWIFTTUI_HOST_WIRE_DELTA": "maybe", "SWIFTTUI_COLUMNS": "80", "SWIFTTUI_ROWS": "many",
       "SWIFTTUI_HOST_WIRE_RELATIVE_ACCESSIBILITY_PATHS": "maybe",
+      "SWIFTTUI_HOST_WIRE_EDITING_CONVENTION": "terminal",
+      "SWIFTTUI_HOST_WIRE_EDITING_INPUT_V2": "sometimes",
       "SWIFTTUI_RENDER_STYLE": "%%%", "SWIFTTUI_TRACE": "nonsense", "COLUMNS": "wide",
     ]
     let issues = wasiEnvironmentIssues { environment[$0] }
@@ -61,10 +63,28 @@ struct WASIRunnerTests {
       Set(issues.map(\.reason)) == [
         .init(SwiftTUIEnvironmentVariable.hostWireDelta), .init(SwiftTUIEnvironmentVariable.rows),
         .init(SwiftTUIEnvironmentVariable.hostWireRelativeAccessibilityPaths),
+        .init(SwiftTUIEnvironmentVariable.hostWireEditingConvention),
+        .init(SwiftTUIEnvironmentVariable.hostWireEditingInputV2),
         .init(SwiftTUIEnvironmentVariable.renderStyle), .init(SwiftTUIEnvironmentVariable.trace),
       ])
     #expect(wasiEnvironmentIssues { _ in nil }.isEmpty)
     #expect(wasiEnvironmentIssues { _ in "" }.isEmpty)
+  }
+
+  @Test("WASI declares the convention at startup and cannot select a terminal convention")
+  func editingConvention() {
+    for token in ["apple", "desktop", "unknownBrowser", "terminal", "unrecognized"] {
+      let settings = [
+        "SWIFTTUI_HOST_WIRE_EDITING_INPUT_V2": "1",
+        "SWIFTTUI_HOST_WIRE_EDITING_CONVENTION": token,
+      ]
+      let capabilities = wasiHostWireCapabilities { settings[$0] }
+      #expect(capabilities.editingInputV2)
+      #expect(capabilities.negotiatedEncodingState().editingInputV2Enabled)
+      #expect(
+        capabilities.editingConvention.rawValue
+          == (token == "apple" || token == "desktop" ? token : "unknownBrowser"))
+    }
   }
 
   @Test("native execution without manifest mode reports an explicit error")

@@ -34,7 +34,7 @@
       "packages/build/src/build/cliOptions.ts": "e6eb1bb00d3ffbde9b1d63fad8c829ff0fe97e6245d14c5576201b11bf5f6131",
       "packages/build/src/build/runCommand.ts": "b3426209208b439a65a91bfcda00e8a8c49ced0e4da3e39280539fc11d6b4de9",
       "packages/web/cli.ts": "721c99fb394d01222ef01b686bebe16a5c0d160cc7e1aa6beaa71d5281bf4fea",
-      "packages/web/contract-profile.json": "9060d5ebf1fcb1d87787053a0e07980f3bad9cb7eb224939e1ee572f51c850fe",
+      "packages/web/contract-profile.json": "a4413e2732828fca71435f39fb6e8760e456043114dd18412c46dd0bb7649f48",
       "packages/web/package.json": "a53699d23f0300353b29d6b3e587c22a9e1542b56e038a9ee5e69c9a0f41e15a"
     },
     "profiles": [
@@ -43,15 +43,15 @@
       "swifttui.companion/1"
     ]
   },
-  "builtAt": "2026-12-16T11:44:00.821388+00:00",
+  "builtAt": "2026-12-17T12:23:52.091560+00:00",
   "formatVersion": 2,
   "resources": {
-    "browser-njagq2ww.js": "d454e5ab72a5f626783997d0366d36d46570495e3a138af3e16cb169bebb818d",
-    "index.html": "98d06af2aa05b70684860bbd187cbcdd9395b9a4504042bafe497a7d25f45591"
+    "browser-qp2hjq8w.js": "e551af2d6f5165376e3a66ce03d28e46d5836bd88762f9a19e8ffe38755ace2a",
+    "index.html": "a1987731e9890060d95d89055833824737bc3a0ae68a98a187f380118be3f509"
   },
   "selection": "candidate",
-  "webDescribe": "0.22.2-17-gdd7bece",
-  "webRevision": "dd7bece103adb79f0a2725a11b8ab75f4260deb2",
+  "webDescribe": "0.22.2-19-g6799f4c",
+  "webRevision": "6799f4c7085663f74bbfe5983c24ed86c614aac6",
   "webTag": null,
-  "webTree": "a8ecf44d8cb5a667becb5ab5da57edffcfeefaca"
+  "webTree": "592fbacdd87a8393bc32ac1e5c13770be15631a0"
 }

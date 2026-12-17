@@ -197,4 +197,22 @@ package final class TerminalReaderHost: LayoutConfigurationHost,
     }
     return try host.readClipboard()
   }
+
+  @MainActor package func readPrimarySelection() throws -> String? {
+    if let externalReaderOutput {
+      return try (externalReaderOutput as? any ClipboardReadingHost)?.readPrimarySelection()
+    }
+    return try (terminal as? any ClipboardReadingHost)?.readPrimarySelection()
+  }
+}
+
+extension TerminalReaderHost: EditorClipboardWritingHost {
+  @MainActor
+  package func writeEditorClipboard(_ text: String) throws -> EditorClipboardOutcome {
+    let host = externalReaderOutput.map { $0 as? any ClipboardWritingHost }
+    guard let host = host ?? (terminal as? any ClipboardWritingHost) else {
+      throw ClipboardFailure(.noClipboard)
+    }
+    return try editorClipboardWrite(text, to: host)
+  }
 }

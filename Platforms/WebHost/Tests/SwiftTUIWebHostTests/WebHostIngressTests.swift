@@ -184,9 +184,25 @@ struct WebHostIngressTests {
     }
   }
 
+  @Test("a live channel never records suppressed clipboard frames or discarded input fragments")
+  func diagnosticPrivacy() async throws {
+    let channel = WebHostSceneChannel()
+    let (client, sender) = AsyncStream<WebHostSocketMessage>.makeStream()
+    let output = await channel.attach(client: client)
+    try await channel.send(Array("\u{1E}surface:{\"clipboard\":{\"text\":\"copied\"}}\n".utf8))
+    await channel.recordDiscardedInboundChunk(
+      .init(token: 1, bytes: Array("password fragment".utf8), reason: .connectionBoundary))
+    let observations = await channel.consumeObservations()
+    #expect(observations.suppressedSurfaceRecords.isEmpty)
+    #expect(observations.discardedInboundChunks.isEmpty)
+    await channel.shutdown()
+    sender.finish()
+    withExtendedLifetime(output) {}
+  }
+
   @Test("stale and boundary diagnostic payloads remain bounded without observation reads")
   func diagnosticLimits() async {
-    let channel = WebHostSceneChannel()
+    let channel = WebHostSceneChannel(capturesTestRecords: true)
     let probe = IngressProbe()
     await channel.observeIngress { probe.record($0) }
     for index in 0..<1000 {

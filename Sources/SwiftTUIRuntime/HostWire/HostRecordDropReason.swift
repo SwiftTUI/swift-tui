@@ -23,8 +23,9 @@ package enum HostRecordDropReason: String, DropReason, CaseIterable {
   case malformedPointer
   case malformedResync
   case malformedKey
-  /// The modifiers of a key or a mouse record are not a number. The record is
-  /// applied without modifiers.
+  /// Versioned edits must never degrade to legacy text or key events.
+  case malformedEditingInput
+  /// The modifiers of a key or mouse record are outside its wire vocabulary.
   case malformedModifiers
   case malformedMouse
   case malformedPaste
@@ -33,10 +34,7 @@ package enum HostRecordDropReason: String, DropReason, CaseIterable {
   package func issue(detail: String?) -> RuntimeIssue {
     RuntimeIssue(
       severity: .warning, code: .Input.unreadableHostRecord, origin: .host,
-      message: self == .malformedModifiers
-        ? "The host sent an input record with modifiers that are not a number. SwiftTUI "
-          + "applied it without them."
-        : "The host sent a record that SwiftTUI cannot read. SwiftTUI dropped it.",
+      message: "The host sent a record that SwiftTUI cannot read. SwiftTUI dropped it.",
       reason: .init(self), detail: detail)
   }
 }

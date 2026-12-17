@@ -53,6 +53,16 @@ extension RunLoop {
     {
       return .unsupported
     }
+    // Selectable-only editors own a restricted set of review commands.
+    // Never route these through an unrelated authored custom action, or
+    // bypass a read-only accessibility policy on an otherwise editable view.
+    if node.properties?.readOnly == true, case .custom(let name) = request.action,
+      combined == nil, let editor = liveKeyHandlerRegistry.textEditor(identity: identity),
+      !editor.isEditable, editor.performReadOnlyAction(name)
+    {
+      scheduler.requestInput()
+      return .accepted
+    }
     // Read-only controls remain focusable, but cannot be mutated by a host.
     guard
       node.properties?.readOnly != true || request.action == .focus

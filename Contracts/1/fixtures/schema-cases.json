@@ -140,7 +140,7 @@
           ],
           [
             1,
-            "\u2713",
+            "✓",
             1,
             0
           ]
@@ -203,7 +203,7 @@
           ],
           [
             1,
-            "\u754c",
+            "界",
             2,
             2
           ],
@@ -455,7 +455,7 @@
     "id": "uint64-15",
     "schema": "host.schema.json",
     "definition": "uint64",
-    "value": "\uff11",
+    "value": "１",
     "valid": false
   },
   {
@@ -770,5 +770,523 @@
       "future": true
     },
     "valid": true
+  },
+  {
+    "id": "editing-opt-in",
+    "schema": "host.schema.json",
+    "definition": "capabilities",
+    "value": {
+      "editingInputV2": true,
+      "editingConvention": "apple"
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-unknown-platform",
+    "schema": "host.schema.json",
+    "definition": "capabilities",
+    "value": {
+      "editingInputV2": true,
+      "editingConvention": "macOS"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-command-shift-right",
+    "schema": "host.schema.json",
+    "definition": "key2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "key": "arrowRight",
+      "modifiers": 9,
+      "phase": "press"
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-locks-alternate",
+    "schema": "host.schema.json",
+    "definition": "key2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "key": "character",
+      "modifiers": 9,
+      "phase": "press",
+      "character": "ф",
+      "alternate": "a",
+      "capsLock": true
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-bad-mask",
+    "schema": "host.schema.json",
+    "definition": "key2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "key": "arrowRight",
+      "modifiers": 64,
+      "phase": "press"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-key-smuggle",
+    "schema": "host.schema.json",
+    "definition": "key2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "key": "arrowRight",
+      "modifiers": 9,
+      "phase": "press",
+      "character": "x"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-key-repeat",
+    "schema": "host.schema.json",
+    "definition": "key2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "key": "arrowRight",
+      "modifiers": 9,
+      "phase": "repeat"
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-release",
+    "schema": "host.schema.json",
+    "definition": "key2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "key": "arrowRight",
+      "modifiers": 9,
+      "phase": "release"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-stale-zero",
+    "schema": "host.schema.json",
+    "definition": "key2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "0",
+      "key": "arrowRight",
+      "modifiers": 9,
+      "phase": "press"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-signed-sequence",
+    "schema": "host.schema.json",
+    "definition": "key2",
+    "value": {
+      "sequence": "-1",
+      "target": "example#1",
+      "generation": "42",
+      "key": "arrowRight",
+      "modifiers": 9,
+      "phase": "press"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-replace-unicode",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "start": 2,
+      "end": 4,
+      "replacement": "á",
+      "anchor": 4,
+      "head": 4,
+      "phase": "commit"
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-missing-head",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "start": 2,
+      "end": 4,
+      "replacement": "á",
+      "anchor": 4,
+      "phase": "commit"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-extra-command",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "start": 2,
+      "end": 4,
+      "replacement": "á",
+      "anchor": 4,
+      "head": 4,
+      "phase": "commit",
+      "command": "cut"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-command",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "revision": "4",
+      "command": "undo"
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-bad-command",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "revision": "4",
+      "command": "skip"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-clipboard-confirmed",
+    "schema": "host.schema.json",
+    "definition": "clipboardResult2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "requestID": "9",
+      "outcome": "confirmed"
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-clipboard-denied-text",
+    "schema": "host.schema.json",
+    "definition": "clipboardResult2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "requestID": "9",
+      "outcome": "denied",
+      "text": "bad"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-clipboard-text",
+    "schema": "host.schema.json",
+    "definition": "clipboardResult2",
+    "value": {
+      "sequence": "1",
+      "target": "example#1",
+      "generation": "42",
+      "requestID": "9",
+      "outcome": "text",
+      "text": "multi\nline"
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-ack",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "textEditor",
+      "editable": true,
+      "clipboard": {
+        "id": "4",
+        "operation": "cut",
+        "text": "abcd"
+      }
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-panel",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "textEditor",
+      "editable": true,
+      "clipboard": {
+        "id": "4",
+        "operation": "cut",
+        "text": "abcd"
+      },
+      "panelActive": true
+    },
+    "valid": true
+  },
+  {
+    "id": "editing-panel-not-flag",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "textEditor",
+      "editable": true,
+      "clipboard": {
+        "id": "4",
+        "operation": "cut",
+        "text": "abcd"
+      },
+      "panelActive": "true"
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-secure-export",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "secureField",
+      "editable": true,
+      "clipboard": {
+        "id": "4",
+        "operation": "cut",
+        "text": "abcd"
+      }
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-secure-geometry",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "secureField",
+      "editable": true,
+      "clipboard": {
+        "id": "7",
+        "operation": "read"
+      },
+      "caret": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "editing-secure-read",
+    "schema": "host.schema.json",
+    "definition": "editingInputV2",
+    "value": {
+      "target": "example#1",
+      "generation": "42",
+      "revision": "7",
+      "acknowledged": "1",
+      "accepted": true,
+      "capture": [
+        {
+          "key": "arrowRight",
+          "modifiers": 9
+        }
+      ],
+      "editor": "secureField",
+      "editable": true,
+      "clipboard": {
+        "id": "7",
+        "operation": "read"
+      }
+    },
+    "valid": true
+  },
+  {
+    "id": "drop-text",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "notes:1",
+      "generation": "3",
+      "revision": "1",
+      "start": 0,
+      "end": 0,
+      "replacement": "drop",
+      "anchor": 0,
+      "head": 0,
+      "phase": "paste",
+      "dropX": 0,
+      "dropY": 3
+    },
+    "valid": true
+  },
+  {
+    "id": "drop-partial",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "notes:1",
+      "generation": "3",
+      "revision": "1",
+      "start": 0,
+      "end": 0,
+      "replacement": "drop",
+      "anchor": 0,
+      "head": 0,
+      "phase": "paste",
+      "dropY": 3
+    },
+    "valid": false
+  },
+  {
+    "id": "drop-bounds",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "notes:1",
+      "generation": "3",
+      "revision": "1",
+      "start": 0,
+      "end": 0,
+      "replacement": "drop",
+      "anchor": 0,
+      "head": 0,
+      "phase": "paste",
+      "dropX": 0,
+      "dropY": 1024
+    },
+    "valid": false
+  },
+  {
+    "id": "drop-commit",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "notes:1",
+      "generation": "3",
+      "revision": "1",
+      "start": 0,
+      "end": 0,
+      "replacement": "drop",
+      "anchor": 0,
+      "head": 0,
+      "phase": "commit",
+      "dropX": 0,
+      "dropY": 3
+    },
+    "valid": false
+  },
+  {
+    "id": "drop-selection",
+    "schema": "host.schema.json",
+    "definition": "textEdit2",
+    "value": {
+      "sequence": "1",
+      "target": "notes:1",
+      "generation": "3",
+      "revision": "1",
+      "start": 0,
+      "end": 0,
+      "replacement": "drop",
+      "anchor": 0,
+      "head": 4,
+      "phase": "paste",
+      "dropX": 0,
+      "dropY": 3
+    },
+    "valid": false
   }
 ]

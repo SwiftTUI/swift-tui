@@ -184,6 +184,8 @@ package struct HandlerDescriptorIntake {
     identity: Identity,
     phase: KeyHandlerRegistry.KeyPressPhase = .control,
     requiresFocusedTarget: Bool = false,
+    capturedKey: KeyPress? = nil,
+    editor: (any TextEditingEndpoint)? = nil,
     handler: @escaping @MainActor (KeyPress) -> Bool
   ) {
     let scope = dispatchScope
@@ -191,6 +193,8 @@ package struct HandlerDescriptorIntake {
       identity: identity,
       phase: phase,
       requiresFocusedTarget: requiresFocusedTarget,
+      capturedKey: capturedKey,
+      editor: editor,
       keyPressHandler: { press in
         withImperativeStateOwnerScope(scope) {
           handler(press)

@@ -28,6 +28,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
   /// lets a `Sendable` class hold the parser.
   private let pull: Mutex<PullState>
   private let wireCapabilities: HostWireCapabilities
+  private let lease: InputConnectionLease
   private let issues = RuntimeIssueMailbox.current
 
   private struct PullState {
@@ -55,15 +56,19 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
   package init(
     fileDescriptor: Int32 = hostWireStandardInputFileDescriptor,
     wireCapabilities: HostWireCapabilities = .init(),
+    lease: InputConnectionLease = .init(),
     controlHandler: @escaping @Sendable (HostWireInputControlMessage) -> Void = { _ in }
   ) {
     self.fileDescriptor = fileDescriptor
     self.wireCapabilities = wireCapabilities
+    self.lease = lease
     self.pull = Mutex(PullState(parser: HostWireInputParser(fixedCapabilities: wireCapabilities)))
     self.controlHandler = controlHandler
   }
 
   // MARK: - Pull delivery
+
+  package var pollsDeadlines: Bool { true }
 
   @MainActor
   package func installPullDelivery(_ sink: InputPullDeliverySink) {
@@ -90,8 +95,9 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
         } else {
           backoff.recordIdlePoll()
         }
+        let delay = sink.nextPollDelay(.nanoseconds(backoff.delayNanoseconds))
         // recovery-ok: cancelled, and the loop asks for that.
-        try? await Task.sleep(nanoseconds: backoff.delayNanoseconds)
+        try? await Task.sleep(for: delay)
       }
     }
     pull.withLock { $0.pollingTask = task }
@@ -173,7 +179,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
     var delivered = 0
     func flush() {
       for event in coalescedHostWireInputEvents(pending) {
-        sink.deliver(event)
+        sink.deliverScoped(.input(event, origin: .browser, lease: lease))
         delivered += 1
       }
       pending.removeAll(keepingCapacity: true)
@@ -182,6 +188,10 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
       switch record {
       case .input(let event):
         pending.append(event)
+      case .editing(let record):
+        flush()
+        sink.deliverScoped(.editing(record, lease: lease))
+        delivered += 1
       case .control(let message):
         flush()
         controlHandler(message)
@@ -216,6 +226,10 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
             for record in records {
               switch record {
               case .input(let event): pending.append(event)
+              case .editing:
+                // This adapter has no focus lease. Only the synchronous runtime
+                // delivery path may dispatch a correlated edit.
+                continue
               case .control(let message):
                 for event in coalescedHostWireInputEvents(pending) { continuation.yield(event) }
                 pending.removeAll(keepingCapacity: true)
@@ -253,6 +267,7 @@ package final class HostWireInputReader: TerminalInputReading, SynchronousInputP
 
 package enum HostWireInputRecord: Equatable, Sendable {
   case input(InputEvent)
+  case editing(BrowserEditingInput)
   case control(HostWireInputControlMessage)
 }
 
@@ -331,6 +346,8 @@ private func mergeHostWireMouseEvents(
 ) -> MouseEvent? {
   guard lhs.location.precision == rhs.location.precision,
     lhs.modifiers == rhs.modifiers,
+    lhs.pointerID == rhs.pointerID, lhs.clickCount == rhs.clickCount,
+    lhs.isTouch == rhs.isTouch,
     lhs.hostGeometryStamp == rhs.hostGeometryStamp
   else {
     return nil

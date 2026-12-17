@@ -25,6 +25,24 @@ public struct RuntimeConfiguration: Sendable, Equatable {
   /// Starts the sequential terminal reader. F12 also switches modes in a running app.
   public var terminalReader = false
 
+  /// Whether to ask an interactive terminal for more precise keyboard events.
+  public enum KeyboardReporting: String, Sendable {
+    /// Probe a directly connected TTY. Keep classic input in tmux and screen.
+    case automatic
+    /// Do not query or change the terminal's keyboard mode.
+    case classic
+    /// Also probe a multiplexer pane. A successful local reply is still required.
+    case kitty
+  }
+
+  /// Keyboard negotiation policy. The editor keymap is independent of this choice.
+  public var keyboardReporting: KeyboardReporting
+  /// Decode an already translated stream from a known proxy, without changing its mode.
+  /// Leave this unset to use the negotiated protocol.
+  public var keyboardProtocolHint: TerminalKeyboardProtocol?
+  /// Run the local keyboard inspector on a TTY without opening an application scene.
+  public var inspectKeyboard = false
+
   public enum ColorMode: String, Sendable, Equatable {
     /// Auto-detect from TTY status and env vars (`NO_COLOR`, `FORCE_COLOR`, ...).
     case auto
@@ -107,6 +125,10 @@ public struct RuntimeConfiguration: Sendable, Equatable {
   /// frame reports them.
   public package(set) var issues: [RuntimeIssue] = []
 
+  /// Creates a runtime configuration for local or shared scenes.
+  ///
+  /// Keyboard reporting and the optional decoder hint affect terminal input.
+  /// The editor chooses shortcuts separately for each event's input source.
   public init(
     color: ColorMode = .auto,
     glyphs: GlyphMode = .unicode,
@@ -115,7 +137,9 @@ public struct RuntimeConfiguration: Sendable, Equatable {
     output: OutputMode = .tui,
     web: WebConfig? = nil,
     debug: Bool = false,
-    cursorFollowsFocus: Bool = false
+    cursorFollowsFocus: Bool = false,
+    keyboardReporting: KeyboardReporting = .automatic,
+    keyboardProtocolHint: TerminalKeyboardProtocol? = nil
   ) {
     self.color = color
     self.glyphs = glyphs
@@ -125,6 +149,8 @@ public struct RuntimeConfiguration: Sendable, Equatable {
     self.web = web
     self.debug = debug
     self.cursorFollowsFocus = cursorFollowsFocus
+    self.keyboardReporting = keyboardReporting
+    self.keyboardProtocolHint = keyboardProtocolHint
   }
 
   /// This configuration for a further scene of the same launch. The first

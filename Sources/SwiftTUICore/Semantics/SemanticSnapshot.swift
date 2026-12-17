@@ -149,16 +149,18 @@ public struct SemanticSnapshot: Equatable, Sendable {
     programmaticScrollRoutes.isEmpty ? scrollRoutes : programmaticScrollRoutes
   }
   package var scrollTargets: [ScrollTarget]
-  /// The width, in cells, that each multiline text input wraps its text at,
-  /// by the identity of the input. The movement of the caret reads the width
-  /// of the last committed frame.
-  package var textInputContentWidths: [Identity: Int] = [:]
+  /// Inner geometry after style insets, scrollbar allocation and scrolling.
+  package var textInputViewports: [Identity: TextInputViewport] = [:]
+  package var textInputOptions: [Identity: TextInputLayoutOptions] = [:]
   public var selectionRoutes: [SelectionRoute]
   public var namedCoordinateSpaces: [NamedCoordinateSpace: CellRect]
   public var accessibilityNodes: [AccessibilityNode]
   public var accessibilityAnnouncements: [AccessibilityAnnouncement]
   /// An acknowledgement for the host. The runtime fills this after commit.
   public var accessibilityActionResponse: AccessibilityActionResponse? = nil
+  /// Negotiated browser shortcuts and focus-scoped input acknowledgement.
+  /// The run loop fills this on the presentation copy only.
+  package var browserEditing: BrowserEditingSnapshot?
   /// A generation-scoped app request; hosts apply it once, not on every repaint.
   public var accessibilityFocusRequest: AccessibilityFocusRequest? = nil
   package var accessibilityWarnings: [AccessibilityWarning]

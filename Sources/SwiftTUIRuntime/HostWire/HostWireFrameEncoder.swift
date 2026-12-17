@@ -226,7 +226,11 @@ package enum HostWireFrameEncoder {
   ) throws -> String {
     let paths = try HostWireBudget.validate(
       model, relativeAccessibilityPaths: state.relativeAccessibilityPathsEnabled)
-    let accessibilityTree = try encodeAccessibilityTree(model.accessibilityNodes, paths: paths)
+    let panelTarget =
+      state.editingInputV2Enabled && model.browserEditing?.panelActive == true
+      ? model.browserEditing?.target : nil
+    let accessibilityTree = try encodeAccessibilityTree(
+      model.accessibilityNodes, paths: paths, panelTarget: panelTarget)
     guard state.deltaEnabled else {
       let generation = state.nextGen()
       return try encodeFull(
@@ -237,6 +241,7 @@ package enum HostWireFrameEncoder {
         generation: generation,
         geometryRevisionsEnabled: state.geometryRevisionsEnabled,
         sharedViewportEnabled: state.sharedViewportEnabled,
+        editingInputV2Enabled: state.editingInputV2Enabled,
         announcesDebugBuild: state.announcesDebugBuild,
         knownImageIDs: &state.knownImageIDs
       ).output
@@ -253,6 +258,7 @@ package enum HostWireFrameEncoder {
         generation: generation,
         geometryRevisionsEnabled: state.geometryRevisionsEnabled,
         sharedViewportEnabled: state.sharedViewportEnabled,
+        editingInputV2Enabled: state.editingInputV2Enabled,
         announcesDebugBuild: state.announcesDebugBuild,
         knownImageIDs: &state.knownImageIDs
       )
@@ -278,6 +284,7 @@ package enum HostWireFrameEncoder {
         generation: generation,
         geometryRevisionsEnabled: state.geometryRevisionsEnabled,
         sharedViewportEnabled: state.sharedViewportEnabled,
+        editingInputV2Enabled: state.editingInputV2Enabled,
         announcesDebugBuild: state.announcesDebugBuild,
         knownImageIDs: &state.knownImageIDs
       )
@@ -294,6 +301,7 @@ package enum HostWireFrameEncoder {
     generation: HostWireGeneration,
     geometryRevisionsEnabled: Bool,
     sharedViewportEnabled: Bool,
+    editingInputV2Enabled: Bool,
     announcesDebugBuild: Bool,
     knownImageIDs: inout Set<ImageWireID>
   ) throws -> (output: String, styles: HostWireStyleTable) {
@@ -363,7 +371,7 @@ package enum HostWireFrameEncoder {
       json += scrollRegions.joined(separator: ",")
       json += "]"
     }
-    json += try encodeAdditiveFields(for: model)
+    json += try encodeAdditiveFields(for: model, editingInputV2Enabled: editingInputV2Enabled)
     json += "}\n"
     return (try json.finish(), styles)
   }
@@ -462,7 +470,8 @@ package enum HostWireFrameEncoder {
       json += scrollRegions.joined(separator: ",")
       json += "]"
     }
-    json += try encodeAdditiveFields(for: model)
+    json += try encodeAdditiveFields(
+      for: model, editingInputV2Enabled: candidate.editingInputV2Enabled)
     json += "}\n"
     state = candidate
     return try json.finish()
@@ -473,9 +482,12 @@ package enum HostWireFrameEncoder {
   /// reject them, and none of them move the `version` literal — see the
   /// `HostWireSchema` wire-evolution policy.
   private static func encodeAdditiveFields(
-    for model: HostWireFrameModel
+    for model: HostWireFrameModel, editingInputV2Enabled: Bool
   ) throws -> String {
     var json = HostWireRecord("")
+    if editingInputV2Enabled, let editing = model.browserEditing {
+      json += try encodeBrowserEditing(editing)
+    }
     if !model.dragRegions.isEmpty {
       json += ",\"dragRegions\":["
       json += model.dragRegions.map(encodeRect).joined(separator: ",")
@@ -707,7 +719,8 @@ package enum HostWireFrameEncoder {
 
   private static func encodeAccessibilityTree(
     _ nodes: [HostWireFrameModel.WireAccessibilityNode],
-    paths: [HostWireFrameModel.AccessibilityPath]
+    paths: [HostWireFrameModel.AccessibilityPath],
+    panelTarget: String?
   ) throws -> [String] {
     try HostWireBudget.collect(
       zip(nodes, paths).lazy.map { node, path in
@@ -745,7 +758,12 @@ package enum HostWireFrameEncoder {
         if let liveRegionToken = node.liveRegionToken {
           fields.append("\"liveRegion\":\(jsonString(liveRegionToken))")
         }
-        if let cursorAnchor = node.cursorAnchor {
+        // The panel paints its own insertion marker. Hide only the browser's
+        // document cursor while keeping selection and edit geometry intact.
+        let panelOwnsCaret =
+          panelTarget != nil && node.isFocused && node.isEnabled && !node.hidden
+          && node.actionTarget == panelTarget
+        if let cursorAnchor = node.cursorAnchor, !panelOwnsCaret {
           fields.append("\"cursorAnchor\":\(encodePoint(cursorAnchor))")
         }
         if let properties = node.properties {

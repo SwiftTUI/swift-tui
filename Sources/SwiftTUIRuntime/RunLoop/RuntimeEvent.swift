@@ -21,6 +21,9 @@ package struct RuntimeEvent: Sendable {
   /// What happened.
   package enum Payload: Sendable {
     case input(InputEvent)
+    /// A versioned browser operation cannot be projected into a standalone
+    /// InputEvent without losing the checks it requires at dispatch.
+    case editing(BrowserEditingInput)
     case inputEnded
     case signal(RuntimeSignal)
   }
@@ -60,6 +63,12 @@ package struct RuntimeEvent: Sendable {
     admission: InputAdmission? = nil
   ) -> RuntimeEvent {
     RuntimeEvent(.input(event), origin: origin, lease: lease, admission: admission)
+  }
+
+  package static func editing(
+    _ input: BrowserEditingInput, lease: InputConnectionLease, admission: InputAdmission? = nil
+  ) -> RuntimeEvent {
+    RuntimeEvent(.editing(input), origin: .browser, lease: lease, admission: admission)
   }
 
   /// The end of the input stream.

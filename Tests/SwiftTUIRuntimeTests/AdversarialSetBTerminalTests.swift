@@ -209,6 +209,21 @@ struct AdversarialSetBTerminalTests {
     #expect(pairedKeys == Array("abc").map { .key(.character($0)) })
   }
 
+  @Test("A corrupt readback cannot promote interleaved keys to Kitty shortcuts")
+  func corruptKeyboardReadback() throws {
+    let gate = SetBSpyInputSuspensionGate()
+    let first = Array("\u{1B}[?0u\u{1B}[?62;4c".utf8)
+    let second = Array("\u{1B}[1;9D\u{1B}[?5u\u{1B}[?62;4c".utf8) + [0xFF]
+    let controller = SetBMockTerminalController(isTTY: true, readResponses: [first, second])
+    let host = makeSetBHost(controller: controller, gate: gate, environment: ["TERM": "xterm"])
+    host.capabilityProbe.hasProbedAppearance = true
+    try host.enterSession()
+    defer { try? host.exitSession() }
+    #expect(host.keyboardFlags == nil)
+    #expect(gate.replayed == first + second)
+    #expect(gate.protocols.value == [.classic, .classic])
+  }
+
   @Test func setB085LateReplyAfterProbeTimeoutIsDroppedAndLatched() throws {
     // Hypothesis: a reply that arrives after its probe gave up can be typed as keystrokes, or can
     // reopen a probe that already recorded its answer for the session.
@@ -272,6 +287,7 @@ struct AdversarialSetBTerminalTests {
     #expect(output.contains("\u{1B}[?1049h"))
     #expect(output.contains("\u{1B}[?u"))
     #expect(!output.contains("\u{1B}[>1u"))
+    #expect(!output.contains("\u{1B}[>5u"))
   }
 
   @Test func setB087SynchronizedOutputModeReportTable() throws {
@@ -377,15 +393,20 @@ struct AdversarialSetBTerminalTests {
     // Unknown bits still mean "protocol spoken": the host pushes its enhancements after the
     // alternate screen, exactly as it does for a known flag value.
     let controller = SetBMockTerminalController(
-      isTTY: true, readResponses: [Array("\u{1B}[?255u\(deviceAttributes)".utf8)])
+      isTTY: true,
+      readResponses: [
+        Array("\u{1B}[?255u\(deviceAttributes)".utf8),
+        Array("\u{1B}[?5u\(deviceAttributes)".utf8),
+      ])
     let host = makeSetBHost(controller: controller, environment: ["TERM": "xterm-kitty"])
     host.capabilityProbe.hasProbedAppearance = true
     try host.enterSession()
     defer { try? host.exitSession() }
     let output = controller.writes.joined()
     let alternateScreen = try #require(output.firstRange(of: "\u{1B}[?1049h"))
-    let push = try #require(output.firstRange(of: "\u{1B}[>1u"))
+    let push = try #require(output.firstRange(of: "\u{1B}[>5u"))
     #expect(alternateScreen.upperBound <= push.lowerBound)
+    #expect(host.keyboardFlags == 5)
 
     // The kill switch skips the query entirely: no request, no descriptor read.
     let disabledController = SetBMockTerminalController(
@@ -400,6 +421,7 @@ struct AdversarialSetBTerminalTests {
     defer { try? disabledHost.exitSession() }
     #expect(!disabledController.writes.joined().contains("\u{1B}[?u"))
     #expect(!disabledController.writes.joined().contains("\u{1B}[>1u"))
+    #expect(!disabledController.writes.joined().contains("\u{1B}[>5u"))
     #expect(disabledReads.value == 0)
   }
 
@@ -571,6 +593,7 @@ private final class SetBMockTerminalController: TerminalControlling {
 private final class SetBSpyInputSuspensionGate: TerminalInputSuspending {
   private let state = LockedBox<(engagements: Int, depth: Int, maxDepth: Int)>((0, 0, 0))
   private let replayStorage = LockedBox<[UInt8]>([])
+  let protocols = LockedBox<[TerminalKeyboardProtocol]>([])
 
   var replayed: [UInt8] { replayStorage.value }
   var engagements: Int { state.value.engagements }
@@ -580,6 +603,11 @@ private final class SetBSpyInputSuspensionGate: TerminalInputSuspending {
   func replayProbeInput(_ bytes: [UInt8]) {
     #expect(isSuspended, "probe bytes may only be replayed inside a suspension window")
     replayStorage.withLock { $0.append(contentsOf: bytes) }
+  }
+
+  func replayProbeInput(_ bytes: [UInt8], keyboardProtocol: TerminalKeyboardProtocol) {
+    protocols.withLock { $0.append(keyboardProtocol) }
+    replayProbeInput(bytes)
   }
 
   func withInputSuspended<T>(_ body: () throws -> T) rethrows -> T {

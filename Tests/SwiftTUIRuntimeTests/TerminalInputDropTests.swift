@@ -114,9 +114,17 @@ struct TerminalInputDropTests {
       parser.reportDrops(to: mailbox)
     }
     #expect(mailbox.pending.compactMap(\.detail) == ["6 bytes", "\\x1b]52, 13 bytes"])
+    for prefix in ["\u{1B}]", "\u{1B}P", "\u{1B}^", "\u{1B}_"] {
+      let privateMailbox = RuntimeIssueMailbox.Contents()
+      _ = parser.feed(Array((prefix + "secret1234").utf8))
+      _ = parser.flush()
+      parser.reportDrops(to: privateMailbox)
+      let detail = privateMailbox.pending.first?.detail
+      #expect(detail?.contains("secret") == false)
+    }
   }
 
-  @Test("the injected reader reports each reason once, with the first bytes and a count")
+  @Test("the injected reader counts reports and redacts CSI text parameters")
   func injectedReader() throws {
     let mailbox = RuntimeIssueMailbox.Contents()
     let reader = RuntimeIssueMailbox.$substitute.withValue(mailbox) {
@@ -133,7 +141,7 @@ struct TerminalInputDropTests {
     #expect(
       issues.map(\.reason?.rawValue)
         == ["malformedParameter", "invalidUTF8", "unterminatedSequence"])
-    #expect(issues.map(\.detail) == ["\\x1b[97;0u", "\\xff", "\\x1b[1;2"])
+    #expect(issues.map(\.detail) == ["7 CSI bytes", "\\xff", "5 CSI bytes"])
     #expect(mailbox.takeRepeats().map(\.repeatCount) == [5])
   }
 

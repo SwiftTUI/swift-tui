@@ -82,7 +82,15 @@ import SwiftTUICore
         inputCodePage: GetConsoleCP(),
         outputCodePage: GetConsoleOutputCP()
       )
+      try unsafe Self.applyRawMode(snapshot, input: inputHandle, output: outputHandle)
+      return snapshot
+    }
 
+    /// A console can disconnect between the mode queries and the writes.
+    /// No exit cleanup owns this snapshot until startup succeeds.
+    static func applyRawMode(
+      _ snapshot: TerminalModeSnapshot, input: HANDLE?, output: HANDLE?
+    ) throws {
       // ENABLE_VIRTUAL_TERMINAL_INPUT makes the console translate special
       // keys into the VT sequences TerminalInputParser already understands.
       // Clearing ENABLE_PROCESSED_INPUT delivers Ctrl+C as byte 0x03, which
@@ -90,7 +98,7 @@ import SwiftTUICore
       // (or mouse input is swallowed by the selection UI) requires
       // ENABLE_EXTENDED_FLAGS to be set in the same call.
       let rawInputMode =
-        (inputMode
+        (snapshot.consoleInputMode
           & ~DWORD(
             ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_PROCESSED_INPUT
               | ENABLE_QUICK_EDIT_MODE))
@@ -102,21 +110,28 @@ import SwiftTUICore
       // DISABLE_NEWLINE_AUTO_RETURN is deferred end-of-line wrap (the xterm
       // "pending wrap"), which makes the bottom-right cell paintable.
       let rawOutputMode =
-        outputMode
+        snapshot.consoleOutputMode
         | DWORD(
           ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING
             | DISABLE_NEWLINE_AUTO_RETURN)
 
-      guard unsafe SetConsoleMode(inputHandle, rawInputMode),
-        unsafe SetConsoleMode(outputHandle, rawOutputMode)
-      else {
+      guard unsafe SetConsoleMode(input, rawInputMode) else {
         throw TerminalHostError.failedToSetAttributes(errno: lastWin32Errno())
+      }
+      guard unsafe SetConsoleMode(output, rawOutputMode) else {
+        let code = lastWin32Errno()
+        _ = unsafe SetConsoleMode(input, snapshot.consoleInputMode)
+        throw TerminalHostError.failedToSetAttributes(errno: code)
       }
       // Code pages are a property of the console object, not the process:
       // they outlive us and leak into the parent shell unless restored.
-      SetConsoleCP(UINT(CP_UTF8))
-      SetConsoleOutputCP(UINT(CP_UTF8))
-      return snapshot
+      guard SetConsoleCP(UINT(CP_UTF8)), SetConsoleOutputCP(UINT(CP_UTF8)) else {
+        let code = lastWin32Errno()
+        _ = unsafe SetConsoleMode(input, snapshot.consoleInputMode)
+        _ = unsafe SetConsoleMode(output, snapshot.consoleOutputMode)
+        if snapshot.inputCodePage != 0 { SetConsoleCP(snapshot.inputCodePage) }
+        throw TerminalHostError.failedToSetAttributes(errno: code)
+      }
     }
 
     func restore(_ snapshot: TerminalModeSnapshot, input: Int32, output: Int32) throws {
@@ -323,39 +338,131 @@ import SwiftTUICore
           return
         }
       }
-      guard unit != 0 else {
-        // With ENABLE_VIRTUAL_TERMINAL_INPUT, special keys arrive as runs
-        // of character-bearing records; a bare virtual-key press with no
-        // character (a lone modifier) contributes nothing to the stream.
+      if isKeyDown, appendConsoleChord(key, unit: unit, into: &bytes) {
+        state.pendingHighSurrogate = nil
         return
       }
+      // Ignore bare modifier records. VT control runs, Alt+numpad and
+      // layout-resolved Unicode continue through the ordinary byte stream.
+      guard unit != 0 else { return }
 
-      var scalars: [Unicode.Scalar] = []
+      if (0xD800...0xDBFF).contains(unit) {
+        state.pendingHighSurrogate = unit
+        return
+      }
+      let scalar: Unicode.Scalar?
       if let high = state.pendingHighSurrogate {
         state.pendingHighSurrogate = nil
         if unit >= 0xDC00, unit <= 0xDFFF {
           let combined = 0x10000 + (UInt32(high - 0xD800) << 10) + UInt32(unit - 0xDC00)
-          if let scalar = Unicode.Scalar(combined) {
-            scalars.append(scalar)
-          }
-        } else if let scalar = Unicode.Scalar(UInt32(unit)) {
+          scalar = Unicode.Scalar(combined)
+        } else {
           // Unpaired high surrogate: drop it, keep the new unit.
-          scalars.append(scalar)
+          scalar = Unicode.Scalar(UInt32(unit))
         }
-      } else if unit >= 0xD800, unit <= 0xDBFF {
-        state.pendingHighSurrogate = unit
-        return
-      } else if let scalar = Unicode.Scalar(UInt32(unit)) {
-        scalars.append(scalar)
+      } else {
+        scalar = Unicode.Scalar(UInt32(unit))
       }
 
-      guard !scalars.isEmpty else { return }
-      let repeatCount = max(1, Int(key.wRepeatCount))
-      for _ in 0..<repeatCount {
-        for scalar in scalars {
-          bytes.append(contentsOf: Array(String(scalar).utf8))
+      guard let scalar else { return }
+      let encoded = String(scalar).utf8
+      for _ in 0..<max(1, Int(key.wRepeatCount)) {
+        bytes.append(contentsOf: encoded)
+      }
+    }
+
+    private func modifierMask(_ flags: DWORD) -> Int {
+      var mask = 0
+      if flags & DWORD(SHIFT_PRESSED) != 0 { mask |= 1 }
+      if flags & DWORD(LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED) != 0 { mask |= 2 }
+      if flags & DWORD(LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED) != 0 { mask |= 4 }
+      return mask
+    }
+
+    /// Some consoles deliver a native record instead of translating a key
+    /// into VT. Keep the extra information in one unambiguous envelope.
+    /// Runs translated already (zero VK or nonzero arrow characters) must
+    /// pass through byte for byte, with no duplicate synthetic key.
+    private func appendConsoleChord(
+      _ key: KEY_EVENT_RECORD, unit: UInt16, into bytes: inout [UInt8]
+    ) -> Bool {
+      let vk = Int32(key.wVirtualKeyCode)
+      guard vk != 0, vk != VK_PACKET, !(0xD800...0xDFFF).contains(unit) else { return false }
+      let state = key.dwControlKeyState
+      let mask = modifierMask(state)
+      let printable = unit >= 32 && !(127...159).contains(unit)
+      // AltGr commonly appears as synthetic Left Ctrl + Right Alt. Its
+      // printable result is a text commit, never an application shortcut.
+      if printable && state & DWORD(RIGHT_ALT_PRESSED) != 0 && state & DWORD(LEFT_CTRL_PRESSED) != 0
+      {
+        return false
+      }
+      let code: String
+      var final = "u"
+      switch vk {
+      case VK_BACK: code = "127"
+      case VK_TAB: code = "9"
+      case VK_RETURN: code = "13"
+      case VK_ESCAPE: code = "27"
+      case VK_SPACE where mask & 6 != 0: code = "32"
+      case 0x41...0x5A where mask & 6 != 0:
+        // Ctrl+I and Ctrl+M can share their Unicode units with Tab and
+        // Return. A native VK identifies the actual chord.
+        let base = vk + 32
+        if printable && unit > 127 {
+          code = "\(unit)::\(base)"
+        } else {
+          code = String(base)
+        }
+      case 0x30...0x39 where mask & 6 != 0:
+        code = String(vk)
+      default:
+        guard unit == 0 else { return false }
+        switch vk {
+        case VK_LEFT:
+          code = "1"
+          final = "D"
+        case VK_RIGHT:
+          code = "1"
+          final = "C"
+        case VK_UP:
+          code = "1"
+          final = "A"
+        case VK_DOWN:
+          code = "1"
+          final = "B"
+        case VK_HOME:
+          code = "1"
+          final = "H"
+        case VK_END:
+          code = "1"
+          final = "F"
+        case VK_INSERT:
+          code = "2"
+          final = "~"
+        case VK_DELETE:
+          code = "3"
+          final = "~"
+        case VK_PRIOR:
+          code = "5"
+          final = "~"
+        case VK_NEXT:
+          code = "6"
+          final = "~"
+        case VK_F1...VK_F24: code = String(57364 + vk - VK_F1)
+        default: return false
         }
       }
+      var encoded = mask
+      if state & DWORD(CAPSLOCK_ON) != 0 { encoded |= 64 }
+      if state & DWORD(NUMLOCK_ON) != 0 { encoded |= 128 }
+      let prefix = "\u{1B}[\(code);\(encoded + 1)"
+      bytes.append(contentsOf: (prefix + final).utf8)
+      if key.wRepeatCount > 1 {
+        let repeated = (prefix + ":2" + final).utf8
+        for _ in 1..<Int(key.wRepeatCount) { bytes.append(contentsOf: repeated) }
+      }
+      return true
     }
 
     /// Legacy conhost delivers mouse input as `MOUSE_EVENT_RECORD`s (Windows
@@ -374,7 +481,8 @@ import SwiftTUICore
       let buttons = mouse.dwButtonState
 
       func emit(_ code: Int, pressed: Bool) {
-        let sequence = "\u{1B}[<\(code);\(column);\(row)\(pressed ? "M" : "m")"
+        let modified = code | (modifierMask(mouse.dwControlKeyState) << 2)
+        let sequence = "\u{1B}[<\(modified);\(column);\(row)\(pressed ? "M" : "m")"
         bytes.append(contentsOf: Array(sequence.utf8))
       }
 

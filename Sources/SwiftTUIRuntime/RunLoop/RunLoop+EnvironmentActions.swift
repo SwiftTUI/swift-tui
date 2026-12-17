@@ -69,26 +69,25 @@ extension RunLoop {
   /// Live `clipboardWrite` action. Returns `false` when the text did not reach
   /// the host's clipboard, and reports why.
   package func runtimeClipboardWriteAction() -> ClipboardWriteAction {
-    ClipboardWriteAction(
-      snapshotLabel: "ClipboardWriteAction.runtime",
-      isPlaceholder: false
-    ) { [weak self] text in
-      guard let self else { return false }
+    ClipboardWriteAction { [weak self] text in
+      guard let self else { return .failed }
       do {
         guard !terminalHandoffInProgress else { throw ClipboardFailure(.terminalHandoff) }
         guard let clipboardHost = host as? any ClipboardWritingHost else {
           throw ClipboardFailure(.noClipboard)
         }
-        guard try clipboardHost.writeClipboard(text) else {
+        let outcome = try editorClipboardWrite(text, to: clipboardHost)
+        guard outcome != .failed else {
           throw ClipboardFailure(.refused, detail: "\(text.utf8.count) bytes")
         }
-        return true
+        return outcome
       } catch {
         // recovery-reported: clipboard.writeFailed
+        let failure = ClipboardFailure(error)
         reportRuntimeIssue(
-          ClipboardFailure(error).issue(
+          failure.issue(
             code: .Clipboard.writeFailed, message: "The text did not reach the clipboard."))
-        return false
+        return failure.editorOutcome
       }
     }
   }
@@ -98,22 +97,28 @@ extension RunLoop {
   package func runtimeClipboardReadAction() -> ClipboardReadAction {
     ClipboardReadAction(
       snapshotLabel: "ClipboardReadAction.runtime",
-      isPlaceholder: false
-    ) { [weak self] in
-      guard let self else { return nil }
-      do {
-        guard !terminalHandoffInProgress else { throw ClipboardFailure(.terminalHandoff) }
-        guard let clipboardHost = host as? any ClipboardReadingHost else {
-          throw ClipboardFailure(.noClipboard)
-        }
-        return try clipboardHost.readClipboard()
-      } catch {
-        // recovery-reported: clipboard.readFailed
-        reportRuntimeIssue(
-          ClipboardFailure(error).issue(
-            code: .Clipboard.readFailed, message: "The clipboard could not be read."))
-        return nil
+      isPlaceholder: false,
+      primary: { [weak self] in
+        guard case .text(let text) = self?.readClipboard(primary: true) else { return nil }
+        return text
+      },
+      editorOutcome: { [weak self] in self?.readClipboard(primary: false) ?? .failed })
+  }
+
+  private func readClipboard(primary: Bool) -> EditorClipboardOutcome {
+    do {
+      guard !terminalHandoffInProgress else { throw ClipboardFailure(.terminalHandoff) }
+      guard let clipboardHost = host as? any ClipboardReadingHost else {
+        throw ClipboardFailure(.noClipboard)
       }
+      let value = try primary ? clipboardHost.readPrimarySelection() : clipboardHost.readClipboard()
+      return value.map(EditorClipboardOutcome.text) ?? .failed
+    } catch {
+      // recovery-reported: clipboard.readFailed
+      let failure = ClipboardFailure(error)
+      reportRuntimeIssue(
+        failure.issue(code: .Clipboard.readFailed, message: "The clipboard could not be read."))
+      return failure.editorOutcome
     }
   }
 

@@ -9,6 +9,20 @@ import Testing
 struct HostActionFailureTests {
   private struct Broken: Error {}
 
+  @Test("The editor distinguishes permission, timeout, text and primary selection outcomes")
+  func editorClipboardResults() {
+    let denied = makeLoop(
+      ActionHost(
+        write: .failure(ClipboardFailure(.permissionDenied)),
+        read: .failure(ClipboardFailure(.timedOut))))
+    #expect(denied.runtimeClipboardWriteAction().editorOutcome("keep") == .denied)
+    #expect(denied.runtimeClipboardReadAction().editorOutcome() == .timeout)
+    let local = makeLoop(ActionHost(read: .success("local")))
+    #expect(local.runtimeClipboardReadAction().editorOutcome() == .text("local"))
+    #expect(local.runtimeClipboardReadAction().primary() == "primary")
+    #expect(local.reportedRuntimeIssues.isEmpty)
+  }
+
   @Test("a clipboard write that the host cannot do answers false")
   func clipboardWrite() {
     for (host, reason) in [
@@ -135,5 +149,6 @@ private final class ActionHost: BareHost, ClipboardWritingHost, ClipboardReading
   }
   func writeClipboard(_ text: String) throws -> Bool { try write.get() }
   func readClipboard() throws -> String? { try read.get() }
+  func readPrimarySelection() throws -> String? { "primary" }
   func openLinkInHost(_ destination: LinkDestination) -> Bool { false }
 }

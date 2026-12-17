@@ -18,6 +18,11 @@ package struct AccessibilityRuntimePolicy: Equatable, Sendable {
       return nil
     }
 
+    if let viewport = snapshot.textInputViewports[focusedIdentity],
+      let point = node.cursorAnchor, !viewport.clippedViewportRect.contains(point)
+    {
+      return nil
+    }
     return node.cursorAnchor ?? node.rect.origin
   }
 }

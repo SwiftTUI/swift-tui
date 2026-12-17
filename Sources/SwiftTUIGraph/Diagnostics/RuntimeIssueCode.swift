@@ -102,6 +102,8 @@ extension RuntimeIssue {
     }
 
     public enum Input {
+      /// An explicit submit shortcut lacks an enclosing submit handler.
+      public static let missingSubmitAction = Code(rawValue: "input.missingSubmitAction")
       /// A read of the scene's input failed, so the input ended as if it had
       /// reached its end. The detail holds the `errno`.
       public static let readFailed = Code(rawValue: "input.readFailed")

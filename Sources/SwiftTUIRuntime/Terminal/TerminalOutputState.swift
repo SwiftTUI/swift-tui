@@ -100,6 +100,7 @@ import Synchronization
       var activeBudget: TerminalWriteBudget?
       var lastCommittedSequence: UInt64 = 0
       var pendingError: TerminalHostError?
+      var incompleteSynchronizedFrame = false
     }
 
     private let controller: any TerminalControlling
@@ -191,6 +192,12 @@ import Synchronization
       queue.sync {}
     }
 
+    /// A failed write may have sent the opener and lost the terminator.
+    /// Reading the pending error does not settle the terminal's mode.
+    var needsSynchronizedOutputReset: Bool {
+      state.withLock { $0.incompleteSynchronizedFrame }
+    }
+
     func finishWithin(_ duration: Duration) {
       state.withLock { state in
         if let active = state.activeBudget {
@@ -246,6 +253,13 @@ import Synchronization
           if let sequence = frame.sequence {
             state.lastCommittedSequence = sequence
           }
+          // Teardown only observes this after the writer joins. A fresh
+          // synchronized frame closes the mode unless its own write fails.
+          if state.incompleteSynchronizedFrame,
+            frame.output.hasPrefix(TerminalEscapeSequences.beginSynchronizedOutput)
+          {
+            state.incompleteSynchronizedFrame = false
+          }
           return (frame, output)
         }
 
@@ -274,6 +288,9 @@ import Synchronization
         state.supplementalOutput = ""
         state.activeBudget = nil
         state.pendingError = error
+        if frame.output.hasPrefix(TerminalEscapeSequences.beginSynchronizedOutput) {
+          state.incompleteSynchronizedFrame = true
+        }
       }
       recordSupersessionIfNeeded(of: superseded)
       recordOutcome(of: frame, outcome: .failed, writtenAt: nil)

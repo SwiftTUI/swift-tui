@@ -1,0 +1,61 @@
+[
+  {
+    "name": "terminal row selection",
+    "width": 4, "text": "abcdef", "anchor": 2, "head": 2,
+    "inputs": [
+      { "dialect": "kitty", "bytes": "\u001b[1;9D\u001b[1;10C" },
+      { "dialect": "classic", "bytes": "\u001b[H\u001b[1;2F" },
+      { "dialect": "classic", "bytes": "\u0007Row Start\r\u0007Start Selection\r\u0005" },
+      { "dialect": "windows", "bytes": "\u001b[H\u001b[1;2F" },
+      { "dialect": "apple", "keys": [["Left", "command"], ["Right", "shift", "command"]] },
+      { "dialect": "desktop", "keys": [["Home"], ["End", "shift"]] }
+    ],
+    "result": {
+      "text": "abcdef", "anchor": 0, "head": 4, "upstream": true,
+      "x": 3, "y": 0, "utf16Anchor": 0, "utf16Head": 4, "handled": true
+    }
+  },
+  {
+    "name": "insert at a fully occupied row edge",
+    "width": 4, "text": "abcdef", "anchor": 2, "head": 2,
+    "inputs": [
+      { "dialect": "kitty", "bytes": "\u001b[1;9C!" },
+      { "dialect": "classic", "bytes": "\u0005!" },
+      { "dialect": "windows", "bytes": "\u001b[F!" },
+      { "dialect": "apple", "keys": [["Right", "command"], ["!"]] },
+      { "dialect": "desktop", "keys": [["End"], ["!"]] }
+    ],
+    "result": {
+      "text": "abcd!ef", "anchor": 5, "head": 5, "upstream": false,
+      "x": 1, "y": 1, "utf16Anchor": 5, "utf16Head": 5, "handled": true
+    }
+  },
+  {
+    "name": "reverse selection across a surrogate pair and a decomposed cluster",
+    "width": 9, "text": "a😀e\u0301z", "anchor": 3, "head": 3,
+    "inputs": [
+      { "dialect": "kitty", "bytes": "\u001b[1;2D\u001b[1;2D" },
+      { "dialect": "classic", "bytes": "\u001b[1;2D\u001b[1;2D" },
+      { "dialect": "windows", "bytes": "\u001b[1;2D\u001b[1;2D" },
+      { "dialect": "apple", "keys": [["Left", "shift"], ["Left", "shift"]] },
+      { "dialect": "desktop", "keys": [["Left", "shift"], ["Left", "shift"]] }
+    ],
+    "result": {
+      "text": "a😀e\u0301z", "anchor": 3, "head": 1, "upstream": false,
+      "x": 1, "y": 0, "utf16Anchor": 5, "utf16Head": 1, "handled": true
+    }
+  },
+  {
+    "name": "a combined modifier does not fall back to either individual modifier",
+    "width": 8, "text": "abc", "anchor": 1, "head": 1,
+    "inputs": [
+      { "dialect": "kitty", "bytes": "\u001b[1;13D" },
+      { "dialect": "apple", "keys": [["Left", "ctrl", "command"]] },
+      { "dialect": "desktop", "keys": [["Left", "ctrl", "command"]] }
+    ],
+    "result": {
+      "text": "abc", "anchor": 1, "head": 1, "upstream": false,
+      "x": 1, "y": 0, "utf16Anchor": 1, "utf16Head": 1, "handled": false
+    }
+  }
+]

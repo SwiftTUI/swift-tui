@@ -46,12 +46,14 @@ extension RunLoop {
     let ingressDiagnostics = ingressDiagnostics
     var inputTask: Task<Void, Never>?
     var signalTask: Task<Void, Never>?
-    let deadlineState = DeadlineWakeState()
     // A pulling reader (the WASI stdin ring) is drained synchronously by the
     // run loop and by the reader's own idle poll; the stream adapter stays
     // for blocking readers. Exactly one delivery path per reader (plan
     // 2026-09-24-001 §4D, STUI-618).
     let pullingReader = terminalInputReader as? any SynchronousInputPulling
+    let deadlineState = DeadlineWakeState(
+      polling: pullingReader?.pollsDeadlines == true
+        && !(terminalInputReader is any ScopedInputReading))
 
     // The buffer and scheduler own the work; wake tokens carry no payload.
     // One pending wake suffices, including bursts during an in-flight frame.
@@ -74,15 +76,16 @@ extension RunLoop {
           completion.streamFinished(continuation)
         }
       } else if let pullingReader {
+        let receive: @MainActor @Sendable (RuntimeEvent) -> Void = { event in
+          renderSuspensionDiagnostics.recordInputEventQueuedIfSuspended()
+          if buffer.enqueue(event) { continuation.yield() }
+          ingressDiagnostics.recordPumpEnqueue(depth: buffer.pendingBatchCount())
+        }
         pullingReader.installPullDelivery(
           InputPullDeliverySink(
-            deliver: { event in
-              renderSuspensionDiagnostics.recordInputEventQueuedIfSuspended()
-              if buffer.enqueue(.input(event)) {
-                continuation.yield()
-              }
-              ingressDiagnostics.recordPumpEnqueue(depth: buffer.pendingBatchCount())
-            },
+            deliver: { event in receive(.input(event)) },
+            deliverScoped: receive,
+            nextPollDelay: { deadlineState.nextPollDelay(maximum: $0) },
             inputEnded: {
               if buffer.enqueue(.inputEnded) {
                 continuation.yield()

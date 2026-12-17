@@ -166,16 +166,12 @@ struct AdversarialSetBWebHostTests {
       if case .key(let press) = event { return press }
       return nil
     }
-    #expect(presses.count == 4, "\(events)")
-    #expect(presses.first == KeyPress(.character("A"), modifiers: []))
+    // Neither negative nor high-bit masks may become unmodified typing.
     #expect(
-      presses.dropFirst().first == KeyPress(.character("A"), modifiers: [.shift, .alt, .ctrl]))
-    #expect(presses.dropFirst(2).first == KeyPress(.functionKey(1)))
-    let clamped = presses.last
-    #expect(clamped?.key == .character("A"))
-    do {
-      #expect((clamped?.modifiers.rawValue ?? 0) & ~0b111 == 0, "\(String(describing: clamped))")
-    }
+      presses == [
+        KeyPress(.character("A"), modifiers: [.shift, .alt, .ctrl]),
+        KeyPress(.functionKey(1)),
+      ], "\(events)")
     await client.shutdown()
   }
 

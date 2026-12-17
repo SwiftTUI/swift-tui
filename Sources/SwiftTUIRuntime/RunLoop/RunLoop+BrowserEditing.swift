@@ -1,0 +1,237 @@
+import SwiftTUICore
+
+/// Only a negotiated host supplies a connection. Its reader and presenter
+/// share the same lease. A retired lease never authorizes another operation.
+package struct BrowserEditingConnection: Sendable {
+  package let lease: InputConnectionLease
+  package let convention: TextEditingConvention
+
+  package init(lease: InputConnectionLease, convention: TextEditingConvention) {
+    self.lease = lease
+    self.convention = convention
+  }
+}
+
+package protocol BrowserEditingHost: AnyObject {
+  var browserEditingConnection: BrowserEditingConnection? { get }
+}
+
+@MainActor
+struct BrowserEditingState {
+  struct Focus: Equatable {
+    let identity: Identity?
+    let owner: ViewNodeID?
+    let documentID: ObjectIdentifier?
+    let target: String
+    let capture: Set<KeyPress>
+    let panelActive: Bool
+    let modalScope: [Identity]?
+  }
+
+  var lease: InputConnectionLease?
+  var focus: Focus?
+  weak var editor: (any TextEditingEndpoint)?
+  var generation: UInt64 = 0
+  var acknowledged: UInt64 = 0
+  var accepted = true
+
+  mutating func retire() {
+    if let lease { editor?.retire(clientID: ObjectIdentifier(lease)) }
+    lease = nil
+    focus = nil
+    editor = nil
+    acknowledged = 0
+    accepted = true
+  }
+}
+
+extension RunLoop {
+  /// Computed only when presenting to a peer that negotiated this extension.
+  /// Candidate frames cannot issue generations or reset the acknowledgement.
+  func browserEditingSnapshot(for snapshot: SemanticSnapshot) -> BrowserEditingSnapshot? {
+    guard let connection = (host as? any BrowserEditingHost)?.browserEditingConnection,
+      connection.lease.isCurrent
+    else {
+      if browserEditing.lease != nil { browserEditing.retire() }
+      return nil
+    }
+    if browserEditing.lease !== connection.lease {
+      browserEditing.retire()
+      browserEditing.lease = connection.lease
+    }
+    let identity = focusTracker.currentFocusIdentity
+    let owner = focusTracker.currentFocusOwnerNodeID
+    let node = identity.flatMap { identity in
+      snapshot.accessibilityNodes.first {
+        $0.runtimeFocusIdentity == identity && $0.actionTarget != nil && !$0.hidden && $0.isEnabled
+      }
+    }
+    let endpoint = identity.flatMap { liveKeyHandlerRegistry.textEditor(identity: $0) }
+    let target = node?.actionTarget ?? "scene"
+    guard target.utf8.count <= HostContract.editingTargetBytes else {
+      browserEditing.retire()
+      return nil
+    }
+    let capture = browserCapture(
+      identity: identity, convention: connection.convention, snapshot: snapshot)
+    let focus = BrowserEditingState.Focus(
+      identity: identity, owner: owner, documentID: endpoint?.documentID,
+      target: target, capture: capture, panelActive: endpoint?.panelActive == true,
+      modalScope: snapshot.activeModalScopePath)
+    if focus != browserEditing.focus {
+      browserEditing.generation &+= 1
+      browserEditing.focus = focus
+    }
+    browserEditing.editor = endpoint
+    let role: AccessibilityRole?
+    if let node, let endpoint,
+      node.role == .secureField || node.role == .textField
+        || node.role == .textEditor, endpoint.isSecure == (node.role == .secureField)
+    {
+      role = node.role
+    } else {
+      role = nil
+    }
+    let request = endpoint?.clipboardRequest.flatMap { request in
+      guard role != nil, request.clientID == ObjectIdentifier(connection.lease),
+        endpoint?.isSecure == false || request.operation == .read
+      else { return nil as EditorClipboardRequest? }
+      return request
+    }
+    return BrowserEditingSnapshot(
+      target: target, generation: browserEditing.generation, revision: endpoint?.revision ?? 0,
+      acknowledged: browserEditing.acknowledged, accepted: browserEditing.accepted,
+      capture: capture.sorted(by: hostShortcutOrder), editor: role,
+      editable: endpoint?.isEditable == true && node?.properties?.readOnly != true
+        && node?.control?.actions.contains(.editText) == true,
+      panelActive: focus.panelActive, clipboard: request,
+      placement: role == nil || role == .secureField ? nil : node?.textInput,
+      client: connection.lease.editingClient)
+  }
+
+  private func browserCapture(
+    identity: Identity?, convention: TextEditingConvention, snapshot: SemanticSnapshot
+  ) -> Set<KeyPress> {
+    var result = Set<KeyPress>()
+    let commands = liveCommandRegistry.snapshot().keyCommandsByScope
+    for scope in commandDispatchScopePath() {
+      guard let table = commands[scope] else { continue }
+      for key in table.keys {
+        // Include disabled winners. The browser must not run a conflicting
+        // native action while the registry deliberately blocks the chord.
+        result.insert(KeyPress(key.key, modifiers: key.modifiers).shortcut)
+      }
+    }
+    if let identity {
+      let path = renderer.viewGraph.keyEventHostingPath(
+        from: identity, ownerNodeID: focusTracker.currentFocusOwnerNodeID,
+        ownerIdentity: focusTracker.currentFocusOwnerIdentity,
+        stoppingAt: snapshot.focusRegions.first(where: {
+          $0.identity == identity
+        })?.modalFocusScopePath?.last)
+      for ancestor in path {
+        let keys = liveKeyHandlerRegistry.capturedKeys(identity: ancestor, convention: convention)
+        for key in keys { result.insert(key.shortcut) }
+      }
+    }
+    return result
+  }
+
+  /// Revalidate at dispatch, after the host reader, pump and any intervening
+  /// focus changes. A rejected record still requests an authoritative frame.
+  func dispatchBrowserEditing(
+    _ input: BrowserEditingInput, lease: InputConnectionLease
+  ) -> RunLoopExitReason? {
+    guard lease.isCurrent, lease === browserEditing.lease,
+      let connection = (host as? any BrowserEditingHost)?.browserEditingConnection,
+      connection.lease === lease
+    else { return nil }
+    scheduler.requestInput()
+    guard input.sequence > browserEditing.acknowledged else { return nil }
+    browserEditing.acknowledged = input.sequence
+    browserEditing.accepted = false
+    guard let focus = browserEditing.focus,
+      input.generation == browserEditing.generation,
+      input.target.utf8.elementsEqual(focus.target.utf8),
+      focus.identity == (pendingKeyFocus?.identity ?? focusTracker.currentFocusIdentity),
+      focus.owner == (pendingKeyFocus?.ownerNodeID ?? focusTracker.currentFocusOwnerNodeID),
+      focus.modalScope == routingSemanticSnapshot.activeModalScopePath
+    else { return nil }
+
+    let endpoint = focus.identity.flatMap { liveKeyHandlerRegistry.textEditor(identity: $0) }
+    guard endpoint?.documentID == focus.documentID else { return nil }
+    if case .key(let key) = input.operation {
+      // The canvas can supply an ordinary key without an explicit binding.
+      // A modified shortcut must be owned by this generation, whether
+      // matched by logical character or by the alternate keyboard layout.
+      guard key.metadata.convention == connection.convention,
+        key.modifiers.subtracting(.shift).isEmpty || focus.capture.contains(key.shortcut)
+          || key.alternateShortcut.map(focus.capture.contains) == true
+      else { return nil }
+      browserEditing.accepted = true
+      return handleKeyPress(key)
+    }
+    guard let identity = focus.identity, let endpoint,
+      let node = presentedSemanticSnapshot.accessibilityNodes.first(where: {
+        $0.actionTarget == focus.target && $0.runtimeFocusIdentity == identity
+      }),
+      let actions = node.control?.actions, node.isEnabled, !node.hidden,
+      endpoint.isSecure == (node.role == .secureField),
+      focusTracker.focusRegions.contains(where: {
+        $0.identity == identity && $0.ownerNodeID == node.viewNodeID
+      })
+    else { return nil }
+    let editable =
+      endpoint.isEditable && node.properties?.readOnly != true
+      && actions.contains(.editText)
+    let selectable = actions.contains(.selectText) && !endpoint.isSecure
+    let before = schedulerInvalidationRequestGeneration()
+    let applied: Bool
+    switch input.operation {
+    case .key: return nil
+    case .edit(let edit):
+      guard endpoint.revision == edit.revision,
+        endpoint.panelActive
+          ? edit.phase == .insert : (edit.phase == .selection ? selectable : editable)
+      else { return nil }
+      if let drop = edit.dropLocation {
+        guard !endpoint.isSecure, !endpoint.panelActive, node.rect.contains(drop) else {
+          return nil
+        }
+      }
+      applied = endpoint.apply(edit)
+    case .command(let command, let revision):
+      guard endpoint.revision == revision else { return nil }
+      switch command {
+      case .menu: guard !endpoint.isSecure else { return nil }
+      case .selectAll, .copy: guard selectable else { return nil }
+      case .undo, .redo, .cut: guard editable, !endpoint.isSecure else { return nil }
+      case .paste, .insertNewline, .submit: guard editable else { return nil }
+      }
+      applied = endpoint.performHostCommand(command)
+    case .clipboard(let id, let outcome):
+      guard let request = endpoint.clipboardRequest, request.id == id,
+        request.clientID == ObjectIdentifier(lease)
+      else { return nil }
+      switch (request.operation, outcome) {
+      case (.read, .confirmed), (.copy, .text), (.cut, .text): return nil
+      case (.read, .text): guard editable else { return nil }
+      case (.cut, .confirmed): guard editable, !endpoint.isSecure else { return nil }
+      default: break
+      }
+      applied = endpoint.completeClipboard(id: id, outcome: outcome)
+    }
+    browserEditing.accepted = applied
+    if applied {
+      recordFollowUpInvalidation(
+        for: identity, schedulerInvalidationGenerationBeforeDispatch: before)
+    }
+    return nil
+  }
+}
+
+private func hostShortcutOrder(_ lhs: KeyPress, _ rhs: KeyPress) -> Bool {
+  if lhs.modifiers != rhs.modifiers { return lhs.modifiers.rawValue < rhs.modifiers.rawValue }
+  if case .character(let a) = lhs.key, case .character(let b) = rhs.key { return a < b }
+  return lhs.key.hostName < rhs.key.hostName
+}

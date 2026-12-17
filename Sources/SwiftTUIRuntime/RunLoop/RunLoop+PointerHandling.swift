@@ -6,6 +6,10 @@ extension RunLoop {
     _ mouseEvent: MouseEvent
   ) {
     lastPointerLocation = mouseEvent.location
+    let sample = PointerSampleMetadata(
+      modifiers: mouseEvent.modifiers, pointerID: mouseEvent.pointerID,
+      clickCount: mouseEvent.clickCount, isTouch: mouseEvent.isTouch,
+      geometryRevision: mouseEvent.hostGeometryStamp?.revision.rawValue)
     // Deliberate pointer actions supersede the pending keyboard traversal
     // record. Passive hover and host cancellation can race the frame that
     // resolves the traversal's landing, so preserve keyboard intent for both.
@@ -28,21 +32,25 @@ extension RunLoop {
     }
     switch mouseEvent.kind {
     case .down(let button):
-      handleMouseDown(button, location: mouseEvent.location, timestamp: mouseEvent.timestamp)
+      handleMouseDown(
+        button, location: mouseEvent.location, timestamp: mouseEvent.timestamp, sample: sample)
     case .up(let button):
-      handleMouseUp(button, location: mouseEvent.location, timestamp: mouseEvent.timestamp)
+      handleMouseUp(
+        button, location: mouseEvent.location, timestamp: mouseEvent.timestamp, sample: sample)
     case .cancelled:
       cancelPointerInteraction()
     case .moved:
-      handleMouseMove(location: mouseEvent.location, timestamp: mouseEvent.timestamp)
+      handleMouseMove(
+        location: mouseEvent.location, timestamp: mouseEvent.timestamp, sample: sample)
     case .dragged(let button):
-      handleMouseDrag(button, location: mouseEvent.location, timestamp: mouseEvent.timestamp)
+      handleMouseDrag(
+        button, location: mouseEvent.location, timestamp: mouseEvent.timestamp, sample: sample)
     case .scrolled(let deltaX, let deltaY):
       handleMouseScroll(
         deltaX: deltaX,
         deltaY: deltaY,
         location: mouseEvent.location,
-        timestamp: mouseEvent.timestamp
+        timestamp: mouseEvent.timestamp, sample: sample
       )
     }
   }
@@ -64,17 +72,29 @@ extension RunLoop {
   package func handleMouseDown(
     _ button: MouseButton,
     location: PointerLocation,
-    timestamp: MonotonicInstant = .now()
+    timestamp: MonotonicInstant = .now(),
+    sample: PointerSampleMetadata = .init()
   ) {
-    guard button == .primary else {
-      return
-    }
-
     let hitTarget = hitTarget(at: location)
 
     guard let hitTarget else {
       pointerInteraction.reset()
       setPressedIdentity(nil)
+      return
+    }
+
+    if button != .primary {
+      // Auxiliary buttons invoke the editor directly. They must never
+      // arm a generic control or synthesize a primary release activation.
+      guard let identity = hitTarget.focusIdentity,
+        liveKeyHandlerRegistry.textEditor(identity: identity) != nil
+      else { return }
+      let outcome = dispatchPointerEvent(
+        preferredRoute: primaryRoute(for: identity), identity: identity,
+        event: .init(
+          kind: .down(button == .middle ? .middle : .secondary), location: location,
+          targetRect: hitTarget.region.rect, timestamp: timestamp, sample: sample))
+      if outcome.wantsPointerStream { _ = focusTracker.setFocus(to: identity) }
       return
     }
 
@@ -97,7 +117,7 @@ extension RunLoop {
       targetRect: hitTarget.region.rect,
       scrollContext: scrollContext(for: hitTarget.region.identity),
       namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
-      timestamp: timestamp
+      timestamp: timestamp, sample: sample
     )
 
     let dispatch = dispatchPointerEventResolvingHandler(
@@ -148,7 +168,8 @@ extension RunLoop {
   package func handleMouseUp(
     _ button: MouseButton,
     location: PointerLocation,
-    timestamp: MonotonicInstant = .now()
+    timestamp: MonotonicInstant = .now(),
+    sample: PointerSampleMetadata = .init()
   ) {
     guard button == .primary else {
       return
@@ -177,7 +198,7 @@ extension RunLoop {
             targetRect: region.rect,
             scrollContext: scrollContext(for: region.identity),
             namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
-            timestamp: timestamp
+            timestamp: timestamp, sample: sample
           )
         )
       )
@@ -238,7 +259,7 @@ extension RunLoop {
           targetRect: region.rect,
           scrollContext: scrollContext(for: region.identity),
           namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
-          timestamp: timestamp
+          timestamp: timestamp, sample: sample
         )
       )
     )
@@ -344,16 +365,18 @@ extension RunLoop {
 
   package func handleMouseMove(
     location: PointerLocation,
-    timestamp: MonotonicInstant = .now()
+    timestamp: MonotonicInstant = .now(),
+    sample: PointerSampleMetadata = .init()
   ) {
     updatePointerHover(at: location)
 
-    handleArmedPointerDrag(location: location, timestamp: timestamp)
+    handleArmedPointerDrag(location: location, timestamp: timestamp, sample: sample)
   }
 
   private func handleArmedPointerDrag(
     location: PointerLocation,
-    timestamp: MonotonicInstant
+    timestamp: MonotonicInstant,
+    sample: PointerSampleMetadata
   ) {
     guard pointerInteraction.armedRoute != nil else {
       return
@@ -377,7 +400,7 @@ extension RunLoop {
           targetRect: region.rect,
           scrollContext: scrollContext(for: region.identity),
           namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
-          timestamp: timestamp
+          timestamp: timestamp, sample: sample
         )
       )
       if dispatchOutcome.wantsPointerStream {
@@ -391,7 +414,8 @@ extension RunLoop {
   package func handleMouseDrag(
     _ button: MouseButton,
     location: PointerLocation,
-    timestamp: MonotonicInstant = .now()
+    timestamp: MonotonicInstant = .now(),
+    sample: PointerSampleMetadata = .init()
   ) {
     guard button == .primary else {
       return
@@ -425,20 +449,21 @@ extension RunLoop {
           targetRect: region.rect,
           scrollContext: scrollContext(for: region.identity),
           namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
-          timestamp: timestamp
+          timestamp: timestamp, sample: sample
         )
       )
       return
     }
 
-    handleArmedPointerDrag(location: location, timestamp: timestamp)
+    handleArmedPointerDrag(location: location, timestamp: timestamp, sample: sample)
   }
 
   package func handleMouseScroll(
     deltaX: Int,
     deltaY: Int,
     location: PointerLocation,
-    timestamp: MonotonicInstant = .now()
+    timestamp: MonotonicInstant = .now(),
+    sample: PointerSampleMetadata = .init()
   ) {
     // Content handlers get first refusal, including when an enclosing scroll
     // view is clamped. Keep scroll bodies out of this identity walk: explicit
@@ -457,7 +482,7 @@ extension RunLoop {
         targetRect: hitTarget.region.rect,
         scrollContext: scrollContext(for: hitTarget.region.identity),
         namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
-        timestamp: timestamp
+        timestamp: timestamp, sample: sample
       )
       // Without a scrollable route, retain ordinary identity bubbling. A
       // wheel modifier can itself occupy a non-overflowing scroll body's route.
@@ -508,7 +533,7 @@ extension RunLoop {
               contentBounds: scrollRoute.contentBounds
             ),
             namedCoordinateSpaces: routingSemanticSnapshot.namedCoordinateSpaces,
-            timestamp: timestamp
+            timestamp: timestamp, sample: sample
           ),
           includesPreferredScrollBody: true,
           visitedHandlerRoutes: &visitedHandlerRoutes

@@ -194,8 +194,17 @@ extension SemanticExtractor {
       accessibilityOwnsControlChrome(node)
       && !(frame.textRoute == .primitiveOwned
         && metadata.accessibilityRole == .progressBar)
-    let textRoute: AccessibilityTextRoute =
-      metadata.isAccessibilityContent || ownsControl ? .independent : frame.textRoute
+    let textRoute: AccessibilityTextRoute
+    if metadata.textInputAccessibilityCursorAnchor != nil,
+      node.layoutMetadata.textInputContentOwner != nil
+    {
+      // A scroll view normally reopens reading for its document. Here the
+      // owner already publishes the value and editing operations. Reading
+      // the projection again would repeat the text or expose a secure mask.
+      textRoute = .primitiveOwned
+    } else {
+      textRoute = metadata.isAccessibilityContent || ownsControl ? .independent : frame.textRoute
+    }
     if textRoute != .independent {
       state.survey.textRoutes[traversalOrdinal] = textRoute
     }

@@ -23,6 +23,43 @@
   @MainActor
   @Suite(.serialized)
   struct HostWireInputPullTests {
+    @Test("versioned keys stay scoped through pull delivery between legacy records")
+    func editingPullLease() throws {
+      let pipe = try NonblockingPipe()
+      let lease = InputConnectionLease()
+      let reader = HostWireInputReader(
+        fileDescriptor: pipe.readEnd,
+        wireCapabilities: .init(editingInputV2: true, editingConvention: .desktop), lease: lease)
+      let sequence = SequenceLedger()
+      reader.installPullDelivery(
+        .init(
+          deliver: { _ in Issue.record("Unexpected unscoped event") },
+          deliverScoped: { event in
+            #expect(event.lease === lease)
+            #expect(event.origin == .browser)
+            switch event.payload {
+            case .editing(let input):
+              guard case .key(let key) = input.operation else {
+                Issue.record("Wrong edit kind")
+                return
+              }
+              #expect(key == KeyPress(.return, modifiers: .command))
+              #expect(key.metadata.convention == .desktop)
+              sequence.append("submit")
+            case .input(.key(let key)):
+              if case .character(let c) = key.key { sequence.append(String(c)) }
+            default: Issue.record("Unexpected input")
+            }
+          },
+          inputEnded: {}, recordSourceRead: { _, _ in }))
+      defer { reader.uninstallPullDelivery() }
+      let record =
+        #"key2:{"sequence":"1","target":"editor","generation":"1","key":"return","modifiers":8,"phase":"press"}"#
+      try pipe.writeAll(Array("a\u{1e}\(record)\nb".utf8))
+      #expect(reader.pullPendingInput() == 3)
+      #expect(sequence.entries == ["a", "submit", "b"])
+    }
+
     @Test("one pull delivers every queued record in order, past the old 512-byte cap")
     func onePullDrainsTheWholeSource() throws {
       let pipe = try NonblockingPipe()
@@ -91,6 +128,7 @@
     func idlePollDeliversWithoutABoundaryPull() async throws {
       let pipe = try NonblockingPipe()
       let reader = HostWireInputReader(fileDescriptor: pipe.readEnd)
+      #expect(reader.pollsDeadlines)
       let recorder = PullRecorder()
       reader.installPullDelivery(recorder.sink)
       defer { reader.uninstallPullDelivery() }

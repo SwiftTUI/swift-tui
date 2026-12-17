@@ -54,13 +54,15 @@ private struct AccessibilityEmission {
 extension SemanticExtractor {
   func accessibilityNodesAndVisualLabelRoutes(
     from root: PlacedNode,
+    textInputViewports: [Identity: TextInputViewport] = [:],
     focusRegions: [FocusRegion],
     modalScopeIdentities: Set<Identity>? = nil
   ) -> (nodes: [AccessibilityNode], visualLabelRoutes: AccessibilityVisualLabelRoutes) {
     let focusIdentities = accessibilityFocusIdentities(from: focusRegions)
     let survey = accessibilityNamingSurvey(from: root, focusIdentities: focusIdentities)
     var emission = emittedAccessibilityNodes(
-      from: root, survey: survey, focusRegions: focusRegions, focusIdentities: focusIdentities)
+      from: root, textInputViewports: textInputViewports, survey: survey,
+      focusRegions: focusRegions, focusIdentities: focusIdentities)
     emission.nodes = applyingAccessibilityStructure(
       to: emission.nodes, structures: survey.structures)
     // Apply authored child behavior to the whole primitive first. Afterwards
@@ -78,6 +80,7 @@ extension SemanticExtractor {
   /// accessibility node list from what the naming pass decided.
   private func emittedAccessibilityNodes(
     from root: PlacedNode,
+    textInputViewports: [Identity: TextInputViewport],
     survey: AccessibilityNamingSurvey,
     focusRegions: [FocusRegion],
     focusIdentities: Set<Identity>
@@ -92,7 +95,8 @@ extension SemanticExtractor {
       survey: survey,
       focusIdentities: focusIdentities,
       focusRoutes: focusRoutes,
-      textInputEntries: textInputAccessibilityEntries(from: root)
+      textInputEntries: textInputAccessibilityEntries(
+        from: root, textInputViewports: textInputViewports)
     )
     var state = EmissionState()
     state.stack.append(
@@ -581,7 +585,7 @@ extension SemanticExtractor {
   }
 
   private func textInputAccessibilityEntries(
-    from root: PlacedNode
+    from root: PlacedNode, textInputViewports: [Identity: TextInputViewport]
   ) -> [Identity: TextInputAccessibilityEntry] {
     var anchors: [Identity: TextInputAccessibilityEntry] = [:]
     var stack = [root]
@@ -593,10 +597,15 @@ extension SemanticExtractor {
 
       if let route = node.semanticMetadata.textInputAccessibilityCursorAnchor {
         let bounds = semanticBounds(for: node)
-        let anchor =
-          route.wrappedText.map {
-            wrappedTextCursorAnchor($0, offset: route.characterOffset, width: bounds.size.width)
-          } ?? route.anchor
+        if let presentation = node.layoutMetadata.textInputPresentation {
+          let viewport =
+            textInputViewports[route.ownerIdentity]
+            ?? .init(viewportRect: bounds, contentBounds: bounds)
+          anchors[route.ownerIdentity] = placedTextInput(
+            presentation, viewport: viewport, exposesSource: route.text != nil)
+          continue
+        }
+        let anchor = route.anchor
         anchors[route.ownerIdentity] = TextInputAccessibilityEntry(
           anchor: CellPoint(x: bounds.origin.x + anchor.x, y: bounds.origin.y + anchor.y),
           textInput: route.text.map(accessibilityTextInput)

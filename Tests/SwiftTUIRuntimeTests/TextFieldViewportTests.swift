@@ -51,6 +51,9 @@ struct TextFieldViewportTests {
     let node = try #require(
       snapshot.semanticSnapshot.accessibilityNodes.first { $0.role == .textField })
     #expect(node.cursorAnchor?.x == 3)
+    let viewport = try #require(snapshot.semanticSnapshot.textInputViewports[identity])
+    #expect(viewport.viewportRect.size.width == 4)
+    #expect(node.textInput?.caretBounds?.origin == node.cursorAnchor)
     #expect(snapshot.measuredTree.measuredSize.width == 4)
   }
 }

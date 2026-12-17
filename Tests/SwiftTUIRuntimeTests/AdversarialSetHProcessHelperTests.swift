@@ -17,12 +17,6 @@
     import Glibc
   #endif
 
-  #if os(Linux)
-    private let setHIsLinux = true
-  #else
-    private let setHIsLinux = false
-  #endif
-
   @Suite("Adversarial set H: process helpers", .serialized)
   struct AdversarialSetHProcessHelperTests {
     @Test func setH095MissingHelperReturnsFalse() {
@@ -54,11 +48,12 @@
       #expect(failure == ECHILD)
     }
 
-    // macOS reads the pasteboard through pbpaste; that arm is not exercised
-    // here so the run never reads the operator's clipboard.
-    @Test(.enabled(if: setHIsLinux, "macOS reads the real pasteboard"))
-    func setH097ClipboardReadIsNilOffMacOS() {
-      #expect(throws: ClipboardFailure.self) { try systemClipboardText() }
+    @Test("SSH clients never select a desktop clipboard provider")
+    func setH097RemoteClipboardIsUnavailable() {
+      let remote = ["SSH_CONNECTION": "remote", "DISPLAY": ":0", "WAYLAND_DISPLAY": "wayland-0"]
+      #expect(LocalClipboard.adapter(for: .read(primary: false), in: remote) == nil)
+      #expect(LocalClipboard.adapter(for: .read(primary: true), in: remote) == nil)
+      #expect(LocalClipboard.adapter(for: .write, in: remote) == nil)
     }
 
     @Test func setH098AbsoluteMissingCommandReturnsFalse() {

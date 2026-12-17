@@ -74,7 +74,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     package var resolvedInputCapabilities: ResolvedTerminalInputCapabilities {
       ResolvedTerminalInputCapabilities(
         mouseCoordinateMode: activeMouseCoordinateMode,
-        pointerInputCapabilities: resolvedPointerInputCapabilities
+        pointerInputCapabilities: resolvedPointerInputCapabilities,
+        keyboardProtocol: activeKeyboardProtocol,
+        reportsRejectedPastes: true
       )
     }
 
@@ -83,7 +85,16 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     private let fallbackSize: CellSize
     private let baseController: any TerminalControlling
     private var rawController: (any TerminalControlling)?
-    var controller: any TerminalControlling { rawController ?? baseController }
+    var controller: any TerminalControlling {
+      #if canImport(ucrt)
+        if baseController is WindowsTerminalController,
+          let reader = inputSuspensionGate as? InputReader
+        {
+          return reader.windowsController
+        }
+      #endif
+      return rawController ?? baseController
+    }
     let environment: [String: String]
     private let usesNativeAccessibilityPreferences: Bool
     package var acceptsDesktopPreferences: Bool {
@@ -105,12 +116,26 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     private let imageRenderer: TerminalImageRenderer
 
     private var sessionState = TerminalSessionState()
+    var clipboardChannel = TerminalClipboardChannel()
+    var hasInteractiveSession: Bool {
+      sessionState.isEnabled && !sessionState.outputAlreadyReset
+        && controller.isATTY(inputFileDescriptor) && controller.isATTY(outputFileDescriptor)
+    }
     /// The primary CLI scene mirrors the raw-mode plan into signal-safe storage.
     package var crashResetChanged: (([UInt8]) -> Void)? {
       get { sessionState.crashResetChanged }
       set { sessionState.crashResetChanged = newValue }
     }
     package var readerMode = false
+    package var keyboardReporting: RuntimeConfiguration.KeyboardReporting = .automatic
+    package var keyboardProtocolHint: TerminalKeyboardProtocol?
+    package var keyboardFlags: Int? { sessionState.kittyKeyboardFlags }
+
+    var activeKeyboardProtocol: TerminalKeyboardProtocol {
+      if readerMode { return .classic }
+      if keyboardFlags != nil { return .kitty }
+      return keyboardProtocolHint ?? .classic
+    }
 
     package func setReaderMode(_ enabled: Bool) throws {
       guard readerMode != enabled else { return }
@@ -149,6 +174,10 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     /// reader wired (tests, non-tty runs) — probes unguarded as before.
     package var inputSuspensionGate: (any TerminalInputSuspending)?
 
+    /// Creates a terminal host using the supplied descriptors and capability overrides.
+    ///
+    /// Keyboard reporting controls probing and session restoration. Use a protocol
+    /// hint when a proxy already translates input into a known keyboard dialect.
     public convenience init(
       inputFileDescriptor: Int32 = 0,
       outputFileDescriptor: Int32 = 1,
@@ -156,7 +185,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       capabilityProfile: TerminalCapabilityProfile? = nil,
       environment: [String: String]? = nil,
       usesTerminalEditOperations: Bool? = nil,
-      mouseInputResolution: TerminalMouseInputResolution = .defaultAutomatic
+      mouseInputResolution: TerminalMouseInputResolution = .defaultAutomatic,
+      keyboardReporting: RuntimeConfiguration.KeyboardReporting = .automatic,
+      keyboardProtocolHint: TerminalKeyboardProtocol? = nil
     ) {
       self.init(
         inputFileDescriptor: inputFileDescriptor,
@@ -167,7 +198,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         capabilityProfile: capabilityProfile,
         environment: environment ?? currentProcessEnvironment(),
         usesTerminalEditOperations: usesTerminalEditOperations,
-        mouseInputResolution: mouseInputResolution
+        mouseInputResolution: mouseInputResolution,
+        keyboardReporting: keyboardReporting,
+        keyboardProtocolHint: keyboardProtocolHint
       )
     }
 
@@ -180,7 +213,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       capabilityProfile: TerminalCapabilityProfile? = nil,
       environment: [String: String]? = nil,
       usesTerminalEditOperations: Bool? = nil,
-      mouseInputResolution: TerminalMouseInputResolution = .defaultAutomatic
+      mouseInputResolution: TerminalMouseInputResolution = .defaultAutomatic,
+      keyboardReporting: RuntimeConfiguration.KeyboardReporting = .automatic,
+      keyboardProtocolHint: TerminalKeyboardProtocol? = nil
     ) {
       let environment = environment ?? currentProcessEnvironment()
       self.inputFileDescriptor = inputFileDescriptor
@@ -190,6 +225,8 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
       self.usesNativeAccessibilityPreferences = usesNativeAccessibilityPreferences
       self.environment = environment
       self.mouseInputResolution = mouseInputResolution
+      self.keyboardReporting = keyboardReporting
+      self.keyboardProtocolHint = keyboardProtocolHint
       self.usesTerminalEditOperations =
         usesTerminalEditOperations ?? controller.isATTY(outputFileDescriptor)
       imageRenderer = .init(repository: sharedImageAssetRepository)
@@ -264,6 +301,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         output: outputFileDescriptor
       )
       rawController = baseController.forRawSession(output: outputFileDescriptor)
+      clipboardChannel.supported = nil
       sessionState.readerMode = readerMode
       sessionState.activate(
         snapshot: snapshot,
@@ -272,6 +310,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         outputFileDescriptor: outputFileDescriptor
       )
       outputSession.reset()
+      synchronizeReader()
 
       var shouldRestoreOnFailure = true
       defer {
@@ -288,6 +327,7 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
               restorePlan.resetOutput, to: outputFileDescriptor,
               budget: TerminalWriteBudget(deadline: ContinuousClock.now + .milliseconds(250)))
             restoredOutput = true
+            recordOutputReset()
           } catch {
             // recovery-reported: terminal.restoreFailed
             // Retain the process-exit fallback if escape cleanup also fails.
@@ -338,19 +378,70 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         )
       }
       try writeInvalidatingBaseline(TerminalEscapeSequences.enableBracketedPaste)
-      // Kitty keyboard protocol: push after entering the alternate screen
-      // (the enhancement stack is per-screen, so an unclean exit can never
-      // leave the user's shell in enhanced mode) and refresh the
-      // process-exit cleanup so crash-path reset bytes include the pop.
-      if probeKittyKeyboardSupportIfNeeded() {
-        sessionState.kittyKeyboardPushed = true
-        sessionState.refreshProcessExitCleanupRegistration(
-          inputFileDescriptor: inputFileDescriptor,
-          outputFileDescriptor: outputFileDescriptor
-        )
-        try writeInvalidatingBaseline(TerminalEscapeSequences.pushKittyKeyboardEnhancements)
-      }
+      try negotiateKeyboard()
       shouldRestoreOnFailure = false
+    }
+
+    /// Scope the complete exchange to this alternate screen and one
+    /// suspension of the descriptor's regular reader. Each push changes the
+    /// rollback plan before its write, which itself may fail partway through.
+    private func negotiateKeyboard() throws {
+      guard mayNegotiateKeyboard else { return }
+      try withInputSuspensionGate {
+        // A fresh scanner cannot distinguish a real reply from bytes
+        // inside a paste or OSC that began during an earlier query.
+        guard inputSuspensionGate?.hasIncompleteEnvelope != true else { return }
+        guard readKeyboardFlags(confirmingPush: false) != nil else { return }
+        for push in [
+          TerminalEscapeSequences.pushKittyKeyboardEnhancements,
+          TerminalEscapeSequences.pushKittyKeyboardDisambiguation,
+        ] {
+          guard inputSuspensionGate?.hasIncompleteEnvelope != true else { return }
+          sessionState.kittyKeyboardPushed = true
+          refreshProcessExitCleanupRegistration()
+          try writeInvalidatingBaseline(push)
+          let active = readKeyboardFlags(confirmingPush: true)
+          if let active, active & 1 != 0 {
+            sessionState.kittyKeyboardFlags = active
+            // The next live read can race the run loop's first refresh.
+            // Publish the new dialect before resuming descriptor reads.
+            synchronizeReader()
+            return
+          }
+          try writeInvalidatingBaseline(TerminalEscapeSequences.popKittyKeyboardEnhancements)
+          sessionState.kittyKeyboardPushed = false
+          refreshProcessExitCleanupRegistration()
+          // Retry a valid but insufficient report once. Silence cannot
+          // distinguish a slow connection from an unsupported readback.
+          if active == nil { return }
+        }
+      }
+    }
+
+    private func synchronizeReader() {
+      (inputSuspensionGate as? any TerminalInputCapabilityConfiguring)?
+        .updateInputCapabilities(resolvedInputCapabilities)
+    }
+
+    private func readKeyboardFlags(confirmingPush: Bool) -> Int? {
+      do {
+        let response = try performInputCapabilityQueryOnUncontendedDescriptor(
+          .kittyKeyboardFlags, confirmingKeyboardPush: confirmingPush)
+        return parseKittyKeyboardFlagsReport(from: response)
+      } catch {
+        // recovery-reported: terminal.queryFailed
+        reportFailedTerminalQuery(error)
+        return nil
+      }
+    }
+
+    /// An attribute restore can fail after the alternate screen was left.
+    /// A retry or crash cleanup must never pop the parent shell's stack.
+    private func recordOutputReset() {
+      sessionState.outputAlreadyReset = true
+      sessionState.kittyKeyboardPushed = false
+      sessionState.kittyKeyboardFlags = nil
+      refreshProcessExitCleanupRegistration()
     }
 
     public func exitSession() throws {
@@ -372,14 +463,19 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
         outputError = error
       }
       do {
-        let clear =
-          restorePlan.readerMode
-          ? ""
-          : TerminalEscapeSequences.clearScreen
-            + TerminalEscapeSequences.cursor(to: .zero)
-        try controller.write(
-          clear + restorePlan.resetOutput, to: outputFileDescriptor,
-          budget: TerminalWriteBudget(deadline: deadline))
+        if !restorePlan.outputAlreadyReset {
+          let clear =
+            restorePlan.readerMode
+            ? ""
+            : TerminalEscapeSequences.clearScreen
+              + TerminalEscapeSequences.cursor(to: .zero)
+          let reset = restorePlan.resetOutput(
+            endingSynchronizedOutput: outputWriter?.needsSynchronizedOutputReset == true)
+          try controller.write(
+            clear + reset, to: outputFileDescriptor,
+            budget: TerminalWriteBudget(deadline: deadline))
+          recordOutputReset()
+        }
       } catch {
         // recovery-ok: thrown below, unless an earlier failure is.
         if outputError == nil { outputError = error }
@@ -418,8 +514,9 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     /// Known nonpainting commands preserve the cell baseline only when the
     /// complete command reaches the terminal. A partial escape sequence makes
     /// subsequent output, and therefore the retained screen, unknowable.
-    private func writeControl(_ output: String) throws {
-      let deadline = ContinuousClock.now + .seconds(1)
+    func writeControl(
+      _ output: String, deadline: ContinuousClock.Instant = .now + .seconds(1)
+    ) throws {
       try drainPendingOutput(deadline: deadline)
       do {
         try controller.write(
@@ -433,12 +530,11 @@ public enum TerminalHostError: Error, Equatable, Sendable, CustomStringConvertib
     @discardableResult
     @MainActor
     public func writeClipboard(_ text: String) throws -> Bool {
+      guard text.utf8.count <= TerminalClipboardTransfer.maximumBytes else {
+        throw ClipboardFailure(.overWireBudget)
+      }
       try writeControl(terminalClipboardSequence(for: text))
       return true
-    }
-
-    package func readClipboard() throws -> String? {
-      try systemClipboardText()
     }
 
     public func clearScreen() throws {
@@ -788,8 +884,16 @@ package func currentProcessEnvironment() -> [String: String] {
 
     return environment
   #elseif canImport(ucrt)
-    // Windows reads console capabilities through the console API.
-    [:]
+    // Screen capabilities come from the console API. Keep connection
+    // identity for probe policy and remote clipboard isolation.
+    var environment: [String: String] = [:]
+    for key in [
+      "TERM", "TMUX", "STY", "SSH_CLIENT", "SSH_CONNECTION", "SSH_TTY", "REMOTEHOST",
+      SwiftTUIEnvironmentVariable.kittyKeyboard.rawValue,
+    ] {
+      environment[key] = FeatureFlags.environmentValue(named: key)
+    }
+    return environment
   #else
     var environment: [String: String] = [:]
     let processEnvironment = unsafe environ

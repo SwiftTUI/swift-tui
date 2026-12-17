@@ -176,6 +176,9 @@ struct ResolveContextStorageTotalityTests {
       "per-pass work telemetry, re-minted for every root context",
       draft: .survives("telemetry handle, not a runtime registration")
     ),
+    "liveKeyHandlerRegistry": equated(
+      draft: .survives("editor action proxies address the committed focus registry")
+    ),
     "liveScrollPositionRegistry": equated(
       draft: .survives(
         "documented: imperative scroll commands must outlive frame-draft replacement"
@@ -325,7 +328,8 @@ struct ResolveContextStorageTotalityTests {
     switch storedMember {
     case "graphReference":
       "viewGraph"
-    case "liveScrollPositionRegistry", "liveFocusBindingRegistry", "liveGestureRegistry":
+    case "liveKeyHandlerRegistry", "liveScrollPositionRegistry", "liveFocusBindingRegistry",
+      "liveGestureRegistry":
       // The accessor of the same name falls back to the draft. `==` must
       // compare the captured instance, so it reads the stored member.
       "propagated.\(storedMember)"
@@ -438,6 +442,7 @@ struct ResolveContextStorageTotalityTests {
   func draftReplacementPolicyHolds() throws {
     var context = ResolveContext()
     let initialTracker = try #require(context.resolveWorkMetricsRecorder)
+    let liveKeys = KeyHandlerRegistry()
     let liveScroll = ScrollPositionRegistry()
     let liveFocus = FocusBindingRegistry()
     let liveGesture = GestureRegistry()
@@ -451,6 +456,7 @@ struct ResolveContextStorageTotalityTests {
       identities: [scopeIdentity],
       animationRequest: .disabled
     )
+    context.propagated.liveKeyHandlerRegistry = liveKeys
     context.propagated.liveScrollPositionRegistry = liveScroll
     context.propagated.liveFocusBindingRegistry = liveFocus
     context.propagated.liveGestureRegistry = liveGesture
@@ -511,6 +517,8 @@ struct ResolveContextStorageTotalityTests {
         switch name {
         case "resolveWorkMetricsRecorder":
           #expect(unwrappedObject(value) === initialTracker, "\(name) must survive the draft swap")
+        case "liveKeyHandlerRegistry":
+          #expect(unwrappedObject(value) === liveKeys)
         case "liveScrollPositionRegistry":
           #expect(unwrappedObject(value) === liveScroll, "\(name) must survive the draft swap")
         case "liveFocusBindingRegistry":
