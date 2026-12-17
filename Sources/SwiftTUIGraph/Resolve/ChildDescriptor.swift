@@ -38,30 +38,33 @@ package struct ChildDescriptor: Hashable, Sendable {
     typeDiscriminator = resolvedNode.typeDiscriminator
   }
 
-  package static func == (lhs: Self, rhs: Self) -> Bool {
-    guard lhs.reconciliationStructuralPath == rhs.reconciliationStructuralPath,
-      lhs.entityIdentity == rhs.entityIdentity,
-      lhs.kind == rhs.kind
-    else {
-      return false
-    }
-    return ResolvedNode.typeDiscriminatorsCompatible(
-      lhs.typeDiscriminator,
-      rhs.typeDiscriminator
+  // Wildcard compatibility is not transitive: a legacy child can match
+  // either of two mutually incompatible types. Dictionary keys need strict
+  // equality, so each matching pass explicitly includes or omits the type.
+  struct MatchKey: Hashable {
+    let path: StructuralPath
+    let entity: EntityIdentity?
+    let kind: NodeKind
+    var type: ObjectIdentifier?
+  }
+
+  func matchKey(includingType: Bool) -> MatchKey {
+    MatchKey(
+      path: reconciliationStructuralPath,
+      entity: entityIdentity,
+      kind: kind,
+      type: includingType ? typeDiscriminator : nil
     )
   }
 
+  package static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.matchKey(includingType: false) == rhs.matchKey(includingType: false)
+      && ResolvedNode.typeDiscriminatorsCompatible(lhs.typeDiscriminator, rhs.typeDiscriminator)
+  }
+
   package func hash(into hasher: inout Hasher) {
-    // `typeDiscriminator` is deliberately excluded.  A typed descriptor
-    // (discriminator non-nil) must hash-equal a legacy descriptor
-    // (discriminator nil) with the same kind, because the
-    // bridging equality rule treats them as equal.  Hash collisions
-    // between genuine same-name different-type pairs are allowed —
-    // equality is the source of truth, and the refined `==` will
-    // correctly reject them.
-    hasher.combine(reconciliationStructuralPath)
-    hasher.combine(kind)
-    hasher.combine(entityIdentity)
+    // Equal typed and legacy descriptors must still hash identically.
+    hasher.combine(matchKey(includingType: false))
   }
 
   private var reconciliationStructuralPath: StructuralPath {

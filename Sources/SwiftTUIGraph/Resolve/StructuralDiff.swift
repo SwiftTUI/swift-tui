@@ -5,30 +5,18 @@ package enum ChildDiffOp: Equatable, Sendable {
   case removed(oldIndex: Int)
 }
 
-/// Computes the minimal set of operations needed to turn `old` into `new`,
-/// using `CollectionDifference.inferringMoves()` to detect reorders.
-///
-/// Operations are emitted in a stable but unspecified order.  Consumers
-/// that care about ordering must inspect individual cases rather than
-/// assuming a particular sequence.  The one consumer
-/// (`ViewGraphStructuralReconciler.removalPlan`) treats `.moved` as it treats
-/// `.matched`: it plans no teardown, unless the identities of the two
-/// descriptors differ.  It plans a teardown for each `.removed` and ignores
-/// `.inserted`.
+/// Pairs each occurrence at most once in expected O(old.count + new.count)
+/// time and linear space. The graph checks identity on both matched and moved
+/// pairs, so it needs all survivors but no minimum edit script.
 package func diffChildren(
   old: [ChildDescriptor],
   new: [ChildDescriptor]
 ) -> [ChildDiffOp] {
-  // A re-resolved parent usually keeps its children. An unchanged list has an
-  // empty difference, so the general path below would emit exactly one
-  // `.matched` per position; say so directly instead of running the Myers
-  // diff and building a `CollectionDifference` to learn it.
+  // A re-resolved parent usually keeps its children. Skip indexing in that
+  // case, including when only the runtime identities have changed.
   if old.count == new.count, old.elementsEqual(new) {
     return old.indices.map { .matched(oldIndex: $0, newIndex: $0) }
   }
-  // A node resolved for the first time has no previous children, and one that
-  // emptied has no new ones. `CollectionDifference` iterates removals from the
-  // highest offset down and insertions from the lowest up; keep that order.
   if old.isEmpty {
     return new.indices.map { .inserted(newIndex: $0) }
   }
@@ -36,52 +24,57 @@ package func diffChildren(
     return old.indices.reversed().map { .removed(oldIndex: $0) }
   }
 
-  let difference = new.difference(from: old).inferringMoves()
+  var newIndexByOld = [Int?](repeating: nil, count: old.count)
+  var used = [Bool](repeating: false, count: new.count)
 
-  var removedOldIndices: Set<Int> = []
-  var insertedNewIndices: Set<Int> = []
+  // A nil type discriminator matches any type of the same kind. Pair typed
+  // children first, preferring exact types, then let legacy children take
+  // any remaining compatible slot. This keeps a wildcard from stealing the
+  // only possible match of a typed sibling.
+  func pair(typed: Bool) {
+    guard old.contains(where: { ($0.typeDiscriminator != nil) == typed }) else { return }
+    var available: [ChildDescriptor.MatchKey: [Int]] = [:]
+    // Reverse the queues so popLast consumes duplicates in document order.
+    for index in new.indices.reversed() where !used[index] {
+      available[new[index].matchKey(includingType: typed), default: []].append(index)
+    }
+    for index in old.indices where (old[index].typeDiscriminator != nil) == typed {
+      var key = old[index].matchKey(includingType: typed)
+      var match = available[key]?.popLast()
+      if match == nil && typed {
+        key.type = nil
+        match = available[key]?.popLast()
+      }
+      if let match {
+        newIndexByOld[index] = match
+        used[match] = true
+      }
+    }
+  }
+  pair(typed: true)
+  pair(typed: false)
+
+  // Keep same-position pairs fixed. Between them, greedily keep a sequence
+  // of increasing new offsets and label crossing pairs as moves.
+  var fixed = old.indices.filter { newIndexByOld[$0] == $0 }
+  var nextMatch = new.endIndex
   var operations: [ChildDiffOp] = []
-
-  for change in difference {
-    switch change {
-    case .remove(let offset, _, let associatedWith):
-      removedOldIndices.insert(offset)
-      if let newOffset = associatedWith {
-        operations.append(.moved(oldIndex: offset, newIndex: newOffset))
-      } else {
-        operations.append(.removed(oldIndex: offset))
-      }
-
-    case .insert(let offset, _, let associatedWith):
-      insertedNewIndices.insert(offset)
-      if associatedWith != nil {
-        // The move was already recorded on the paired `.remove`; do not
-        // double-emit.
-        continue
-      }
-      operations.append(.inserted(newIndex: offset))
-    }
-  }
-
-  // Pair surviving indices on both sides as `.matched` operations.  Walk
-  // `old` and `new` in lockstep, skipping any position touched by a
-  // removal (old) or insertion (new).  Every remaining pair is a position
-  // that exists in both lists with an identical descriptor.
-  var oldIndex = 0
-  var newIndex = 0
-  while oldIndex < old.count, newIndex < new.count {
-    if removedOldIndices.contains(oldIndex) {
-      oldIndex += 1
+  operations.reserveCapacity(max(old.count, new.count))
+  for index in old.indices.reversed() {
+    guard let target = newIndexByOld[index] else {
+      operations.append(.removed(oldIndex: index))
       continue
     }
-    if insertedNewIndices.contains(newIndex) {
-      newIndex += 1
-      continue
+    if index == target { fixed.removeLast() }
+    if target < nextMatch && target > (fixed.last ?? -1) {
+      operations.append(.matched(oldIndex: index, newIndex: target))
+      nextMatch = target
+    } else {
+      operations.append(.moved(oldIndex: index, newIndex: target))
     }
-    operations.append(.matched(oldIndex: oldIndex, newIndex: newIndex))
-    oldIndex += 1
-    newIndex += 1
   }
-
+  for index in new.indices where !used[index] {
+    operations.append(.inserted(newIndex: index))
+  }
   return operations
 }

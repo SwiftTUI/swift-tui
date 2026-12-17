@@ -216,6 +216,152 @@ struct StructuralDiffTests {
     #expect(insertions.isEmpty)
     #expect(operations.count == 2)
   }
+
+  @Test("small keyed lists preserve the standard library's surviving pairs and edits")
+  func compareSmallDiffs() {
+    // All 40 lists of up to three rows drawn from three IDs, including
+    // duplicate IDs qualified by the same occurrence ordinals as the graph.
+    var lists: [[ChildDescriptor]] = [[]]
+    for _ in 0..<3 {
+      lists =
+        [[]]
+        + lists.flatMap { rows in
+          (0..<3).map { id in
+            let occurrence = rows.count { $0.entityIdentity?.value == AnyID(id) }
+            return rows + [keyedRow(id: id, occurrence: occurrence, slot: rows.count)]
+          }
+        }
+    }
+    for old in lists {
+      for new in lists {
+        let expected = referenceEdits(old: old, new: new)
+        let actual = diffChildren(old: old, new: new).map(asSurvivor)
+        #expect(expected.count == actual.count && expected.allSatisfy(actual.contains))
+      }
+    }
+  }
+
+  @Test("identical descriptors consume distinct slots in document order")
+  func duplicateDescriptors() {
+    let a = keyedRow(id: 0, slot: 0)
+    let b = keyedRow(id: 1, slot: 1)
+    let operations = diffChildren(old: [a, a, b, a], new: [b, a, a]).map(asSurvivor)
+    #expect(operations.count == 4)
+    #expect(operations.contains(.removed(oldIndex: 3)))
+    #expect(operations.contains(.matched(oldIndex: 0, newIndex: 1)))
+    #expect(operations.contains(.matched(oldIndex: 1, newIndex: 2)))
+    #expect(operations.contains(.matched(oldIndex: 2, newIndex: 0)))
+  }
+
+  @Test("legacy type wildcards do not conflate two incompatible types")
+  func typedAndLegacyDuplicates() {
+    let legacy = keyedRow(id: 0, slot: 0)
+    var a = legacy
+    a.typeDiscriminator = ObjectIdentifier(Int.self)
+    var b = legacy
+    b.typeDiscriminator = ObjectIdentifier(String.self)
+    let changed = diffChildren(old: [legacy, a], new: [a, b]).map(asSurvivor)
+    #expect(changed.count == 2)
+    #expect(changed.contains(.matched(oldIndex: 1, newIndex: 0)))
+    #expect(changed.contains(.matched(oldIndex: 0, newIndex: 1)))
+    let incompatible = diffChildren(old: [a, a], new: [legacy, b])
+    #expect(incompatible.contains(.removed(oldIndex: 1)))
+    #expect(incompatible.contains(.inserted(newIndex: 1)))
+  }
+
+  @Test("an identity change still tears down the departed child across a move")
+  func movedIdentityChange() {
+    let a = keyedRow(id: 0, slot: 0)
+    let b = keyedRow(id: 1, slot: 1)
+    var movedA = keyedRow(id: 0, slot: 1)
+    movedA.identity = testIdentity("Replacement")
+    let plan = ViewGraphStructuralReconciler.removalPlan(
+      oldChildDescriptors: [a, b],
+      currentChildCount: 2,
+      committedChildren: [resolvedRow(a), resolvedRow(b)],
+      newChildren: [resolvedRow(keyedRow(id: 1, slot: 0)), resolvedRow(movedA)]
+    )
+    #expect(plan.removedChildren.map(\.oldIndex) == [0])
+    #expect(plan.removedChildren.first?.committedSnapshot?.identity == a.identity)
+  }
+
+  @Test("replacing 10,000 children removes every old index once")
+  func largeReplacement() {
+    let count = 10_000
+    let old = (0..<count).map { keyedRow(id: $0, slot: $0) }
+    let new = (0..<count).map { keyedRow(id: $0 + count, slot: $0) }
+    let operations = diffChildren(old: old, new: new)
+    #expect(operations.count == 2 * count)
+    #expect(
+      operations.prefix(count).elementsEqual(
+        old.indices.reversed().map {
+          .removed(oldIndex: $0)
+        }))
+    #expect(operations.suffix(count).elementsEqual(new.indices.map { .inserted(newIndex: $0) }))
+  }
+
+  @Test("reversing 10,000 children retains every keyed pair")
+  func largeReorder() {
+    let count = 10_000
+    let old = (0..<count).map { keyedRow(id: $0, slot: $0) }
+    let new = (0..<count).map { keyedRow(id: count - 1 - $0, slot: $0) }
+    let operations = diffChildren(old: old, new: new)
+    #expect(operations.count == count)
+    #expect(
+      operations.allSatisfy { operation in
+        switch operation {
+        case .matched(let oldIndex, let newIndex), .moved(let oldIndex, let newIndex):
+          oldIndex + newIndex == count - 1
+        default:
+          false
+        }
+      })
+  }
+}
+
+// The graph checks identity on every survivor, regardless of which side
+// of a crossing an edit script labels as moved.
+private func asSurvivor(_ operation: ChildDiffOp) -> ChildDiffOp {
+  if case .moved(let from, let to) = operation {
+    return .matched(oldIndex: from, newIndex: to)
+  }
+  return operation
+}
+
+private func resolvedRow(_ descriptor: ChildDescriptor) -> ResolvedNode {
+  var node = ResolvedNode(
+    identity: descriptor.identity, structuralPath: descriptor.structuralPath, kind: descriptor.kind
+  )
+  node.entityIdentity = descriptor.entityIdentity
+  node.entityStructuralPath = descriptor.entityStructuralPath
+  return node
+}
+
+// The old implementation inferred moves from the standard library's edit
+// script and paired the unchanged subsequence in order.
+private func referenceEdits(old: [ChildDescriptor], new: [ChildDescriptor]) -> [ChildDiffOp] {
+  let difference = new.difference(from: old).inferringMoves()
+  var remainingOld = Set(old.indices)
+  var remainingNew = Set(new.indices)
+  var edits: [ChildDiffOp] = []
+  for change in difference {
+    switch change {
+    case .remove(let from, _, let to):
+      remainingOld.remove(from)
+      if let to {
+        edits.append(.matched(oldIndex: from, newIndex: to))
+      } else {
+        edits.append(.removed(oldIndex: from))
+      }
+    case .insert(let to, _, let from):
+      remainingNew.remove(to)
+      if from == nil { edits.append(.inserted(newIndex: to)) }
+    }
+  }
+  for (from, to) in zip(remainingOld.sorted(), remainingNew.sorted()) {
+    edits.append(.matched(oldIndex: from, newIndex: to))
+  }
+  return edits
 }
 
 private func keyedRow<ID: Hashable & Sendable>(
