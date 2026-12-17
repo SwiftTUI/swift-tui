@@ -404,7 +404,7 @@ extension RunLoop {
       into: &artifacts.commitEffects.lifecycle
     )
     appendPendingAccessibilityAnnouncements(to: &artifacts)
-    accessibilityTargetLifetimes.stamp(&artifacts.semanticSnapshot)
+    accessibilityTargetLifetimes.stamp(&artifacts.semanticSnapshot, editors: liveKeyHandlerRegistry)
     accessibilityFocusCoordinator.present(in: &artifacts.semanticSnapshot)
     routingSemanticSnapshot = artifacts.semanticSnapshot
 

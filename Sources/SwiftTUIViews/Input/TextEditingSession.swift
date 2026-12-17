@@ -146,7 +146,7 @@ final class TextEditingSession: MemoVersionedState {
   @discardableResult
   func synchronize(
     text: Binding<String>, retained: Binding<TextInputValue>,
-    selection: Binding<TextEditorSelection?>?, options: TextEditorOptions
+    selection: Binding<TextEditorSelection?>?, options: TextEditorOptions, isSecure: Bool = false
   ) -> Bool {
     guard !isPublishing else { return false }
     // Read the binding even when the stored version is current. Only this
@@ -179,7 +179,10 @@ final class TextEditingSession: MemoVersionedState {
       }
       endInteraction()
       clearComposition()
-      if replaced {
+      // A secure proxy has no value mirror with which to validate pre-focus
+      // input. Expire its target on external replacement. Our own published
+      // writes already agree with the document and never trigger this reset.
+      if replaced || (initialized && isSecure && differs) {
         documentToken = StateValueIdentity()
         learnedWords.removeAll()
       }

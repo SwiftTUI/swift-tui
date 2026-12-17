@@ -140,24 +140,40 @@ package struct AccessibilityTargetLifetimes {
     var target: AccessibilityActionTarget
     var role: AccessibilityRole?
   }
-  private var active: [Key: UInt64] = [:]
+  // A mounted control can switch documents without changing its graph identity.
+  // Retain just the token through the next commit to prevent address reuse.
+  private struct Entry {
+    let lifetime: UInt64
+    let document: StateValueIdentity?
+  }
+  private var active: [Key: Entry] = [:]
   private var next: UInt64 = 0
 
-  package mutating func stamp(_ snapshot: inout SemanticSnapshot) {
-    var present: [Key: UInt64] = [:]
+  @MainActor
+  package mutating func stamp(_ snapshot: inout SemanticSnapshot, editors: KeyHandlerRegistry) {
+    var present: [Key: Entry] = [:]
     for index in snapshot.accessibilityNodes.indices {
       guard let target = snapshot.accessibilityNodes[index].typedActionTarget else { continue }
       let key = Key(target: target, role: snapshot.accessibilityNodes[index].role)
-      let lifetime: UInt64
-      if let existing = active[key] ?? present[key] {
-        lifetime = existing
+      let document: StateValueIdentity?
+      switch key.role {
+      case .textField, .secureField, .textEditor:
+        let identity = snapshot.accessibilityNodes[index].runtimeFocusIdentity
+        document = editors.textEditor(identity: identity)?.draftVersion.document
+      default:
+        document = nil
+      }
+      let entry: Entry
+      if let existing = present[key] ?? active[key], existing.document === document {
+        entry = existing
       } else {
         precondition(next < UInt64.max, "Accessibility action lifetime exhausted")
         next += 1
-        lifetime = next
+        entry = Entry(lifetime: next, document: document)
       }
-      present[key] = lifetime
-      snapshot.accessibilityNodes[index].typedActionTarget = target.stamped(lifetime: lifetime)
+      present[key] = entry
+      snapshot.accessibilityNodes[index].typedActionTarget = target.stamped(
+        lifetime: entry.lifetime)
     }
     active = present
   }

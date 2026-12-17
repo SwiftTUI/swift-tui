@@ -75,8 +75,10 @@ extension TextInputController {
       session.cancelClipboard()
       guard !synchronize(), pending.revision == revision, pending.selection == value.selection,
         pending.focusGeneration == session.focusGeneration, session.marked == nil,
-        session.documentToken === token, keys?.permitsEditorAction?(identity) != false,
-        keys?.currentFocus == nil || keys?.currentFocus?() == identity
+        session.documentToken === token,
+        (keys?.permitsEditorAction?(identity) != false
+          && (keys?.currentFocus == nil || keys?.currentFocus?() == identity))
+          || keys?.permitsVirtualEditorClipboard?(identity, documentID) == true
       else { return false }
       // The acknowledgement can win the race with the deadline callback
       // even after the lease has expired on the run loop's clock.

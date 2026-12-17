@@ -126,6 +126,9 @@ extension RunLoop {
       guard let self else { return false }
       return focusTracker.focusRegions.contains { $0.identity == identity }
     }
+    liveKeyHandlerRegistry.permitsVirtualEditorClipboard = { [weak self] identity, document in
+      self?.permitsVirtualEditorClipboard(identity, document: document) == true
+    }
     liveKeyHandlerRegistry.focusEditor = { [weak self] identity in
       guard let self, focusTracker.focusRegions.contains(where: { $0.identity == identity })
       else { return }

@@ -68,6 +68,51 @@ struct TextInputCompositionRuntimeTests {
     return .init(id: ObjectIdentifier(clipboard), isBrowser: true, clipboard: clipboard)
   }
 
+  private func target<V: View>(_ harness: StressRuntimeHarness<V>, _ probe: EditingRuntimeProbe)
+    throws -> String
+  {
+    let node = try #require(
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
+        $0.actionIdentity == probe.identity
+      })
+    return try #require(node.actionTarget)
+  }
+
+  @Test("secure focus requests expire on a rebound or externally replaced value, never on typing")
+  func secureTargetLifetime() throws {
+    let probe = EditingRuntimeProbe("")
+    let harness = try StressRuntimeHarness(
+      rootIdentity: testIdentity("SecureTargetLifetime"), size: .init(width: 24, height: 2)
+    ) {
+      SecureField("Password", text: probe.binding.withBindingSource(probe.document))
+        .id(probe.identity)
+    }
+    defer { harness.shutdown() }
+    _ = try harness.focus(probe.identity)
+    let initial = try target(harness, probe)
+    let editor = try probe.editor(harness)
+    #expect(editor.perform(.insertText("a")) == .changed)
+    _ = try harness.renderAfterExternalMutation()
+    #expect(try target(harness, probe) == initial)
+    probe.document += 1
+    _ = try harness.renderAfterExternalMutation()
+    let rebound = try target(harness, probe)
+    #expect(rebound != initial)
+    #expect(
+      harness.runLoop.handleAccessibilityAction(.init(target: initial, action: .focus))
+        == .staleTarget)
+    probe.text = "b"
+    _ = try harness.renderAfterExternalMutation()
+    let replaced = try target(harness, probe)
+    #expect(replaced != rebound)
+    #expect(
+      harness.runLoop.handleAccessibilityAction(.init(target: rebound, action: .focus))
+        == .staleTarget)
+    _ = try harness.renderAfterExternalMutation()
+    #expect(try target(harness, probe) == replaced)
+    #expect(probe.writes == 1)
+  }
+
   @Test("equal-valued documents have independent histories, panels and pending cut leases")
   func equalRetarget() throws {
     let probe = EditingRuntimeProbe("abc")
@@ -80,6 +125,7 @@ struct TextInputCompositionRuntimeTests {
     defer { harness.shutdown() }
     _ = try harness.focus(probe.identity)
     let first = try probe.editor(harness)
+    let oldTarget = try target(harness, probe)
     #expect(first.perform(.insertText("d")) == .changed)
     #expect(first.perform(.selectAll) == .changed)
     let owner = client()
@@ -90,6 +136,7 @@ struct TextInputCompositionRuntimeTests {
       _ = try harness.renderAfterExternalMutation()
       let second = try probe.editor(harness)
       #expect(second.documentID != first.documentID)
+      #expect(try target(harness, probe) != oldTarget)
       #expect(second.value.selection == .caret(at: TextOffset(4)))
       #expect(!second.canPerform(.undo))
       #expect(!second.completeClipboard(id: request.id, outcome: .confirmed))

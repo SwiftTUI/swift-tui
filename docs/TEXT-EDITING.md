@@ -280,6 +280,12 @@ receive focus. Secure inputs withhold source and selection from styles,
 the editor proxy, accessibility snapshots and clipboard exports. They have
 no undo, search, language services, drag export or text preview.
 
+A browser user can edit a text field supplied through
+`accessibilityRepresentation` even when it has no painted cells. Direct
+actions such as selection, copy and undo follow the field's usual policy.
+An editor with no surface cannot show Edit, Find or suggestion panels.
+Use a visible editor when your task needs these panels.
+
 For sequential access start the terminal app with `--reader`. Navigate to
 the editor, enter `edit`, then `commands`. Try `do move.rowStart`,
 `do startSelection`, `do move.rowEnd` and `read`. Use `cancel` to leave the

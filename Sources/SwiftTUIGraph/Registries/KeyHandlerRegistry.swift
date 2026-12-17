@@ -249,6 +249,7 @@ package final class KeyHandlerRegistry: Equatable {
   package var traverseFocus: (@MainActor (Int) -> Void)?
   package var focusEditor: (@MainActor (Identity) -> Void)?
   package var permitsEditorAction: (@MainActor (Identity) -> Bool)?
+  package var permitsVirtualEditorClipboard: (@MainActor (Identity, ObjectIdentifier) -> Bool)?
   package var editingClock: (@MainActor () -> MonotonicInstant)?
   package var currentFocus: (@MainActor () -> Identity?)?
 

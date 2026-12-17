@@ -755,6 +755,129 @@ private func browserEvent(
 @MainActor
 @Suite
 struct BrowserEditingRuntimeTests {
+  @Test(
+    "Assistive editing without a painted surface keeps direct commands but no panel",
+    arguments: [true, false])
+  func unpaintedCommands(editable: Bool) throws {
+    let box = PasteTextBox()
+    box.value = "abc"
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      Text("Plot").accessibilityRepresentation {
+        TextField("Lookup", text: box.binding())
+          .textEditorOptions(.init(isEditable: editable))
+          .textEditingKeymap(.desktop.binding(.functionKey(2), to: .replaceAll))
+      }
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    let target = try #require(
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Lookup" }?.actionTarget
+    )
+    loop.handle(
+      .input(
+        .accessibility(.init(target: target, action: .focus, requestID: 1)),
+        origin: .browser, lease: host.lease))
+    try renderPending(loop)
+    let initial = try #require(host.editing)
+    try #require(initial.target == target)
+    #expect(initial.editable == editable)
+    #expect(initial.capture.contains(KeyPress(.character("a"), modifiers: .ctrl)))
+    #expect(initial.capture.contains(KeyPress(.arrowLeft)))
+    #expect(!initial.capture.contains(KeyPress(.functionKey(10), modifiers: .shift)))
+    #expect(!initial.capture.contains(KeyPress(.character("f"), modifiers: .ctrl)))
+    #expect(!initial.capture.contains(KeyPress(.space, modifiers: .ctrl)))
+    #expect(!initial.capture.contains(KeyPress(.functionKey(2))))
+    #expect(!initial.capture.contains(KeyPress(.escape)))
+    var sequence: UInt64 = 0
+    func send(_ name: String, _ payload: String) throws -> BrowserEditingSnapshot {
+      sequence += 1
+      let current = try #require(host.editing)
+      loop.handle(
+        try browserEvent(name, sequence: sequence, at: current, lease: host.lease, payload))
+      try renderPending(loop)
+      let result = try #require(host.editing)
+      #expect(result.acknowledged == sequence)
+      #expect(result.target == target)
+      #expect(!result.panelActive)
+      return result
+    }
+    func command(_ name: String) throws -> BrowserEditingSnapshot {
+      let current = try #require(host.editing)
+      return try send("textEdit2", "\"revision\":\"\(current.revision)\",\"command\":\"\(name)\"")
+    }
+    #expect(try command("menu").accepted == false)
+    for data in [
+      #""key":"f10","modifiers":1"#,
+      #""key":"character","character":"f","modifiers":4"#,
+      #""key":"f2","modifiers":0"#,
+      #""key":"escape","modifiers":0"#,
+    ] {
+      #expect(try send("key2", data + #","phase":"press""#).accepted == false)
+    }
+    #expect(try command("selectAll").accepted)
+    let copy = try command("copy")
+    let request = try #require(copy.clipboard)
+    #expect(request.text == "abc")
+    #expect(
+      try send(
+        "clipboardResult2",
+        "\"requestID\":\"\(request.id)\",\"outcome\":\"confirmed\""
+      ).accepted)
+    #expect(box.value == "abc")
+    let cut = try command("cut")
+    #expect(cut.accepted == editable)
+    if editable {
+      let request = try #require(cut.clipboard)
+      #expect(
+        try send(
+          "clipboardResult2",
+          "\"requestID\":\"\(request.id)\",\"outcome\":\"confirmed\""
+        ).accepted)
+      #expect(box.value.isEmpty)
+      #expect(try command("undo").accepted)
+      #expect(box.value == "abc")
+      #expect(try command("redo").accepted)
+      #expect(box.value.isEmpty)
+      let paste = try command("paste")
+      let read = try #require(paste.clipboard)
+      #expect(
+        try send(
+          "clipboardResult2",
+          "\"requestID\":\"\(read.id)\",\"outcome\":\"text\",\"text\":\"ok\""
+        ).accepted)
+      #expect(box.value == "ok")
+    } else {
+      #expect(cut.clipboard == nil)
+      #expect(box.value == "abc")
+    }
+  }
+
+  @Test("A selectable-only painted editor retains Find and Edit")
+  func paintedReviewCommands() throws {
+    let box = PasteTextBox()
+    box.value = "abc"
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      TextField("Lookup", text: box.binding())
+        .textEditorOptions(.init(isEditable: false))
+        .textEditingKeymap(.desktop)
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    let initial = try #require(host.editing)
+    #expect(!initial.editable)
+    #expect(initial.capture.contains(KeyPress(.functionKey(10), modifiers: .shift)))
+    #expect(initial.capture.contains(KeyPress(.character("f"), modifiers: .ctrl)))
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 1, at: initial, lease: host.lease,
+        #""key":"character","character":"f","modifiers":4,"phase":"press""#))
+    try renderPending(loop)
+    #expect(host.editing?.panelActive == true)
+    #expect(host.editing?.capture.contains(KeyPress(.escape)) == true)
+  }
+
   @Test("Browser editing can enter a virtual search field without adding a keyboard stop")
   func virtualField() throws {
     let first = PasteTextBox()

@@ -2312,10 +2312,13 @@ var AccessibilityTreeMounter = class {
     let model = this.currentModel(control);
     if (this.presenting || !model?.actionTarget || !acceptsAction(model, request.action))
       return;
-    if (request.action === "focus")
-      this.editing?.expectFocus(model);
     let requestID = this.requests.issue(model.actionTarget);
-    this.trackReply(control, request.action, requestID), this.sendAction?.(model.actionTarget, request, String(requestID));
+    this.trackReply(control, request.action, requestID);
+    let target = model.actionTarget, send = () => this.sendAction?.(target, request, String(requestID));
+    if (this.editing)
+      this.editing.controlAction(model, request.action, String(requestID), send);
+    else
+      send();
   }
   trackReply(control, action, requestID) {
     if (action === "selectText")
@@ -2399,6 +2402,8 @@ var AccessibilityTreeMounter = class {
     }
     if (event.key === "Tab")
       return;
+    if (this.blockReadOnlyDeletion(model, event))
+      return;
     if (event.shiftKey || this.editing?.negotiated && (model.role === "textEditor" || model.role === "textField" || model.role === "secureField")) {
       event.stopPropagation();
       return;
@@ -2415,8 +2420,6 @@ var AccessibilityTreeMounter = class {
     if (this.clickAnchorOnEnter(control, event))
       return;
     if (this.moveBetweenTabsOnKey(model, event))
-      return;
-    if (this.blockReadOnlyDeletion(model, event))
       return;
     this.handleControlKey(control, model, event);
   }
@@ -2556,6 +2559,10 @@ var AccessibilityTreeMounter = class {
       element.addEventListener(operation, (event) => {
         event.stopPropagation();
         let model = this.currentModel(control);
+        if (model?.role === "secureField" && operation !== "paste") {
+          event.preventDefault();
+          return;
+        }
         if (!editing?.negotiated || !model?.actionTarget || !editing.matches(model.actionTarget) || !editing.editor || !event.cancelable)
           return;
         if (event.preventDefault(), this.reportNativeSelection(control), (operation === "paste" ? editing.clipboard.capturePaste(event) : editing.clipboard.consumedEvent(operation)) || this.composing.has(element))
@@ -2576,8 +2583,10 @@ var AccessibilityTreeMounter = class {
       });
     element.addEventListener("contextmenu", (event) => {
       let model = this.currentModel(control);
-      if (event.cancelable && model?.actionTarget && model.role !== "secureField" && editing?.command("menu", model.actionTarget))
-        event.preventDefault(), event.stopPropagation();
+      if (!event.cancelable || !model?.actionTarget || !editing?.negotiated)
+        return;
+      if (event.stopPropagation(), model.role === "secureField" || editing.command("menu", model.actionTarget))
+        event.preventDefault();
     }), element.addEventListener("selectionchange", () => this.reportNativeSelection(control)), element.addEventListener("compositionstart", () => {
       this.composing.add(element), this.nativeEchoes.delete(element), this.compositionCommits.delete(element), compositionEpoch = editing?.compositionEpoch, previousValue = this.currentModel(control)?.role === "secureField" ? "" : input.value;
     }), element.addEventListener("compositionupdate", (event) => {
@@ -3471,6 +3480,7 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
   report;
   convention;
   frame;
+  hasPanelSurface = !1;
   sequence = 0n;
   outstanding;
   mirrorEpoch = 0;
@@ -3480,6 +3490,8 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
   authority;
   projected;
   waiting;
+  controls = [];
+  focusTimer;
   commandPending = !1;
   inputTimer;
   constructor(send, report, convention = browserEditingConvention(), clipboard2 = () => globalThis.navigator?.clipboard) {
@@ -3493,6 +3505,9 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
   get negotiated() {
     return this.frame !== void 0;
   }
+  get canPresentPanel() {
+    return this.hasPanelSurface;
+  }
   get panelActive() {
     return this.frame?.panelActive === !0;
   }
@@ -3505,33 +3520,78 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
   get compositionEpoch() {
     return this.mirrorEpoch;
   }
+  pendingFocus(target) {
+    if (!target)
+      return;
+    for (let index = this.controls.length - 1;index >= 0; index--) {
+      let focus = this.controls[index]?.focus;
+      if (focus?.target === target)
+        return focus;
+    }
+    if (this.waiting?.target === target)
+      return this.waiting;
+  }
   matches(target) {
-    return target !== void 0 && this.frame?.target === target;
+    return target !== void 0 && this.frame?.target === target && !this.pendingFocus(target);
   }
   projectedMirror(target) {
-    return this.matches(target) ? this.projected : void 0;
+    return this.pendingFocus(target)?.projected ?? (this.frame?.target === target ? this.projected : void 0);
   }
   preservesNativeValue(target) {
-    return this.matches(target) && !!this.outstanding || !!target && this.waiting?.target === target && this.waiting.edits.length > 0;
+    return !!target && (this.frame?.target === target && !!this.outstanding || this.waiting?.target === target && !!this.waiting.edits.length || this.controls.some(({ focus }) => focus?.target === target && !!focus.edits.length));
   }
-  expectFocus(node) {
-    if (!this.frame || !node.actionTarget || this.matches(node.actionTarget)) {
-      this.waiting = void 0;
+  controlAction(node, action, requestID, send) {
+    let target = node.actionTarget;
+    if (!this.frame || !target || !this.waiting && !this.outstanding && !this.controls.length && (action !== "focus" || this.matches(target))) {
+      send();
       return;
     }
-    if (node.role !== "textEditor" && node.role !== "textField" && node.role !== "secureField") {
-      this.waiting = void 0;
+    if (this.controls.length >= maximumPendingInputs) {
+      this.report("Editing input queue full. Wait for the application to catch up.");
       return;
     }
-    let before = documentMirror(node);
-    this.waiting = {
-      target: node.actionTarget,
-      role: node.role,
+    let role = node.role, before = action === "focus" ? this.projectedMirror(target) ?? documentMirror(node) : void 0, focus = action === "focus" ? {
+      requestID,
+      target,
+      role,
       before,
       projected: before,
       edits: [],
       units: 0
-    };
+    } : void 0, semanticFocus = action === "accessibilityFocus" || action === "accessibilityBlur";
+    this.controls.push({
+      target,
+      role,
+      focus,
+      semanticFocus,
+      send
+    }), this.flushControls();
+  }
+  flushControls() {
+    while (!this.waiting && !this.outstanding) {
+      let next = this.controls.shift();
+      if (!next)
+        return;
+      let { focus, send } = next;
+      if (focus && this.frame?.target !== focus.target && (this.frame?.editor || focus.role === "textEditor" || focus.role === "textField" || focus.role === "secureField")) {
+        this.waiting = focus, this.focusTimer = setTimeout(() => {
+          this.clearControls(), this.report("Editing focus timed out. The next frame will restore the current text.");
+        }, maximumWaitMilliseconds), send();
+        return;
+      }
+      if (send(), focus)
+        this.acceptFocus(focus);
+    }
+  }
+  acceptFocus(focus) {
+    let frame = this.frame;
+    if (frame?.target !== focus.target || frame.editor !== focus.role || frame.panelActive || !sameMirror(focus.before, this.authority) || !frame.editable && focus.edits.some((edit) => edit.phase !== "selection"))
+      return;
+    for (let edit of focus.edits)
+      this.queueEdit(edit);
+  }
+  clearControls() {
+    clearTimeout(this.focusTimer), this.waiting = void 0, this.controls = [];
   }
   setVisible(visible) {
     if (!visible) {
@@ -3543,7 +3603,7 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
     this.clipboard.setVisible(visible);
   }
   reset() {
-    this.clearPending(), this.frame = void 0, this.sequence = 0n, this.authority = void 0, this.projected = void 0, this.waiting = void 0, this.clipboard.reset(), this.mirrorEpoch++;
+    this.clearPending(), this.frame = void 0, this.hasPanelSurface = !1, this.sequence = 0n, this.authority = void 0, this.projected = void 0, this.clearControls(), this.clipboard.reset(), this.mirrorEpoch++;
   }
   clearPending() {
     this.queue = [], this.outstanding = void 0, this.pendingUnits = 0, this.commandPending = !1, this.projected = this.authority, clearTimeout(this.inputTimer);
@@ -3555,7 +3615,9 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
         this.reset();
       return;
     }
-    let node = frame.editor ? surface.accessibilityTree?.find((item) => item.actionTarget === frame.target && item.role === frame.editor) : void 0, previous = this.frame, changed = !this.matches(frame.target) || frame.generation !== previous?.generation || frame.editor !== previous?.editor || frame.panelActive !== previous?.panelActive, panelDismissed = previous?.target === frame.target && previous.editor === frame.editor && previous.panelActive && !frame.panelActive, grant = (!changed || panelDismissed) && frame.accepted && this.outstanding?.sequence === frame.acknowledged ? this.outstanding.gesture : void 0;
+    let node = frame.editor ? surface.accessibilityTree?.find((item) => item.actionTarget === frame.target && item.role === frame.editor) : void 0;
+    this.hasPanelSurface = !!node && node.role !== "secureField" && node.isFocused !== !1;
+    let previous = this.frame, changed = previous?.target !== frame.target || frame.generation !== previous?.generation || frame.editor !== previous?.editor || frame.panelActive !== previous?.panelActive, panelDismissed = previous?.target === frame.target && previous.editor === frame.editor && previous.panelActive && !frame.panelActive, grant = (!changed || panelDismissed) && frame.accepted && this.outstanding?.sequence === frame.acknowledged ? this.outstanding.gesture : void 0;
     this.frame = frame, this.authority = documentMirror(node);
     let ack = BigInt(frame.acknowledged);
     if (ack > this.sequence)
@@ -3564,10 +3626,6 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
       if (this.clearPending(), !panelDismissed)
         this.clipboard.reset();
       this.mirrorEpoch++;
-      let waiting = this.waiting;
-      if (this.waiting = void 0, waiting?.target === frame.target && waiting.role === frame.editor && sameMirror(waiting.before, this.authority))
-        for (let edit of waiting.edits)
-          this.queueEdit(edit);
     } else if (this.outstanding && ack >= BigInt(this.outstanding.sequence)) {
       let { sequence, expected } = this.outstanding;
       if (clearTimeout(this.inputTimer), this.outstanding = void 0, frame.acknowledged !== sequence || !frame.accepted || expected && !sameMirror(expected, this.authority))
@@ -3584,10 +3642,15 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
       this.mirrorEpoch++, this.clearPending();
     else if (!this.outstanding)
       this.projected = this.authority;
-    if (this.waiting) {
-      let reply = surface.accessibilityActionResponse;
-      if (!surface.accessibilityTree?.some((item) => item.actionTarget === this.waiting?.target) || reply?.target === this.waiting.target && reply.result !== "accepted")
-        this.waiting = void 0;
+    if (this.waiting || this.controls.length) {
+      let available = (control) => surface.accessibilityTree?.some((item) => item.actionTarget === control.target && item.role === control.role && !item.hidden && (control.semanticFocus || item.isEnabled !== !1));
+      this.controls = this.controls.filter(available);
+      let waiting = this.waiting, reply = surface.accessibilityActionResponse, answered = waiting && reply?.requestID === waiting.requestID && reply.target === waiting.target;
+      if (waiting && (changed || answered || !available(waiting))) {
+        if (this.waiting = void 0, clearTimeout(this.focusTimer), available(waiting) && (!answered || reply?.result === "accepted"))
+          this.acceptFocus(waiting);
+      }
+      this.flushControls();
     }
     this.clipboard.present(frame, grant);
   }
@@ -3631,7 +3694,7 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
       expected,
       gesture: pending.gesture
     }, this.inputTimer = setTimeout(() => {
-      this.clearPending(), this.report("Editing timed out. The next frame will restore the current text.");
+      this.clearPending(), this.clearControls(), this.report("Editing timed out. The next frame will restore the current text.");
     }, maximumWaitMilliseconds), this.send(bytes);
   }
   key(event, target, canvas = !1) {
@@ -3662,6 +3725,8 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
   }
   command(command, target = this.frame?.target) {
     if (!this.matches(target) || !this.frame?.editor)
+      return !1;
+    if (command === "menu" && !this.canPresentPanel)
       return !1;
     let gesture = command === "copy" || command === "cut" || command === "paste" ? command : void 0;
     if (gesture)
@@ -3743,7 +3808,10 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
     return accepted;
   }
   deferUntilFocus(waiting, edit) {
-    if (waiting.edits.length >= maximumPendingInputs || waiting.units + edit.replacement.length > 4194304 || !editingTextFits(edit.replacement)) {
+    let units = this.pendingUnits + (this.waiting?.units ?? 0), count = this.queue.length + (this.waiting?.edits.length ?? 0);
+    for (let { focus } of this.controls)
+      units += focus?.units ?? 0, count += focus?.edits.length ?? 0;
+    if (count >= maximumPendingInputs || units + edit.replacement.length > 4194304 || !editingTextFits(edit.replacement)) {
       this.report("The pending focus edit exceeds the browser input limit.");
       return;
     }
@@ -3751,7 +3819,7 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
       waiting.projected = applyingEdit(waiting.projected, edit);
   }
   drop(target, text, x, y) {
-    let waiting = this.waiting?.target === target ? this.waiting : void 0;
+    let waiting = this.pendingFocus(target);
     if ((waiting?.role ?? this.editor) === "secureField" || this.panelActive || !text || !waiting && (!this.matches(target) || !this.frame?.editable))
       return;
     if (!editingTextFits(text)) {
@@ -3792,7 +3860,7 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
     return this.queueEdit(replacingSelection(this.projected, text, phase), this.commandPending);
   }
   nativeEdit(target, selection, phase) {
-    let waiting = this.waiting?.target === target ? this.waiting : void 0;
+    let waiting = this.pendingFocus(target);
     if (!waiting && !this.matches(target))
       return;
     if (!waiting && phase !== "selection" && !this.frame?.editable)
@@ -6913,7 +6981,11 @@ var WebHostSceneRuntime = class {
     let tree = this.accessibilityTree;
     if (!tree || !frame)
       return;
-    this.editing.present(frame), this.inputEncoder.editingInputV2 = this.editing.negotiated, this.editButton.hidden = !this.editing.editor || this.editing.editor === "secureField", tree.present(frame.accessibilityTree ?? [], {
+    this.editing.present(frame), this.inputEncoder.editingInputV2 = this.editing.negotiated;
+    let showEdit = this.editing.canPresentPanel;
+    if (this.editButton.hidden && this.editing.negotiated && (showEdit || frame.accessibilityTree?.some((node) => !node.hidden && node.isEnabled !== !1 && (node.role === "textEditor" || node.role === "textField"))))
+      this.editButton.hidden = !1;
+    this.editButton.style.visibility = showEdit ? "" : "hidden", tree.present(frame.accessibilityTree ?? [], {
       cellWidth: this.cellWidth,
       cellHeight: this.cellHeight
     }, [...announcements], {

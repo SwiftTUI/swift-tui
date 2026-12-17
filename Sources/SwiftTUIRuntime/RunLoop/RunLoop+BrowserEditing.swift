@@ -123,6 +123,18 @@ extension RunLoop {
     return route
   }
 
+  // A virtual browser editor is deliberately absent from keyboard traversal.
+  // Clipboard completion therefore needs its active, connection-scoped grant.
+  func permitsVirtualEditorClipboard(_ identity: Identity, document: ObjectIdentifier) -> Bool {
+    guard let lease = browserEditing.lease, lease.isCurrent,
+      TextEditingClient.current?.id == ObjectIdentifier(lease),
+      (host as? any BrowserEditingHost)?.browserEditingConnection?.lease === lease,
+      browserEditing.focus?.identity == identity,
+      browserEditing.virtualFocus?.documentID == document
+    else { return false }
+    return currentVirtualEditor(in: presentedSemanticSnapshot)?.identity == identity
+  }
+
   /// Computed only when presenting to a peer that negotiated this extension.
   /// Candidate frames cannot issue generations or reset the acknowledgement.
   func browserEditingSnapshot(for snapshot: SemanticSnapshot) -> BrowserEditingSnapshot? {
@@ -255,10 +267,18 @@ extension RunLoop {
       // The canvas can supply an ordinary key without an explicit binding.
       // A modified shortcut must be owned by this generation, whether
       // matched by logical character or by the alternate keyboard layout.
-      guard key.metadata.convention == connection.convention,
-        key.modifiers.subtracting(.shift).isEmpty || focus.capture.contains(key.shortcut)
-          || key.alternateShortcut.map(focus.capture.contains) == true
-      else { return nil }
+      guard key.metadata.convention == connection.convention else { return nil }
+      if !focus.capture.contains(key.shortcut),
+        key.alternateShortcut.map(focus.capture.contains) != true
+      {
+        guard key.modifiers.subtracting(.shift).isEmpty else { return nil }
+        if virtual != nil {
+          switch key.key {
+          case .character, .space, .tab: break
+          default: return nil
+          }
+        }
+      }
       browserEditing.accepted = true
       return handleKeyPress(key, virtual: virtual)
     }
@@ -295,7 +315,7 @@ extension RunLoop {
     case .command(let command, let revision):
       guard endpoint.revision == revision else { return nil }
       switch command {
-      case .menu: guard !endpoint.isSecure else { return nil }
+      case .menu: guard virtual == nil, !endpoint.isSecure else { return nil }
       case .selectAll, .copy: guard selectable else { return nil }
       case .undo, .redo, .cut: guard editable, !endpoint.isSecure else { return nil }
       case .paste, .insertNewline, .submit: guard editable else { return nil }

@@ -17,6 +17,24 @@ public enum TextEditingResult: Equatable, Sendable {
 extension TextInputController {
   var panelActive: Bool { session.panel != nil }
 
+  // A semantic-only field has a document and an input route, but no cells
+  // on which to paint an interactive panel. The keyboard route also remains
+  // available to a painted editor while its toolbar has focus.
+  private var canPresentPanel: Bool {
+    !isSecure && (focused || keys?.permitsEditorAction?(identity) != false)
+  }
+
+  private func requiresPanel(_ command: TextEditingCommand) -> Bool {
+    switch command.operation {
+    case .editMenu, .pasteLiterally, .find, .replace, .replaceAll, .checkSpelling,
+      .complete, .correctSpelling, .substitute, .lookup:
+      return true
+    case .findNext, .findPrevious: return session.find.query.isEmpty
+    case .nextMisspelling: return session.spellingRanges.isEmpty
+    default: return false
+    }
+  }
+
   func capturedKeys(convention: TextEditingConvention) -> [KeyPress] {
     var bindings = map.bindings(for: convention)
     if !traits.isMultiline {
@@ -31,6 +49,9 @@ extension TextInputController {
           bindings[tab] = command
         }
       }
+    }
+    if !canPresentPanel {
+      bindings = bindings.filter { !requiresPanel($0.value) }
     }
     if panelActive {
       for key: Key in [
@@ -66,7 +87,7 @@ extension TextInputController {
       return true
     }
     if let command = map.resolve(press, traits: traits, options: options) {
-      if command == .passThrough { return false }
+      if command == .passThrough || (requiresPanel(command) && !canPresentPanel) { return false }
       if command == .consume { return true }
       if command == .copy, value.selection.isCollapsed,
         press.shortcut == KeyPress(.character("c"), modifiers: .ctrl)
@@ -122,6 +143,7 @@ extension TextInputController {
 
   func canPerform(_ command: TextEditingCommand) -> Bool {
     guard enabled, !session.isPublishing, session.marked == nil,
+      !requiresPanel(command) || canPresentPanel,
       TextEditingClient.current?.clipboard.isCurrent != false,
       session.document.canPerform(command, traits: traits, options: options)
     else { return false }

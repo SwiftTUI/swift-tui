@@ -122,7 +122,7 @@ package struct TextEditorAffinities: Equatable, Sendable {
 /// A reader can outlive a frame, a binding replacement and an IME session.
 /// Protected controls always supply neutral affinities and no source offsets.
 package struct TextEditorDraftVersion: Equatable, Sendable {
-  private let document: StateValueIdentity
+  package let document: StateValueIdentity
   private let revision: UInt64
 
   package let affinities: TextEditorAffinities

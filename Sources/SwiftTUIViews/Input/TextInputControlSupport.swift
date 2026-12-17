@@ -105,7 +105,8 @@ final class TextInputController: TextEditingEndpoint {
     _ = retained.wrappedValue
     let wasInitialized = session.initialized
     let changed = session.synchronize(
-      text: text, retained: retained, selection: selection, options: options)
+      text: text, retained: retained, selection: selection, options: options,
+      isSecure: traits.isSecure)
     token = session.documentToken
     if !traits.isSecure { session.configureLanguage(services) }
     session.controller = self
@@ -144,7 +145,8 @@ final class TextInputController: TextEditingEndpoint {
 
   func synchronize() -> Bool {
     let changed = session.synchronize(
-      text: text, retained: retained, selection: selection, options: options)
+      text: text, retained: retained, selection: selection, options: options,
+      isSecure: traits.isSecure)
     if changed { reveal() }
     return changed
   }

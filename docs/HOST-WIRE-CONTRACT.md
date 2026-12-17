@@ -528,7 +528,11 @@ An editor in an accessibility representation can receive browser focus
 through its published focus action even when it has no keyboard stop on
 the Canvas. Swift checks the action target, document and modal scope on
 each presentation and each input. Removal, replacement or a move to another
-control retires that grant. Once editing is negotiated, text and selection
+control retires that grant. Rebinding a mounted editor invalidates the
+action target even if the new document has the same text. For a secure
+editor, changing the text externally also expires the target because the
+client has no readable value to compare. Ordinary local typing keeps the
+target stable. Once editing is negotiated, text and selection
 changes to a live editor require `textEdit2`. Legacy accessibility setters
 cannot supply the generation and revision and are rejected.
 
