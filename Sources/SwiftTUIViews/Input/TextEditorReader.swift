@@ -21,7 +21,7 @@ public struct TextEditorActions: Sendable {
   @MainActor @discardableResult
   public func perform(_ command: TextEditingCommand) -> TextEditingResult {
     guard let editor = bridge.target else { return .unavailable }
-    return withImperativeStateOwnerScope(editor.scope) {
+    return editor.dispatch {
       guard !editor.synchronize(), editor.canPerform(command) else { return .unavailable }
       editor.keys?.focusEditor?(editor.identity)
       return editor.perform(command)

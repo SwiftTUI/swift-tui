@@ -30,6 +30,23 @@ struct SwiftTUIOptionsResolutionTests {
     }
   }
 
+  @Test("Explicit reader settings win over forced color on limited terminals")
+  func limitedTerminalColorPreference() throws {
+    func usesReader(_ args: [String], _ environment: [String: String]) throws -> Bool {
+      try SwiftTUIOptions.parse(args).runtimeConfiguration(
+        environment: environment.merging(["TERM": "dumb"]) { $1 }, isStdoutTTY: true
+      ).terminalReader
+    }
+    let forced = ["FORCE_COLOR": "1"]
+    #expect(try !usesReader([], forced))
+    #expect(try !usesReader([], ["CLICOLOR_FORCE": "1"]))
+    #expect(try usesReader([], ["FORCE_COLOR": "1", "NO_COLOR": "1"]))
+    #expect(try !usesReader(["--force-color"], [:]))
+    #expect(try usesReader(["--no-color"], forced))
+    #expect(try usesReader(["--reader"], forced))
+    #expect(try usesReader(["--force-color"], ["SWIFTTUI_READER": "1"]))
+  }
+
   @Test("An interactive dumb terminal defaults to the reader unless explicitly disabled")
   func readerOnLimitedTerminal() throws {
     let environment = ["TERM": "dumb"]

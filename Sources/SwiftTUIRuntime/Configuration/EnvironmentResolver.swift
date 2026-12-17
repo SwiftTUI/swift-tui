@@ -21,19 +21,31 @@ extension RuntimeConfiguration {
     environment: [String: String],
     isStdoutTTY: Bool
   ) -> RuntimeConfiguration {
+    detect(environment: environment, isStdoutTTY: isStdoutTTY, colorOverride: nil)
+  }
+
+  // An explicit color choice affects the automatic reader fallback as
+  // well as the palette. Keep this decision in one place for both launchers.
+  package static func detect(
+    environment: [String: String],
+    isStdoutTTY: Bool,
+    colorOverride: ColorMode?
+  ) -> RuntimeConfiguration {
     let profile = TerminalCapabilityProfile.detect(environment: environment, isTTY: isStdoutTTY)
 
     // Color resolution. NO_COLOR > FORCE_COLOR/CLICOLOR_FORCE > CLICOLOR=0 > TTY auto.
-    let color: ColorMode = {
-      if let noColor = environment["NO_COLOR"], !noColor.isEmpty { return .never }
-      let forcesColor = [environment["FORCE_COLOR"], environment["CLICOLOR_FORCE"]]
-        .compactMap { $0?.lowercased() }
-        .contains { !$0.isEmpty && $0 != "0" && $0 != "false" }
-      if forcesColor { return .always }
-      if environment["CLICOLOR"] == "0" { return .never }
-      // Honor TerminalCapabilityProfile's TTY-derived decision:
-      return profile.colorLevel == .none ? .never : .auto
-    }()
+    let color: ColorMode =
+      colorOverride
+      ?? {
+        if let noColor = environment["NO_COLOR"], !noColor.isEmpty { return .never }
+        let forcesColor = [environment["FORCE_COLOR"], environment["CLICOLOR_FORCE"]]
+          .compactMap { $0?.lowercased() }
+          .contains { !$0.isEmpty && $0 != "0" && $0 != "false" }
+        if forcesColor { return .always }
+        if environment["CLICOLOR"] == "0" { return .never }
+        // Honor TerminalCapabilityProfile's TTY-derived decision:
+        return profile.colorLevel == .none ? .never : .auto
+      }()
 
     // Glyphs: directly mirror TerminalCapabilityProfile.detect.
     let glyphs: GlyphMode = profile.glyphLevel == .ascii ? .ascii : .unicode
@@ -115,11 +127,11 @@ extension RuntimeConfiguration {
     configuration.companion =
       reader.value(.companion, expecting: "auto, on or off", CompanionMode.init(rawValue:)) ?? .auto
     configuration.companionPort = port(.companionPort)
-    // When the interactive terminal cannot address cells, start in the
-    // sequential reader. Both --no-reader and an explicit preference win.
+    // Interactive dumb terminals default to the reader unless the caller
+    // requested color. An explicit reader preference always wins.
     configuration.terminalReader =
       preference(.reader)
-      ?? (isStdoutTTY && environment["TERM"]?.lowercased() == "dumb")
+      ?? (isStdoutTTY && color != .always && environment["TERM"]?.lowercased() == "dumb")
     if FeatureFlags.booleanValue(environment[.kittyKeyboard]) == false {
       configuration.keyboardReporting = .classic
     }

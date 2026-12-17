@@ -53,6 +53,9 @@ public struct AccessibilityTextEdit: Equatable, Sendable {
   public let anchor: Int
   /// The moving end of the selection in UTF-16 code units.
   public let head: Int
+  /// The terminal reader shares the control's geometry. External requests
+  /// that specify only offsets retain their usual downstream placement.
+  package var readerAffinities = TextEditorAffinities()
 
   /// Creates an edit. Controls reject out-of-range and split-grapheme offsets.
   public init(text: String, anchor: Int, head: Int) {

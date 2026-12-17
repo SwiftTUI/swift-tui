@@ -157,12 +157,12 @@ private enum EditorBoundaryKey: EnvironmentKey, UnattributedEnvironmentKey {
 }
 
 package struct TextEditorBoundaryAction: Sendable {
-  var scope: ImperativeStateOwnerScopeSnapshot?
-  var action: @MainActor @Sendable (TextEditorBoundary) -> KeyPressResult
+  let dispatch: HandlerDescriptorIntake.DeferredDispatch
+  let action: @MainActor @Sendable (TextEditorBoundary) -> KeyPressResult
 
   @MainActor
   func callAsFunction(_ boundary: TextEditorBoundary) -> KeyPressResult {
-    withImperativeStateOwnerScope(scope) { action(boundary) }
+    dispatch { action(boundary) }
   }
 }
 
@@ -205,6 +205,6 @@ extension View {
   ) -> some View {
     environment(
       \.editorBoundaryAction,
-      TextEditorBoundaryAction(scope: currentImperativeStateOwnerScopeSnapshot(), action: action))
+      TextEditorBoundaryAction(dispatch: .authored(), action: action))
   }
 }

@@ -15,8 +15,9 @@ extension View {
   /// Adds an action to perform when the user submits a value from a text
   /// input inside this view.
   ///
-  /// Pressing Return in a focused `TextField` or `SecureField` runs the
-  /// action; a `TextEditor` inserts a newline instead and never submits.
+  /// By default, Return submits a focused `TextField` or `SecureField`
+  /// and inserts a newline in a `TextEditor`. Bind a chord to
+  /// `TextEditingCommand.submit` to submit from a multiline editor.
   /// Every enclosing `onSubmit` action runs, innermost first, unless a
   /// `submitScope(_:)` boundary stops submissions from propagating further
   /// up. When no `onSubmit` action encloses a field, Return keeps its

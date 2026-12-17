@@ -162,7 +162,9 @@ extension TextInputController {
       session.document.finishGroup()
       return clipboardAction(command)
     case .editMenu, .pasteLiterally, .find, .replace, .replaceAll, .findNext, .findPrevious:
-      session.document.finishGroup()
+      // Choosing successive kills via the menu has the same effect as
+      // pressing their shortcuts. The chosen command ends the sequence.
+      session.document.finishGroup(preservingKill: command == .editMenu)
       return openPanel(command)
     case .complete, .checkSpelling, .nextMisspelling, .correctSpelling, .learnWord,
       .ignoreWord, .substitute, .lookup:
@@ -172,7 +174,8 @@ extension TextInputController {
     }
     let geometry: TextInputLayoutMap?
     switch command.operation {
-    case .move, .select(.row), .delete(.rowStart), .delete(.rowEnd), .insertTab:
+    case .move, .select(.row), .insertTab, .delete(.rowStart), .delete(.rowEnd),
+      .delete(.up), .delete(.down), .delete(.pageUp), .delete(.pageDown):
       geometry = layout()
     default: geometry = nil
     }
@@ -207,7 +210,7 @@ extension TextInputController {
   }
 
   func performHostCommand(_ command: HostEditingCommand) -> Bool {
-    withImperativeStateOwnerScope(scope) {
+    dispatch {
       guard !synchronize(), !session.isPublishing else { return false }
       let action: TextEditingCommand =
         switch command {

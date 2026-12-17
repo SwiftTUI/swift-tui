@@ -89,8 +89,9 @@ Caps Lock and Num Lock are metadata. A press or repeat produces one event.
 
 `SWIFTTUI_KITTY_KEYBOARD=0` disables keyboard negotiation. Sequential reader
 mode, `TERM=dumb`, pipes and redirected input also skip it. An interactive
-`TERM=dumb` starts in reader mode by default. Use `--no-reader` to override
-that preference. F12 switches the reader during a session.
+`TERM=dumb` starts in reader mode unless color is forced. Explicit
+`--reader`, `--no-reader` or `SWIFTTUI_READER` settings take precedence.
+F12 switches the reader during a session.
 
 ### macOS profiles
 

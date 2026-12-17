@@ -132,8 +132,8 @@ private enum OpenLinkActionKey: EnvironmentKey, UnattributedEnvironmentKey {
 
 /// The composed submit action for the innermost enclosing `onSubmit` scope.
 ///
-/// Text inputs whose traits declare `submitBehavior == .submit` invoke this
-/// action when the user presses Return. Construction composes one level's
+/// Text inputs invoke this action for the submit command, including
+/// Return in a default single-line field. Construction composes one level's
 /// action ahead of the inherited chain — self-wrapped in the authoring
 /// context its `onSubmit` modifier captured, the `OpenLinkAction`
 /// construction-time shape — so every enclosing handler runs innermost-first

@@ -154,8 +154,8 @@ struct AdversarialSetBCommandTests {
     #expect(parseDroppedPaths("file://evil.example/etc/passwd").isEmpty)
   }
 
-  // A key binding the terminal can never deliver (Shift+letter, Ctrl+upper
-  // case) is reported like a modifier-less one instead of registering dead.
+  // Plain uppercase text cannot express a held Shift. Control shortcuts
+  // fold ASCII case, and enhanced input can deliver the explicit Shift.
   @Test func setB297UndeliverableBindingsAreReported() throws {
     let log = SetBCommandLog()
     let h = try harness("Dead") {
@@ -174,15 +174,17 @@ struct AdversarialSetBCommandTests {
     let control = parser.feed([0x13])
     #expect(control == [KeyPress(.character("s"), modifiers: .ctrl)], "\(control)")
     _ = try h.focusText("x")
-    for key in shifted + control {
+    for key in shifted { _ = try h.pressKey(key) }
+    #expect(log.events.isEmpty)
+    for key in control { _ = try h.pressKey(key) }
+    #expect(log.events == ["ctrlUpper"])
+    let issues = h.runLoop.renderer.viewGraph.frameRuntimeIssues.map(\.code)
+    #expect(issues.contains("keyCommand.requiresEnhancedKeyboard"), "\(issues)")
+    var enhanced = KeyParser(keyboardProtocol: .kitty)
+    for key in enhanced.feed(Array("\u{1b}[65;2u".utf8)) {
       _ = try h.pressKey(key)
     }
-    #expect(
-      log.events.isEmpty, "the parser's keys never match the declared bindings: \(log.events)")
-    let issues = h.runLoop.renderer.viewGraph.frameRuntimeIssues.map(\.code)
-    do {
-      #expect(issues.contains { $0.hasPrefix("keyCommand.") }, "\(issues)")
-    }
+    #expect(log.events == ["ctrlUpper", "upper"])
   }
 
   // A drop that carries no paths does not invoke the destination; a drop

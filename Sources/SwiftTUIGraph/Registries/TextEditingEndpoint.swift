@@ -107,19 +107,35 @@ package enum EditorClipboardOutcome: Sendable, Equatable {
   case text(String)
 }
 
+/// A pair of offsets alone cannot distinguish the two sides of a soft wrap
+/// or bidi boundary. This in-process metadata never enters a host payload.
+package struct TextEditorAffinities: Equatable, Sendable {
+  package var anchorUpstream: Bool
+  package var headUpstream: Bool
+
+  package init(anchorUpstream: Bool = false, headUpstream: Bool = false) {
+    self.anchorUpstream = anchorUpstream
+    self.headUpstream = headUpstream
+  }
+}
+
 /// A reader can outlive a frame, a binding replacement and an IME session.
-/// The stamp retains only an identity token and the displayed revision.
+/// Protected controls always supply neutral affinities and no source offsets.
 package struct TextEditorDraftVersion: Equatable, Sendable {
   private let document: StateValueIdentity
   private let revision: UInt64
 
-  package init(document: StateValueIdentity, revision: UInt64) {
+  package let affinities: TextEditorAffinities
+
+  package init(document: StateValueIdentity, revision: UInt64, affinities: TextEditorAffinities) {
     self.document = document
     self.revision = revision
+    self.affinities = affinities
   }
 
   package static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.document === rhs.document && lhs.revision == rhs.revision
+      && lhs.affinities == rhs.affinities
   }
 }
 

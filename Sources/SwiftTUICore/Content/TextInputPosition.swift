@@ -110,6 +110,16 @@ package struct TextSelection: Hashable, Sendable {
     TextSelection(anchor: position, head: position)
   }
 
+  package var readerAffinities: TextEditorAffinities {
+    get {
+      .init(anchorUpstream: anchorAffinity == .upstream, headUpstream: headAffinity == .upstream)
+    }
+    set {
+      anchorAffinity = newValue.anchorUpstream ? .upstream : .downstream
+      headAffinity = newValue.headUpstream ? .upstream : .downstream
+    }
+  }
+
   package var anchorPosition: TextInputPosition {
     get { TextInputPosition(offset: anchor, affinity: anchorAffinity) }
     set {

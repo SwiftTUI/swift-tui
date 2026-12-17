@@ -271,6 +271,12 @@ struct TextInputCompositionRuntimeTests {
     TextEditingClient.$current.withValue(first) {
       #expect(editor.apply(preedit) == true)
       #expect(editor.displayValue.text == "aにc")
+      #expect(
+        !editor.apply(
+          .init(
+            revision: editor.revision, range: 1..<2, replacement: "x", anchor: 2, head: 2,
+            phase: .paste)))
+      #expect(editor.displayValue.text == "aにc")
       #expect(editor.handle(.init(.return)) == true)
       #expect(probe.writes == 0)
     }
@@ -328,6 +334,28 @@ struct TextInputCompositionRuntimeTests {
           revision: 0, range: 5..<5, replacement: "x",
           anchor: 6, head: 6, phase: .insert)) == true)
     #expect(probe.text == "a😀e\u{301}x")
+  }
+
+  @Test("a native paste cannot delete a selection by normalizing to an empty string")
+  func emptyFieldPaste() throws {
+    let probe = EditingRuntimeProbe("abc")
+    let harness = try StressRuntimeHarness(
+      rootIdentity: testIdentity("FieldPaste"), size: .init(width: 20, height: 3)
+    ) {
+      TextField("Text", text: probe.binding).id(probe.identity)
+    }
+    defer { harness.shutdown() }
+    _ = try harness.focus(probe.identity)
+    let editor = try probe.editor(harness)
+    #expect(editor.perform(.selectAll) == .changed)
+    #expect(
+      !editor.apply(
+        .init(
+          revision: editor.revision, range: 0..<3, replacement: "\r\n",
+          anchor: 0, head: 0, phase: .paste)))
+    #expect(probe.writes == 0)
+    #expect(editor.value.selection.range.offsets == 0..<3)
+    #expect(!editor.canPerform(.undo))
   }
 
   @Test("external text, selection-only writes and transformed bindings have distinct histories")
@@ -576,6 +604,28 @@ struct TextInputCompositionRuntimeTests {
     #expect(editor.panelActive == false)
     #expect(probe.selection == .init(anchor: 4, head: 0))
     #expect(probe.writes == 0)
+  }
+
+  @Test("completion uses the prefix and replaces the whole word under a collapsed caret")
+  func middleCompletion() async throws {
+    let caret = TextEditorSelection(anchor: 2, head: 2)
+    let probe = EditingRuntimeProbe("paper parcel", selection: caret)
+    let provider = TextEditingServices(operations: [.completion]) { request in
+      #expect(request.text == "pa")
+      #expect(request.range == 0..<2)
+      return .suggestions(["paper", "parent"])
+    }
+    let harness = try probe.harness(services: provider)
+    defer { harness.shutdown() }
+    let editor = try probe.editor(harness)
+    #expect(editor.perform(.complete) == .pending)
+    await editor.session.languageTask?.value
+    #expect(editor.handle(.init(.tab)))
+    #expect(probe.text == "parcel parcel")
+    #expect(probe.selection?.head == 6)
+    #expect(editor.perform(.undo) == .changed)
+    #expect(probe.text == "paper parcel")
+    #expect(probe.selection == caret)
   }
 
   @Test("dictionary marks, corrections and document completion share the selection reducer")

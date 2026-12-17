@@ -5,6 +5,58 @@ import Testing
 
 @Suite("Editing conventions, source indices and reversible mutations")
 struct TextEditingDocumentTests {
+  @MainActor
+  @Test("storing an unrelated sibling leaves a projected selection undisturbed")
+  func projectedSelectionKeepsInteraction() {
+    struct Form {
+      var text = "abc"
+      var selection: TextEditorSelection? = .caret(at: 1)
+      var count = 0
+    }
+    let form = State(wrappedValue: Form())
+    let session = TextEditingSession()
+    func update() -> Bool {
+      session.synchronize(
+        text: form.projectedValue.text, retained: .constant(.init()),
+        selection: form.projectedValue.selection, options: .init())
+    }
+
+    #expect(update())
+    _ = session.document.perform(.startSelection, traits: .multiline, options: .init(), layout: nil)
+    #expect(session.document.isSelecting)
+    form.wrappedValue.count += 1
+    #expect(!update())
+    #expect(session.document.isSelecting)
+
+    form.wrappedValue.selection = .caret(at: 2)
+    #expect(update())
+    #expect(!session.document.isSelecting)
+    #expect(session.document.value.selection.head.rawValue == 2)
+  }
+
+  @MainActor
+  @Test("only a direct selection store can explicitly reapply the same placement")
+  func selectionStoreIdentity() {
+    let session = TextEditingSession()
+    let selection = State<TextEditorSelection?>(wrappedValue: .caret(at: 1))
+    func update(_ binding: Binding<TextEditorSelection?>) -> Bool {
+      session.synchronize(
+        text: .constant("abc"), retained: .constant(.init()),
+        selection: binding, options: .init())
+    }
+
+    #expect(update(selection.projectedValue))
+    _ = session.document.perform(.startSelection, traits: .multiline, options: .init(), layout: nil)
+    selection.wrappedValue = .caret(at: 1)
+    #expect(update(selection.projectedValue))
+    #expect(!session.document.isSelecting)
+
+    _ = session.document.perform(.startSelection, traits: .multiline, options: .init(), layout: nil)
+    #expect(!update(.constant(.caret(at: 1))))
+    #expect(!update(.constant(.caret(at: 1))))
+    #expect(session.document.isSelecting)
+  }
+
   @Test("each event carries its convention independently of keyboard reporting")
   func conventions() {
     #expect(EventModifiers.command.rawValue == 8)
@@ -35,6 +87,27 @@ struct TextEditingDocumentTests {
         == .move(.nextWord))
     #expect(TextEditingKeymap.terminal.command(for: .init(.arrowRight, modifiers: .meta)) == nil)
     #expect(TextEditingKeymap.terminal.command(for: .init(.arrowRight, modifiers: .hyper)) == nil)
+  }
+
+  @Test("replacing identical text ends persistent selection without recording an edit")
+  func identicalReplacement() {
+    for typing in [true, false] {
+      var document = TextEditingDocument(value: .init(text: "ab"))
+      func send(_ command: TextEditingCommand, typing: Bool = false) {
+        _ = document.perform(
+          command, traits: .multiline, options: .init(), layout: nil, typing: typing)
+      }
+      send(.move(.documentStart))
+      send(.startSelection)
+      send(.move(.right))
+      #expect(document.value.selection.range.offsets == 0..<1)
+      send(.insertText("a"), typing: typing)
+      #expect(!document.isSelecting)
+      #expect(document.revision == 0)
+      #expect(!document.history.canUndo)
+      send(.move(.right))
+      #expect(document.value.selection == .caret(at: TextOffset(2)))
+    }
   }
 
   @Test("exact overrides are immutable, modifier-specific and have stable help identifiers")

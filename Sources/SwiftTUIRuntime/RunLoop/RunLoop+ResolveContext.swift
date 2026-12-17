@@ -118,7 +118,7 @@ extension RunLoop {
     context.draftScrollPositionRegistry = liveScrollPositionRegistry
     context.propagated.liveScrollPositionRegistry = liveScrollPositionRegistry
     context.propagated.liveKeyHandlerRegistry = liveKeyHandlerRegistry
-    liveKeyHandlerRegistry.editingClock = { [weak self] in self?.frameClock() ?? .now() }
+    liveKeyHandlerRegistry.editingClock = { [weak self] in self?.frameClock() ?? frameInstant }
     liveKeyHandlerRegistry.currentFocus = { [weak self] in
       self?.pendingKeyFocus?.identity ?? self?.focusTracker.currentFocusIdentity
     }

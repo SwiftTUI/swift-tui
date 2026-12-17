@@ -23,8 +23,8 @@ package struct TextEditingDocument: Sendable {
     history.enforceLimits(options)
   }
 
-  package mutating func finishGroup() {
-    consecutiveKill = false
+  package mutating func finishGroup(preservingKill: Bool = false) {
+    if !preservingKill { consecutiveKill = false }
     history.finishGroup()
   }
 
@@ -61,10 +61,11 @@ package struct TextEditingDocument: Sendable {
           kind: kind, now: now, options: options)
       }
       revision &+= 1
-      isSelecting = false
     } else {
       history.finishGroup()
     }
+    // Replacing the selection with the same bytes still ends selection mode.
+    if mutation.changedRange != nil { isSelecting = false }
     value = mutation.value
     consecutiveKill = false
   }

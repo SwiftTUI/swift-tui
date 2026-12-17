@@ -97,6 +97,26 @@ package struct HandlerDescriptorIntake {
 
   // MARK: Dispatch wrapping
 
+  /// Dispatch work that reaches a registered target through a reader, a host
+  /// request or an asynchronous completion. Keep only the stamped scope so
+  /// a pending operation cannot retain the resolve context or its graph.
+  struct DeferredDispatch: Sendable {
+    fileprivate let scope: ImperativeStateOwnerScopeSnapshot?
+
+    /// An environment action is authored before a registration context exists.
+    @MainActor
+    static func authored() -> Self {
+      Self(scope: currentImperativeStateOwnerScopeSnapshot())
+    }
+
+    @MainActor
+    func callAsFunction<Result>(_ action: () -> Result) -> Result {
+      withImperativeStateOwnerScope(scope, action)
+    }
+  }
+
+  var deferredDispatch: DeferredDispatch { DeferredDispatch(scope: dispatchScope) }
+
   package func wrapping<Result>(
     _ body: @escaping @MainActor () -> Result
   ) -> @MainActor () -> Result {

@@ -43,15 +43,15 @@
       "swifttui.companion/1"
     ]
   },
-  "builtAt": "2026-12-17T12:23:52.091560+00:00",
+  "builtAt": "2026-12-17T14:20:57.456049+00:00",
   "formatVersion": 2,
   "resources": {
-    "browser-qp2hjq8w.js": "e551af2d6f5165376e3a66ce03d28e46d5836bd88762f9a19e8ffe38755ace2a",
-    "index.html": "a1987731e9890060d95d89055833824737bc3a0ae68a98a187f380118be3f509"
+    "browser-ca5by55e.js": "da4b2d45a53f6a97492150fc66a354adad8a4756244dc59ccbbaabab9959f933",
+    "index.html": "abb0253383ba4fde0ec0e9b701ffe1567e699635ae2b1176e76559df3e9a95bd"
   },
   "selection": "candidate",
-  "webDescribe": "0.22.2-19-g6799f4c",
-  "webRevision": "6799f4c7085663f74bbfe5983c24ed86c614aac6",
+  "webDescribe": "0.22.2-21-g24d4328",
+  "webRevision": "24d43286e621a803a0a12d23c68e7aacca7e0c50",
   "webTag": null,
-  "webTree": "592fbacdd87a8393bc32ac1e5c13770be15631a0"
+  "webTree": "2f944d5df5d512a1dd5759400838b092b4182907"
 }

@@ -15,6 +15,7 @@ private struct WritingRequest: Sendable {
   let revision: UInt64
   let operation: TextEditingServiceRequest.Operation
   let range: Range<Int>?
+  let completionWord: Range<Int>?
   let exceptions: Set<String>
 
   @concurrent
@@ -44,9 +45,12 @@ private struct WritingRequest: Sendable {
     guard let range else { return .missing }
     let text = source.substring(range)
     guard !text.isEmpty, text.utf8.count <= 4096 else { return .missing }
+    // A provider needs only the prefix. Acceptance replaces the entire
+    // token under the caret so its old suffix is never appended twice.
+    let current = completionWord.map { source.substring($0) } ?? text
     var candidates: [String] = []
     func add(_ word: String) {
-      guard !word.isEmpty, word.utf8.count <= 4096, word != text,
+      guard !word.isEmpty, word.utf8.count <= 4096, word != text, word != current,
         !candidates.contains(word), candidates.count < 32
       else { return }
       candidates.append(word)
@@ -73,18 +77,15 @@ private struct WritingRequest: Sendable {
     default:
       if candidates.isEmpty { return .missing }
     }
-    return .suggestions(range, candidates)
+    return .suggestions(completionWord ?? range, candidates)
   }
 }
 
 extension TextInputController {
-  private func wordRange(completion: Bool) -> Range<Int>? {
+  private func wordRange() -> Range<Int>? {
     let selection = value.selection
     if !selection.isCollapsed { return selection.range.offsets }
-    let head = selection.head.rawValue
-    guard let word = value.source.word(at: head, tokenizer: tokenizer) else { return nil }
-    if completion { return word.lowerBound < head ? word.lowerBound..<head : nil }
-    return word
+    return value.source.word(at: selection.head.rawValue, tokenizer: tokenizer)
   }
 
   func requestLanguageService(_ command: TextEditingCommand) -> TextEditingResult {
@@ -92,7 +93,7 @@ extension TextInputController {
     let operation: TextEditingServiceRequest.Operation
     switch command.operation {
     case .learnWord, .ignoreWord:
-      guard let range = wordRange(completion: false) else { return .unavailable }
+      guard let range = wordRange() else { return .unavailable }
       let word = value.source.substring(range).lowercased()
       guard word.utf8.count <= 256 else { return .unavailable }
       if command == .learnWord {
@@ -113,14 +114,17 @@ extension TextInputController {
     case .lookup: operation = .lookup
     default: return .unavailable
     }
-    let range = operation == .spelling ? nil : wordRange(completion: operation == .completion)
-    guard operation == .spelling || range != nil else {
+    let target = operation == .spelling ? nil : wordRange()
+    let completionWord = operation == .completion && value.selection.isCollapsed ? target : nil
+    let range = completionWord.map { $0.lowerBound..<value.selection.head.rawValue } ?? target
+    guard operation == .spelling || range?.isEmpty == false else {
       status("Select a word first")
       return .unavailable
     }
     let request = WritingRequest(
       services: services, source: value.source, revision: revision, operation: operation,
-      range: range, exceptions: session.learnedWords.union(session.ignoredWords))
+      range: range, completionWord: completionWord,
+      exceptions: session.learnedWords.union(session.ignoredWords))
     present(.loading)
     let generation = session.languageGeneration
     let focusGeneration = session.focusGeneration
@@ -138,7 +142,7 @@ extension TextInputController {
         editor.keys?.permitsEditorAction?(editor.identity) != false,
         editor.keys?.textEditor(identity: editor.identity)?.documentID == id
       else { return }
-      withImperativeStateOwnerScope(editor.scope) {
+      editor.dispatch {
         guard !editor.synchronize(), editor.canPerform(command) else { return }
         editor.presentWritingResult(result, command: command)
       }

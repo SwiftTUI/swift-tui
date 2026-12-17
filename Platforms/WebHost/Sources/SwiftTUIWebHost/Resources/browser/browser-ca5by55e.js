@@ -2822,8 +2822,8 @@ var AccessibilityTreeMounter = class {
       this.announcerElement.replaceChildren();
       return;
     }
-    let content = document.createElement("span");
-    content.setAttribute("role", "img"), content.setAttribute("aria-label", message), this.announcerElement.replaceChildren(content);
+    let content = document.createElement("img");
+    content.setAttribute("alt", message), content.setAttribute("aria-label", message), this.announcerElement.replaceChildren(content);
   }
 };
 function acceptsAction(node, action) {
@@ -2907,7 +2907,7 @@ function setOrRemoveAttribute(element, name, value) {
   element.setAttribute(name, value);
 }
 function applyScreenReaderOnlyStyle(element) {
-  element.style.position = "absolute", element.style.left = "0", element.style.top = "0", element.style.width = "1px", element.style.height = "1px", element.style.overflow = "hidden", element.style.clipPath = "inset(50%)", element.style.whiteSpace = "nowrap";
+  element.style.position = "absolute", element.style.left = "0", element.style.top = "0", element.style.width = "1px", element.style.height = "1px", element.style.overflow = "hidden", element.style.clipPath = "inset(50%)", element.style.whiteSpace = "nowrap", element.style.userSelect = "none";
 }
 function roleMapping(role) {
   let heading = /^heading\(level: ([0-9]+)\)$/.exec(role);

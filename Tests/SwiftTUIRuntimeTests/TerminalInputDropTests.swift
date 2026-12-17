@@ -86,6 +86,9 @@ struct TerminalInputDropTests {
       Input("a CSI sequence", "\u{1B}[1;2"),
       Input("a mouse report", "\u{1B}[<0;1"),
       Input("a control string", "\u{1B}]10;rgb"),
+      Input("an OSC that resembles a paste", "\u{1B}]200~opaque"),
+      Input("a DCS that resembles a paste", "\u{1B}P200~opaque"),
+      Input("a C1 OSC with a paste-like suffix", [0x9D] + Array("x200~opaque".utf8)),
     ])
   func unterminated(input: Input) {
     var parser = TerminalInputParser()

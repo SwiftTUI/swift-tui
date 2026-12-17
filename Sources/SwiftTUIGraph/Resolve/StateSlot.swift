@@ -102,6 +102,14 @@ package final class StateValueIdentity: Sendable {
 /// replacing the slot. Every field must have value semantics recursively.
 package protocol MemoReplacementValue: Sendable {}
 
+/// An opt-in witness for framework-owned, transient reference state. A
+/// conformer must change its token on every mutation that can affect a
+/// resolved view, or return nil while the value cannot be certified.
+@MainActor
+package protocol MemoVersionedState: AnyObject {
+  var memoReadVersion: StateValueIdentity? { get }
+}
+
 package struct AnyStateSlot {
   private enum Storage {
     case uninitialized
@@ -114,9 +122,15 @@ package struct AnyStateSlot {
   private var supportsMemoRead = false
 
   /// Built-in scalars and audited framework values have replacement semantics
-  /// independent of author-supplied equality.
+  /// independent of author-supplied equality. A transient reference must
+  /// certify its own reads and may decline reuse at any time.
+  @MainActor
   package var memoReadVersion: StateValueIdentity? {
-    supportsMemoRead ? valueIdentity : nil
+    if supportsMemoRead { return valueIdentity }
+    guard dormantPolicy == .transient, case .value(let value, let type, _) = storage,
+      type is any MemoVersionedState.Type, let state = value as? any MemoVersionedState
+    else { return nil }
+    return state.memoReadVersion
   }
 
   private static func supportsMemoRead(_ type: Any.Type) -> Bool {

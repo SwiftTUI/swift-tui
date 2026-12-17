@@ -15,7 +15,7 @@ func registerTextInputBinding(
     context: context, fallbackAuthoringScope: authoringScope)
   let editor = TextInputController(
     text: binding, retained: value, session: session, selection: selection, traits: traits,
-    isFocused: isFocused, scope: intake.dispatchScope, context: context)
+    isFocused: isFocused, dispatch: intake.deferredDispatch, context: context)
   guard editor.enabled else { return editor }
   intake.registerAction(
     identity: context.identity, accessibilityHandler: { editor.accessibility($0) },
@@ -47,7 +47,7 @@ final class TextInputController: TextEditingEndpoint {
   let submit: SubmitAction?
   let writeClipboard: ClipboardWriteAction
   let readClipboard: ClipboardReadAction
-  let scope: ImperativeStateOwnerScopeSnapshot?
+  let dispatch: HandlerDescriptorIntake.DeferredDispatch
   let enabled: Bool
   let focused: Bool
   let token: StateValueIdentity
@@ -75,14 +75,14 @@ final class TextInputController: TextEditingEndpoint {
   init(
     text: Binding<String>, retained: Binding<TextInputValue>, session: TextEditingSession,
     selection: Binding<TextEditorSelection?>?, traits: TextInputTraits, isFocused: Bool,
-    scope: ImperativeStateOwnerScopeSnapshot?, context: ResolveContext
+    dispatch: HandlerDescriptorIntake.DeferredDispatch, context: ResolveContext
   ) {
     self.text = text
     self.retained = retained
     self.selection = selection
     self.session = session
     self.traits = traits
-    self.scope = scope
+    self.dispatch = dispatch
     identity = context.identity
     graph = context.viewGraph
     keys = context.liveKeyHandlerRegistry

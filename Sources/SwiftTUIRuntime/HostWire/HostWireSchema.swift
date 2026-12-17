@@ -246,6 +246,7 @@ package enum HostWireSchema {
       .init("scrollTargets", wire: .notSerialized("runtime scroll-to lookup")),
       .init("textInputViewports", wire: .notSerialized("runtime editing geometry")),
       .init("textInputOptions", wire: .notSerialized("runtime editing options")),
+      .init("readerVersions", wire: .notSerialized("in-process terminal reader draft versions")),
       .init("selectionRoutes", wire: .notSerialized("local selection dispatch")),
       .init("namedCoordinateSpaces", wire: .notSerialized("runtime geometry lookup")),
       .init("accessibilityNodes", wire: .derived("accessibilityTree with focus applied")),

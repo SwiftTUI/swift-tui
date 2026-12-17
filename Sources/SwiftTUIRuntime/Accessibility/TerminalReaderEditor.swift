@@ -143,9 +143,10 @@ extension TerminalReaderCommands {
     let anchor = (node.textInput?.selection).map {
       head == $0.lowerBound ? $0.upperBound : $0.lowerBound
     }
-    let selected = TextSelection(
+    var selected = TextSelection(
       anchor: TextOffset(source.offset(utf16: anchor ?? head, rounding: .down) ?? source.count),
       head: TextOffset(source.offset(utf16: head, rounding: .down) ?? source.count))
+    if !secure, let version = chunk.version { selected.readerAffinities = version.affinities }
     editor = .init(
       target: target, source: source, selection: selected, secure: secure,
       multiline: node.role == .textEditor,
@@ -228,9 +229,10 @@ extension TerminalReaderCommands {
         return .init(output: "Protected value unchanged.")
       }
       let source = draft.document.value.source
-      let edit = AccessibilityTextEdit(
+      var edit = AccessibilityTextEdit(
         text: draft.text, anchor: source.utf16Offset(at: draft.anchor),
         head: source.utf16Offset(at: draft.head))
+      if !draft.secure { edit.readerAffinities = draft.document.value.selection.readerAffinities }
       let action: AccessibilityAction
       if !draft.secure && draft.unchanged && draft.supportsSelection {
         action = .selectText(edit)

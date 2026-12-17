@@ -67,7 +67,7 @@ extension TextInputController {
   /// A write can re-enter application code or arrive after another client
   /// changed focus. Check the complete request again before removing text.
   func completeClipboard(id: UInt64, outcome: EditorClipboardOutcome) -> Bool {
-    withImperativeStateOwnerScope(scope) {
+    dispatch {
       guard enabled, let pending = session.clipboard, pending.request.id == id,
         pending.request.clientID == TextEditingClient.current?.id,
         TextEditingClient.current?.clipboard.isCurrent != false

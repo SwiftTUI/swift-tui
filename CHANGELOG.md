@@ -11,6 +11,13 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ### Added
 
+- `TextEditor(text:)` now supports directed selection, undo and redo,
+  find and replace, writing tools and an Edit menu. Bind a selection,
+  customize `TextEditingKeymap`, or use `TextEditorReader` to operate
+  the focused editor from a toolbar. See [Text editing](docs/TEXT-EDITING.md).
+- Terminals negotiate enhanced keyboard reporting when available. Ctrl+G
+  opens the Edit menu even on a basic terminal. See
+  [Terminal input](docs/TERMINAL-INPUT.md) for configuration and fallback keys.
 - Children can supply typed values with `containerValue(_:_:)`. Custom layouts
   read them through `LayoutSubview.containerValues` (STUI-1792).
 - Views can share a `HoverEffect` for pointer feedback. Use `.hoverEffect()`
@@ -18,6 +25,10 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ### Changed
 
+- Command and Control are distinct modifiers. Use `.command` for Command
+  shortcuts. In the default terminal keymap Home and End follow displayed
+  rows, and Ctrl+A moves to the start of the row. Press Alt+A to select
+  all or choose `.textEditingKeymap(.classic)` to keep Ctrl+A for Select All.
 - `EnvironmentValues.accessibilityReduceMotion` is read-only. To simulate a
   motion preference in a test, write `\.accessibilityPreferences.reduceMotion`
   instead (STUI-1742).

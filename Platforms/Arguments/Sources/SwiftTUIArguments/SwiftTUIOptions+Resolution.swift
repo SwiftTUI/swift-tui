@@ -12,13 +12,13 @@ extension SwiftTUIOptions {
     environment: [String: String] = ProcessInfo.processInfo.environment,
     isStdoutTTY: Bool = standardOutputIsATTY()
   ) -> RuntimeConfiguration {
-    // Step 1: Establish the env-var-derived baseline.
+    // Apply the explicit color choice before resolving the reader fallback.
+    let color: RuntimeConfiguration.ColorMode? = noColor ? .never : forceColor ? .always : nil
     let baseline = RuntimeConfiguration.detect(
-      environment: environment, isStdoutTTY: isStdoutTTY)
+      environment: environment, isStdoutTTY: isStdoutTTY, colorOverride: color)
 
-    // Step 2: Apply explicit CLI choices over the environment baseline.
+    // Apply the remaining CLI choices over the environment baseline.
     // Optional parsed values preserve presence even for explicit defaults.
-    var color = baseline.color
     var glyphs = baseline.glyphs
     var motion = baseline.motion
     var stableOutput = baseline.stableOutput
@@ -43,13 +43,6 @@ extension SwiftTUIOptions {
     // --accessible expands to --reduce-motion --cursor-follows-focus.
     let effectiveReduceMotion = reduceMotion || accessible
     let effectiveCursorFollowsFocus = self.cursorFollowsFocus || accessible
-
-    // Color: --no-color > --force-color, both override baseline.
-    if noColor {
-      color = .never
-    } else if forceColor {
-      color = .always
-    }
 
     // Glyphs: --ascii overrides baseline.
     if ascii {
@@ -90,7 +83,7 @@ extension SwiftTUIOptions {
     let debug = self.debug || baseline.debug
 
     var configuration = RuntimeConfiguration(
-      color: color,
+      color: baseline.color,
       glyphs: glyphs,
       motion: motion,
       stableOutput: stableOutput,

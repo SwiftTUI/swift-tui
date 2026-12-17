@@ -137,6 +137,50 @@ struct TextEditingJourneyTests {
     #expect(model.selection?.range == 0..<6)
   }
 
+  @Test("a newline-only literal paste preserves the selection in a single-line field")
+  func literalField() throws {
+    let model = EditingJourney()
+    let harness = try RunLoopTestHarness(size: .init(width: 36, height: 4)) {
+      TextField("Text", text: model.binding).textEditingKeymap(.classic)
+    }
+    defer { harness.shutdown() }
+    try send("\u{1}", through: harness)
+    try menu("Paste Literally", in: harness)
+    try send("\r\u{7}\r", through: harness)
+    #expect(model.text == "abcdef")
+    #expect(model.writes == 0)
+    try menu("Paste Literally", in: harness)
+    try send("a\rb\u{7}\r", through: harness)
+    #expect(model.text == "ab")
+    #expect(model.writes == 1)
+    try send("\u{1A}", through: harness)
+    #expect(model.text == "abcdef")
+  }
+
+  @Test(
+    "custom vertical deletions use the same displayed rows as movement",
+    arguments: [
+      (TextEditingMovement.up, "abghijkl"), (.down, "abcdefkl"),
+      (.pageUp, "abghijkl"), (.pageDown, "abcdefkl"),
+    ])
+  func verticalDeletion(direction: TextEditingMovement, remaining: String) throws {
+    let model = EditingJourney("abcdefghijkl", caret: 6)
+    let harness = try RunLoopTestHarness(size: .init(width: 4, height: 2)) {
+      TextEditor(text: model.binding, selection: model.selected)
+        .textEditorStyle(.plain)
+        .textEditorOptions(.init(showsWrapMarkers: false))
+        .textEditingKeymap(.automatic.binding(.character("x"), to: .delete(to: direction)))
+        .scrollIndicators(.hidden)
+        .frame(width: 4, height: 2)
+    }
+    defer { harness.shutdown() }
+    try send("x", through: harness)
+    #expect(model.text == remaining)
+    try send("\u{1A}", through: harness)
+    #expect(model.text == "abcdefghijkl")
+    #expect(model.selection?.range == 6..<6)
+  }
+
   @Test("a scoped action follows toolbar focus and cannot operate after removal")
   func toolbar() throws {
     let model = EditingJourney()
@@ -240,6 +284,37 @@ struct TextEditingJourneyTests {
     try send("\u{1A}", through: harness)
     #expect(model.text.utf8.elementsEqual(original.utf8))
     #expect(model.selection?.range == 0..<0)
+  }
+
+  @Test("adjacent kills through the Edit menu share the same yank buffer")
+  func menuYank() throws {
+    let model = EditingJourney("ab\ncd", caret: 0)
+    let harness = try RunLoopTestHarness(size: .init(width: 38, height: 4)) {
+      TextEditor(text: model.binding, selection: model.selected)
+    }
+    defer { harness.shutdown() }
+    try menu("Cut to Paragraph End", in: harness)
+    #expect(model.text == "\ncd")
+    try menu("Cut to Paragraph End", in: harness)
+    #expect(model.text == "cd")
+    try menu("Yank", in: harness)
+    #expect(model.text == "ab\ncd")
+  }
+
+  @Test("replace all keeps a broken history warning visible")
+  func replaceHistoryBreak() throws {
+    let model = EditingJourney("a a", caret: 0)
+    let harness = try RunLoopTestHarness(size: .init(width: 40, height: 4)) {
+      TextEditor(text: model.binding, selection: model.selected)
+        .textEditorOptions(.init(historyByteLimit: 3))
+    }
+    defer { harness.shutdown() }
+    try menu("Replace All", in: harness)
+    try send("a\rb\r", through: harness)
+    #expect(model.text == "b b")
+    #expect(harness.lines.contains { $0.contains("Edit exceeds the undo limit") })
+    try send("\u{1A}", through: harness)
+    #expect(model.text == "b b")
   }
 
   @Test("automatic rewrites undo to the typed token and never change a paste")

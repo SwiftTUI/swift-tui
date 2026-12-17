@@ -69,7 +69,9 @@ extension TextInputController {
       guard let anchor = next.offset(utf16: edit.anchor),
         let head = next.offset(utf16: edit.head)
       else { return .invalidValue }
-      endpoints = .init(anchor: TextOffset(anchor), head: TextOffset(head))
+      var selection = TextSelection(anchor: TextOffset(anchor), head: TextOffset(head))
+      if !isSecure { selection.readerAffinities = edit.readerAffinities }
+      endpoints = selection
     case .setValue(.text(let text)):
       guard !text.hasSameEditingBytes(as: value.text) else { return .unchanged }
       next = TextInputSource(text)
@@ -91,14 +93,16 @@ extension TextInputController {
   }
 
   var draftVersion: TextEditorDraftVersion {
-    .init(document: token, revision: session.displayRevision)
+    .init(
+      document: token, revision: session.displayRevision,
+      affinities: isSecure ? .init() : displayValue.selection.readerAffinities)
   }
 
   func acceptsDraft(_ version: TextEditorDraftVersion) -> Bool {
     guard enabled, !session.isPublishing, session.marked == nil,
       session.documentToken === token, draftVersion == version
     else { return false }
-    return withImperativeStateOwnerScope(scope) {
+    return dispatch {
       // A binding can change after the reader queues Save and before the
       // next frame. Reconcile before comparing the version a second time.
       _ = synchronize()
@@ -108,7 +112,7 @@ extension TextInputController {
 
   func performReadOnlyAction(_ name: String) -> Bool {
     guard !isEditable, enabled else { return false }
-    return withImperativeStateOwnerScope(scope) { accessibility(.custom(name)) == .changed }
+    return dispatch { accessibility(.custom(name)) == .changed }
   }
 
   func retire(clientID: ObjectIdentifier) {
@@ -129,7 +133,7 @@ extension TextInputController {
   /// address the displayed value, including the previous preedit. Only the
   /// final result enters the text binding and undo history.
   func apply(_ edit: HostTextEdit) -> Bool {
-    withImperativeStateOwnerScope(scope) {
+    dispatch {
       if isSecure && (edit.phase == .marked || edit.phase == .selection) { return false }
       guard enabled, !session.isPublishing, !synchronize(), edit.revision == revision,
         edit.replacement.utf8.count <= 8 * 1024 * 1024,
@@ -147,7 +151,9 @@ extension TextInputController {
         return true
       }
       if let marked = session.marked {
-        guard marked.owner == owner, marked.revision == revision else { return false }
+        guard marked.owner == owner, marked.revision == revision,
+          edit.phase == .marked || edit.phase == .commit || edit.phase == .cancel
+        else { return false }
       }
       if edit.phase == .cancel {
         session.clearComposition()
@@ -197,7 +203,8 @@ extension TextInputController {
       let displayed = displayValue
       let marking = edit.phase == .marked
       let replacement = edit.phase == .paste ? normalizedPaste(edit.replacement) : edit.replacement
-      guard traits.isMultiline || !replacement.contains(where: \.isNewline),
+      guard edit.phase != .paste || !replacement.isEmpty,
+        traits.isMultiline || !replacement.contains(where: \.isNewline),
         let lower = displayed.source.offset(
           utf16: edit.range.lowerBound, rounding: marking ? .down : .strict),
         let upper = displayed.source.offset(
@@ -250,7 +257,7 @@ extension TextInputController {
         session.marked?.revision == marked.revision, controller.revision == marked.revision,
         session.marked?.owner == marked.owner, controller.isEditable
       else { return }
-      withImperativeStateOwnerScope(controller.scope) {
+      controller.dispatch {
         guard !controller.synchronize() else { return }
         controller.commitComposition(marked.value)
       }

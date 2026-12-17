@@ -4,7 +4,21 @@ import SwiftTUICore
 /// selection live in the control's persistent state slot. Effects, document
 /// identity and caches are newly allocated after a dormant tab is restored.
 @MainActor
-final class TextEditingSession {
+final class TextEditingSession: MemoVersionedState {
+  /// Only the inactive projection can be served during an ancestor animation.
+  /// Its text, selection and decorations come from the document and spelling
+  /// ranges. The controller and caches are dispatch resources, not view inputs.
+  private var idleVersion: StateValueIdentity?
+  var memoReadVersion: StateValueIdentity? {
+    guard initialized, !wasFocused, !isPublishing, marked == nil, panel == nil, status == nil,
+      pointer.press == nil, languageTask == nil, clipboard == nil
+    else { return nil }
+    if let idleVersion { return idleVersion }
+    let token = StateValueIdentity()
+    idleVersion = token
+    return token
+  }
+
   struct Marked {
     var value: TextInputValue
     var owner: ObjectIdentifier?
@@ -21,16 +35,24 @@ final class TextEditingSession {
   }
 
   let cache = TextInputLayoutCache()
-  var document = TextEditingDocument(value: .init())
+  var document = TextEditingDocument(value: .init()) {
+    didSet { idleVersion = nil }
+  }
   var documentToken = StateValueIdentity()
-  var displayRevision: UInt64 = 0
+  var displayRevision: UInt64 = 0 {
+    didSet { idleVersion = nil }
+  }
   var focusGeneration: UInt64 = 0
   var bindingSource: AnyID?
   var bindingVersion: StateValueIdentity?
   var selectionVersion: StateValueIdentity?
   var selectionEcho: TextEditorSelection?
   var initialized = false
-  var wasFocused = false
+  var wasFocused = false {
+    didSet {
+      if oldValue != wasFocused { idleVersion = nil }
+    }
+  }
   var previousOptions: TextEditorOptions?
   var previousWidth: Int?
   var isPublishing = false
@@ -59,7 +81,9 @@ final class TextEditingSession {
       transport = .browser
     }
   }
-  var spellingRanges: [Range<Int>] = []
+  var spellingRanges: [Range<Int>] = [] {
+    didSet { idleVersion = nil }
+  }
   var languageTask: Task<Void, Never>?
   var languageGeneration: UInt64 = 0
   private var language: String?
@@ -126,16 +150,25 @@ final class TextEditingSession {
     selection: Binding<TextEditorSelection?>?, options: TextEditorOptions
   ) -> Bool {
     guard !isPublishing else { return false }
+    // Read the binding even when the stored version is current. Only this
+    // read registers the editor as a dependent of an external state slot.
+    let external = text.wrappedValue
     let version = text.valueIdentity?()
     let selectionStamp = selection?.valueIdentity?()
     let supplied = selection?.wrappedValue
-    let selectionChanged =
-      selection != nil
-      && (supplied != selectionEcho
-        || (selectionStamp != nil && selectionStamp !== selectionVersion))
+    // A member binding inherits the entire owner's version. A store to
+    // another member is not a request to move the caret. Reapplying an
+    // equal selection is meaningful only for a directly owned state slot.
+    let selectionChanged: Bool
+    if let stamp = selectionStamp, stamp !== selectionVersion,
+      let source = selection?.bindingSourceID, source == source.derivationRoot
+    {
+      selectionChanged = true
+    } else {
+      selectionChanged = selection != nil && supplied != selectionEcho
+    }
     let replaced = initialized && bindingSource != text.bindingSourceID
     let unchanged = initialized && !replaced && version != nil && version === bindingVersion
-    let external = unchanged ? document.value.text : text.wrappedValue
     let differs = !unchanged && !external.hasSameEditingBytes(as: document.value.text)
     let reset = !initialized || replaced || differs
     if reset {

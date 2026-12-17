@@ -184,12 +184,12 @@ public struct TerminalInputParser: Sendable {
       clippedControl = false
       pasteSearchOffset = 0
     }
-    let csiPrefix = bufferedBytes.first == 0x9B ? 1 : 2
-    if bufferedBytes.dropFirst(csiPrefix).starts(with: [0x32, 0x30, 0x30, 0x7E]) {
+    let csi: [UInt8] = bufferedBytes.first == 0x9B ? [0x9B] : [0x1B, 0x5B]
+    if bufferedBytes.starts(with: csi + [0x32, 0x30, 0x30, 0x7E]) {
       // A paste can hold a secret, so the issue has its length and not its text.
       guard !discardingPaste else { return [] }
       defer { bufferedBytes.removeAll() }
-      let payload = bufferedBytes.dropFirst(csiPrefix + 4)
+      let payload = bufferedBytes.dropFirst(csi.count + 4)
       guard payload.count <= Self.maximumPasteBytes else {
         drops.add(.oversizedPaste, detail: nil)
         return reportsRejectedPastes ? [.paste(.oversized)] : []

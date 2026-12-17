@@ -469,6 +469,63 @@ struct TerminalReaderTests {
     #expect(surface.commands.editor == nil)
   }
 
+  @Test("saving and reopening a reader draft preserves the displayed side of a soft wrap")
+  func readerWrapAffinity() throws {
+    let root = testIdentity("ReaderWrap")
+    let reader = TerminalReaderHost(terminal: ReaderRecordingHost(), enabled: true)
+    let surface = SharedSceneHost(terminal: reader, terminalIsAttached: true)
+    let input = TerminalReaderInput(source: ReaderEmptyInput(), host: reader)
+    let probe = EditingRuntimeProbe("abcdef")
+    let scheduler = FrameScheduler()
+    let loop = RunLoop(
+      rootIdentity: root, host: surface, terminalInputReader: input, scheduler: scheduler,
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
+      focusTracker: FocusTracker(invalidationIdentities: [root]),
+      viewBuilder: { _, _ in
+        TextEditor(text: probe.binding, selection: probe.selected)
+          .textEditorStyle(.plain)
+          .textEditorOptions(.init(showsWrapMarkers: false))
+          .frame(width: 4, height: 3)
+      })
+    defer { loop.lifecycleCoordinator.shutdown() }
+    var frames = 0
+    func update() throws {
+      scheduler.requestInvalidation(of: [root])
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
+    }
+    func save() throws {
+      let request = try #require(reader.commands.command("save").request)
+      #expect(loop.handleAccessibilityAction(request) == .accepted)
+      _ = reader.commands.acknowledge(
+        .init(requestID: try #require(request.requestID), target: request.target, result: .accepted)
+      )
+      try update()
+    }
+
+    try update()
+    _ = reader.commands.command("edit")
+    _ = reader.commands.command("select 2 2")
+    let end = reader.commands.command("do move.rowEnd")
+    #expect(end.output.contains("Selection 4 to 4 of 6 characters. Row 1."), "\(end.output)")
+    try save()
+    #expect(probe.writes == 0)
+    #expect(probe.selection?.head == 4)
+    #expect(probe.selection?.headAffinity == .upstream)
+    #expect(probe.selection?.anchorAffinity == .upstream)
+
+    _ = reader.commands.command("edit")
+    #expect(reader.commands.command("read").output.contains("Row 1."))
+    _ = reader.commands.command("do move.rowStart")
+    #expect(reader.commands.editor?.head == 0)
+    _ = reader.commands.command("insert Z")
+    _ = reader.commands.command("do move.rowEnd")
+    try save()
+    #expect(probe.writes == 1)
+    #expect(probe.text == "Zabcdef")
+    #expect(probe.selection?.head == 4)
+    #expect(probe.selection?.headAffinity == .upstream)
+  }
+
   @Test("a protected reader draft belongs to one document and displayed revision")
   func readerDraftVersion() throws {
     let root = testIdentity("VersionedReader")

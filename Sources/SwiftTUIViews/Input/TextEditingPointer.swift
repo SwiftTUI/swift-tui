@@ -58,8 +58,11 @@ final class EditorPointerState {
 
 extension TextInputController {
   func registerPointer(using intake: HandlerDescriptorIntake, in context: ResolveContext) {
-    intake.registerPointerHandler(route: runtimePrimaryRoute(for: context.identity)) {
-      [self] event in
+    // Adoption may remount this editor under a new owner node. Pair by the
+    // authored site so only the current controller receives selection gestures.
+    intake.registerPointerHandler(
+      route: runtimePrimaryRoute(for: context.identity), structuralKey: context.identity
+    ) { [self] event in
       handlePointer(event)
     }
   }
@@ -132,10 +135,11 @@ extension TextInputController {
         guard let content = readClipboard.primary(), !content.isEmpty,
           content.utf8.count <= 8 * 1024 * 1024, !synchronize(), expected == revision
         else { return .ignored }
+        let normalized = normalizedPaste(content)
+        guard !normalized.isEmpty else { return .ignored }
         let offset = position.offset.rawValue
         applyMutation(
-          reducer.replace(
-            value, range: offset..<offset, with: normalizedPaste(content), traits: traits))
+          reducer.replace(value, range: offset..<offset, with: normalized, traits: traits))
       case .primary:
         beginSelection(event, at: position)
       }
@@ -308,7 +312,7 @@ extension TextInputController {
         pointer.cancel()
         return
       }
-      withImperativeStateOwnerScope(scope) {
+      dispatch {
         guard !synchronize() else { return }
         if case .touch = press.mode {
           guard let hit = position(at: press.last) else { return }

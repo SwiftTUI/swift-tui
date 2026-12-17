@@ -431,14 +431,14 @@ extension TextInputController {
       }
       session.closePanel()
       applyMutation(mutation)
-      status(all ? "Replaced \(session.find.ranges.count) matches" : "Replaced one match")
+      if !session.document.historyWasBroken {
+        status(all ? "Replaced \(session.find.ranges.count) matches" : "Replaced one match")
+      }
     case .literal:
       editPrompt(.insertText("\n"))
     case .review:
       session.closePanel()
-      if panel.index == 0 && !panel.input.text.isEmpty {
-        _ = perform(.insertText(normalizedPaste(panel.input.text)))
-      }
+      if panel.index == 0 { _ = paste(panel.input.text) }
       invalidate()
     case .suggestions(let range, let choices):
       guard isEditable, panel.selection == value.selection, choices.indices.contains(panel.index)

@@ -74,10 +74,11 @@ def session(arguments=(), *, signal_name, trap=False):
 
 
 def interrupt(child, marker, sig):
-    child.wait_for(marker if sig is not None else b"\x1b[>1u")
+    kitty_push = b"\x1b[>5u"  # Disambiguate escape codes and report alternate keys.
+    child.wait_for(marker if sig is not None else kitty_push)
     if sig is not None:
         assert not (termios.tcgetattr(child.slave)[3] & termios.ICANON)
-    assert b"\x1b[>1u" in child.output, child.output
+    assert kitty_push in child.output, child.output
     if sig is not None:
         child.process.send_signal(sig)
     status = child.process.wait(timeout=10)
