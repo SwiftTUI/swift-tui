@@ -200,6 +200,37 @@ struct TextEditingDocumentTests {
     #expect(document.value.text.utf8.elementsEqual("e\u{301}".utf8))
   }
 
+  @Test("typing over a directed selection starts one new undo group")
+  func typedReplacementGroup() {
+    var document = TextEditingDocument(value: .init(text: "alpha mistake"))
+    func send(_ command: TextEditingCommand, typing: Bool = true) {
+      _ = document.perform(
+        command, traits: .multiline, options: .init(), layout: nil,
+        typing: typing, now: .zero)
+    }
+    send(.insertText("!"))
+    let selection = TextSelection(
+      anchor: .init(13), head: .init(6), anchorAffinity: .upstream, headAffinity: .downstream)
+    document.place(selection)
+    for letter in "fixed" { send(.insertText(String(letter))) }
+    #expect(document.value.text == "alpha fixed!")
+    #expect(document.history.transactionCount == 2)
+    send(.undo)
+    #expect(document.value.text == "alpha mistake!")
+    #expect(document.value.selection == selection)
+    send(.redo)
+    #expect(document.value.text == "alpha fixed!")
+    #expect(document.value.selection == .caret(at: .init(11)))
+    // A paste or IME commit always ends the group, including over a selection.
+    document.place(selection)
+    send(.insertText("pasted"), typing: false)
+    send(.insertText("x"))
+    send(.undo)
+    #expect(document.value.text == "alpha pasted")
+    send(.undo)
+    #expect(document.value.text == "alpha fixed!")
+  }
+
   @Test("Unicode patches round-trip original bytes, directional endpoints and sparse UTF-16 stops")
   func editSequences() throws {
     let fragments = [

@@ -517,7 +517,8 @@ case-insensitive matches. They retain the original grapheme boundaries
 when a single letter folds to multiple characters. Regenerate the bidi
 and case-folding tables with `python3 Scripts/generate_editor_unicode.py`.
 Append `--check --conformance` to verify the committed tables, run both
-Unicode bidi test suites and check every scalar against `CaseFolding.txt`.
+Unicode bidi test suites and check every scalar against
+[the full case mappings](https://www.unicode.org/Public/18.0.0/ucd/CaseFolding.txt).
 For offline checks, pass `--data DIR` with the six input files by basename.
 See `Vendor/Unicode/LICENSE.txt`.
 

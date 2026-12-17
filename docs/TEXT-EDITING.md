@@ -7,15 +7,18 @@ pointer navigation. `TextField` uses the same single-line commands.
 
 ## Try the Edit menu
 
-In a terminal press **Ctrl+G** or **F4**. Type part of a command's name,
-choose a match with Up and Down or Ctrl+P and Ctrl+N, then press Return.
-Escape cancels. A secondary click or touch long press opens the same menu.
-Use Shift+F10 with the desktop and Apple maps. On a narrow row the current
-choice replaces the prompt. Use Ctrl+F and Ctrl+B or Page Down and Page Up
-to read the rest of a long menu label. When searching on a single row,
-Ctrl+N or Ctrl+P shows the result count. Typing brings back the query.
-The menu borrows the control's focus and typing
-a filter leaves the document intact.
+In a terminal press **Ctrl+G** or **F4**. In a browser focus the editor
+and choose **Edit** in the toolbar. Shift+F10 opens the menu with the
+desktop and Apple maps. A secondary click or touch long press also works.
+Type part of a command's name, choose a match with Up or Down and press
+Return. Escape cancels. The menu keeps focus in the control. Typing a
+filter leaves the document intact.
+
+On a narrow row the current choice replaces the prompt. Use Page Down or
+Page Up to read the rest of a long menu label. When searching on a single
+row, Up or Down shows the result count. Typing brings back the query.
+For a terminal without these keys use Ctrl+P and Ctrl+N for Up and Down
+and Ctrl+B and Ctrl+F for Page Up and Page Down.
 
 Try `abcdef` with four content cells and wrap markers disabled. Place the
 caret between `b` and `c`. In the instructions below, **Edit** means open
@@ -135,6 +138,12 @@ the editor end the mode. Ctrl+C with a selection consumes the key even
 when copying fails. With no selection the terminal's exit binding can win.
 An application or host may reserve a shortcut, including Ctrl+K.
 
+In a desktop browser, use **Edit → Replace** when Ctrl+H opens browser
+history. On an Apple keyboard, use **Edit → Complete** in the browser
+because the host keeps Option+Escape. The menu omits known reserved
+shortcuts. For a sheet containing an editor, Escape closes the Edit menu
+first. Another Escape dismisses the sheet if the app allows it.
+
 ### Override an exact chord
 
 ```swift
@@ -223,12 +232,12 @@ keep plain Return unbound from submission.
 Choose **Find**, **Replace** or **Replace All**. The current selection
 initially fills the query. Type to replace it or press Ctrl+A then Backspace
 to clear it. Ctrl+C toggles case matching and Ctrl+G toggles whole words
-while the query is open. Up and Down cycle
-through matches with wrap feedback. Return accepts the selected match or
+while the query is open. Up and Down cycle through matches with wrap
+feedback. Return accepts the selected match or
 opens the replacement prompt. Escape restores the original location.
-Search uses nonoverlapping source ranges. A folded match may include a whole
-expanded grapheme, as in `ss` matching `ß`. Replace All applies the original
-ranges in a single undo group.
+Search uses nonoverlapping source ranges. A case-insensitive query such as
+“strasse” finds both “Straße” and “STRAẞE”. A single “s” cannot match half
+of a folded “ß”. Replace All applies the original ranges in one undo group.
 
 **Check Spelling**, **Next Misspelling**, correction, completion, substitution,
 word learning, ignoring and lookup are explicit commands. Completion also

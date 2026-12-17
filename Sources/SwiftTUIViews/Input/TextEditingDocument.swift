@@ -159,7 +159,9 @@ package struct TextEditingDocument: Sendable {
       }
       mutation = reducer.reduce(value, command: .delete(to: target), traits: traits, layout: layout)
     case .insert(let text):
-      if typing && value.selection.isCollapsed && !text.contains(where: \.isNewline) {
+      // A replacement starts a new typing group. History checks the previous
+      // selection before joining subsequent keystrokes to this first edit.
+      if typing && !text.contains(where: \.isNewline) {
         kind = .typing
       }
       mutation = reducer.typed(text, into: value, overwrite: typing && overwrite, traits: traits)
