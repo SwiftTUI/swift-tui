@@ -240,10 +240,13 @@ struct TextEditingJourneyTests {
     defer { harness.shutdown() }
     let actions = try #require(model.actions)
     #expect(actions.canPerform(.insertNewline))
+    #expect(actions.shortcuts(for: .editMenu).isEmpty)
+    #expect(actions.perform(.passThrough) == .unavailable)
     try send("\t\r", through: harness)
     #expect(model.text == "ab\ncdef")
     try send("!", through: harness)
     #expect(model.text == "ab\n!cdef")
+    #expect(actions.shortcuts(for: .editMenu) == ["Ctrl+G", "F4"])
     model.visible = false
     try harness.render()
     #expect(actions.perform(.undo) == .unavailable)

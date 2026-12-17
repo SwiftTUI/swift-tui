@@ -310,7 +310,11 @@ struct EditorShortcutLabels {
 
   func canLabel(_ key: KeyPress) -> Bool {
     switch transport {
-    case .unknown, .classic, .xterm:
+    case .unknown:
+      // A shared scene can start before any keyboard is attached.
+      // A terminal chord would be misleading on a Windows or browser host.
+      return false
+    case .classic, .xterm:
       if key.modifiers == .ctrl, case .character(let letter) = key.key {
         return letter.isASCII && letter.isLetter && !"hijm".contains(letter)
       }
@@ -388,7 +392,13 @@ extension TextInputController {
       guard let command = map.resolve(key, traits: traits, options: options),
         command != .passThrough, command != .consume
       else { continue }
-      cache.labels[command, default: []].append(key.shortcutLabel)
+      let label = key.shortcutLabel
+      cache.labels[command, default: []].append(label)
+      if command == .toggleSelection {
+        // Only the currently available action survives canPerform(_:).
+        cache.labels[.startSelection, default: []].append(label)
+        cache.labels[.finishSelection, default: []].append(label)
+      }
     }
     cache.labels = cache.labels.mapValues { $0.sorted() }
     session.shortcuts = cache

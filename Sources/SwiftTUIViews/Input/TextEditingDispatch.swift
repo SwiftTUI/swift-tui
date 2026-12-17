@@ -86,8 +86,7 @@ extension TextInputController {
       invalidate()
       return true
     }
-    session.convention = press.metadata.convention
-    session.transport = press.metadata.transport
+    session.noteClient(key: press.metadata)
     if session.marked != nil { return true }
     session.pointer.cancel()
     if handlePanel(press) { return true }

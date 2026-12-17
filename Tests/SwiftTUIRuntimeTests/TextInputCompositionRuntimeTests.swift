@@ -266,6 +266,42 @@ struct TextInputCompositionRuntimeTests {
     #expect(probe.writes == 0)
   }
 
+  @Test("Shortcut hints follow the active keyboard and expire with its browser connection")
+  func shortcutSources() throws {
+    let probe = EditingRuntimeProbe("abc")
+    let harness = try probe.harness()
+    defer { harness.shutdown() }
+    let editor = try probe.editor(harness)
+    #expect(editor.shortcutLabels(for: .editMenu).isEmpty)
+    #expect(editor.handle(.init(.arrowLeft, metadata: .init(transport: .classic))))
+    #expect(editor.shortcutLabels(for: .editMenu) == ["Ctrl+G", "F4"])
+    #expect(editor.shortcutLabels(for: .startSelection) == ["F2"])
+    #expect(editor.shortcutLabels(for: .finishSelection).isEmpty)
+    #expect(editor.handle(.init(.functionKey(2), metadata: .init(transport: .kitty))))
+    #expect(editor.shortcutLabels(for: .startSelection).isEmpty)
+    #expect(editor.shortcutLabels(for: .finishSelection) == ["Ctrl+Space", "F2"])
+    #expect(editor.handle(.init(.functionKey(2), metadata: .init(transport: .kitty))))
+    #expect(
+      editor.handle(
+        .init(.arrowRight, metadata: .init(convention: .desktop, transport: .windows))))
+    #expect(editor.shortcutLabels(for: .editMenu) == ["Shift+F10"])
+    #expect(editor.shortcutLabels(for: .find) == ["Ctrl+F"])
+    let owner = client()
+    let other = client()
+    TextEditingClient.$current.withValue(owner) {
+      #expect(
+        editor.handle(
+          .init(.arrowLeft, metadata: .init(convention: .apple, transport: .browser))))
+      #expect(editor.shortcutLabels(for: .editMenu) == ["Shift+F10"])
+      #expect(editor.shortcutLabels(for: .find) == ["Command+F"])
+      #expect(editor.shortcutLabels(for: .complete).isEmpty)
+    }
+    editor.retire(clientID: try #require(other.id))
+    #expect(editor.shortcutLabels(for: .find) == ["Command+F"])
+    editor.retire(clientID: try #require(owner.id))
+    #expect(editor.shortcutLabels(for: .find).isEmpty)
+  }
+
   @Test(
     "assistive review actions have localized shortcuts and respect separate read-only policy",
     arguments: [false, true])
@@ -285,6 +321,13 @@ struct TextInputCompositionRuntimeTests {
     }
     defer { harness.shutdown() }
     _ = try harness.focus(probe.identity)
+    let initial = try #require(
+      harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
+        $0.actionIdentity == probe.identity
+      })
+    #expect(initial.control?.customActions.contains("Kopiera") == true)
+    try harness.pressKey(
+      KeyPress(.character("b"), modifiers: .ctrl, metadata: .init(transport: .classic)))
     let node = try #require(
       harness.runLoop.presentedSemanticSnapshot.accessibilityNodes.first {
         $0.actionIdentity == probe.identity

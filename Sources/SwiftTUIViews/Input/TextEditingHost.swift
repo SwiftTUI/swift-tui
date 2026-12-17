@@ -116,6 +116,12 @@ extension TextInputController {
   }
 
   func retire(clientID: ObjectIdentifier) {
+    if session.shortcutClient == clientID {
+      session.shortcutClient = nil
+      session.transport = .unknown
+      session.convention = .terminal
+      invalidate()
+    }
     if session.clipboard?.request.clientID == clientID { session.cancelClipboard() }
     if session.pointer.press?.client?.id == clientID { session.pointer.cancel() }
     if session.marked?.owner == clientID {

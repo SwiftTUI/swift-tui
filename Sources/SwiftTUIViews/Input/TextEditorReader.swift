@@ -39,6 +39,7 @@ public struct TextEditorActions: Sendable {
   }
 
   /// The active shortcut labels the originating keyboard can represent.
+  /// Empty until the editor receives input from a known source.
   @MainActor
   public func shortcuts(for command: TextEditingCommand) -> [String] {
     bridge.target?.shortcutLabels(for: command) ?? []

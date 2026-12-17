@@ -7,9 +7,10 @@ pointer navigation. `TextField` uses the same single-line commands.
 
 ## Try the Edit menu
 
-In a terminal press **Ctrl+G** or **F4**. In a browser focus the editor
-and choose **Edit** in the toolbar. Shift+F10 opens the menu with the
-desktop and Apple maps. A secondary click or touch long press also works.
+With the terminal or classic keymap press **Ctrl+G** or **F4**. Use
+**Shift+F10** on a Windows console or with the desktop or Apple map.
+In a browser focus the editor and choose **Edit** in the toolbar.
+A secondary click or touch long press also works.
 Type part of a command's name, choose a match with Up or Down and press
 Return. Escape cancels. The menu keeps focus in the control. Typing a
 filter leaves the document intact.
@@ -20,9 +21,10 @@ row, Up or Down shows the result count. Typing brings back the query.
 For a terminal without these keys use Ctrl+P and Ctrl+N for Up and Down
 and Ctrl+B and Ctrl+F for Page Up and Page Down.
 
-Try `abcdef` with four content cells and wrap markers disabled. Place the
-caret between `b` and `c`. In the instructions below, **Edit** means open
-the menu, type the name and press Return.
+Try `abcdef` with the terminal keymap, four content cells and wrap markers
+disabled. Place the caret between `b` and `c`. For each menu command below,
+press Ctrl+G, type the name and press Return. This keeps focus in the editor
+while selection mode is active.
 
 1. Choose **Edit → Row Start**, then **Edit → Start Selection**. Press
    Ctrl+E. The selection contains `abcd`, including the last character.
@@ -83,11 +85,13 @@ not invoke submit.
 
 `TextEditorReader` gives the toolbar access to the last focused nonsecure
 editor within the reader. `canPerform(_:)` checks the current target and
-`perform(_:)` returns `.changed`, `.consumed`, `.pending`, `.ignored` or
-`.unavailable`. Inspect `commands`, `name(for:)` and `shortcuts(for:)`
-for help. Moving to a toolbar keeps the target. Focusing another editor,
-replacing the document, removing the control or blocking it with a modal
-prevents a stale action.
+`perform(_:)` returns `.changed`, `.consumed`, `.pending` or `.unavailable`.
+The proxy reports `.unavailable` for `.passThrough`, which applies only to
+key routing. Inspect `commands`, `name(for:)` and `shortcuts(for:)` for help.
+The editor omits shortcut labels until it knows the input source. Offer a
+button such as **Edit** in the meantime. Moving to a toolbar keeps the target.
+Focusing another editor, replacing the document, removing the control or
+blocking it with a modal prevents a stale action.
 
 Use `.onTextEditorBoundary` for application-owned draft recall. It receives
 `.upAtFirstRow` or `.downAtLastRow` on an unmodified vertical arrow with a
@@ -119,7 +123,7 @@ Command aliases. A subtree can select a map explicitly. The closest map wins.
 | Transpose, open line | Ctrl+T, Ctrl+O | Same | Edit menu |
 | Find, next, previous | Command+F/G/Shift+G | Same | Ctrl+F, F3, Shift+F3 |
 | Replace | Option+Command+F | Same | Ctrl+H |
-| Complete | Alt+/ | Option+Escape | Ctrl+Space |
+| Complete | Alt+/ | Option+Escape, Edit menu in browsers | Ctrl+Space, Edit menu in browsers |
 | Selection mode | Ctrl+Space or F2 | Edit menu | Edit menu |
 | Focus traversal | Tab and Shift+Tab | Same | Same |
 
@@ -138,11 +142,11 @@ the editor end the mode. Ctrl+C with a selection consumes the key even
 when copying fails. With no selection the terminal's exit binding can win.
 An application or host may reserve a shortcut, including Ctrl+K.
 
-In a desktop browser, use **Edit → Replace** when Ctrl+H opens browser
-history. On an Apple keyboard, use **Edit → Complete** in the browser
-because the host keeps Option+Escape. The menu omits known reserved
-shortcuts. For a sheet containing an editor, Escape closes the Edit menu
-first. Another Escape dismisses the sheet if the app allows it.
+In browsers use **Edit → Complete**. The host reserves Option+Escape on
+the Apple map and Ctrl+Space on the desktop map. Use **Edit → Replace**
+when Ctrl+H opens browser history. The menu omits known reserved shortcuts.
+For a sheet containing an editor, Escape closes the Edit menu first. Another
+Escape dismisses the sheet if the app allows it.
 
 ### Override an exact chord
 
@@ -200,9 +204,10 @@ overwrite on desktop. Overwrite stays within a line and applies only to typing.
 
 Click to place, Shift-click to extend, double-click to select a word and
 triple-click to select a logical line. Drag outside the viewport to scroll.
-Dragging selected text moves it in one edit. Hold the copy modifier to copy
-instead. A drop inside the selection is inert. A supported primary selection
-can be pasted at a middle click independently of the ordinary clipboard.
+Dragging selected text moves it in one edit. To copy it, hold Option with
+the Apple convention or Ctrl with other conventions as you release the
+button. A drop inside the selection is inert. On hosts with a primary
+selection, middle-click pastes it independently of the ordinary clipboard.
 
 ## History, clipboard and paste
 

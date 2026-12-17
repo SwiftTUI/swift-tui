@@ -81,13 +81,21 @@ final class TextEditingSession: MemoVersionedState {
   var convention: TextEditingConvention = .terminal
   var transport: KeyEventTransport = .unknown
   var shortcuts: EditorShortcutLabels?
+  var shortcutClient: ObjectIdentifier?
 
-  func noteClient() {
-    if let convention = TextEditingClient.current?.convention {
+  func noteClient(key: KeyEventMetadata? = nil) {
+    if let key {
+      convention = key.convention
+      transport = key.transport
+    } else if let convention = TextEditingClient.current?.convention {
       self.convention = convention
       transport = .browser
+    } else {
+      return
     }
+    shortcutClient = transport == .browser ? TextEditingClient.current?.id : nil
   }
+
   var spellingRanges: [Range<Int>] = [] {
     didSet { idleVersion = nil }
   }

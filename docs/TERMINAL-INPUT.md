@@ -17,9 +17,10 @@ swift run MyEditor --inspect-keyboard --keyboard-reporting classic
 
 Press Left, Control+Left, Command+Left, then Shift+Command+Right. On a Mac
 with distinct reports, look for `Kitty | Command/Super+Left` and
-`Kitty | Shift+Command/Super+Right`. If the same chord shows
-`Classic | Ctrl+Character` or no change, check terminal bindings. A successful
-handshake alone says nothing about delivery of a particular chord.
+`Kitty | Shift+Command/Super+Right`. If the chord shows `Ctrl+Character`
+or no change, check terminal bindings. The prefix names the active decoder.
+Even after a successful handshake the terminal may translate Command+Left
+into byte `01` and the inspector will show `Kitty | Ctrl+Character`.
 Escape or Control+C leaves the inspector.
 
 The inspector uses a local, interactive terminal and a synthetic focus
