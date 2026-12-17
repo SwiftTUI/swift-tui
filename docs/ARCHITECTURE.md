@@ -1059,6 +1059,19 @@ Modifier order matters because each modifier is a node in the tree that
 re-proposes or re-places. `Layout`, `AnyLayout`, and `ViewThatFits` expose this
 to authored code. `LayoutValueKey` carries per-child layout data.
 
+A child can also set a typed entry with `containerValue(_:_:)`. A custom
+layout reads each child's `LayoutSubview.containerValues` separately. An
+environment value passes down to descendants, and a preference reduces
+contributions up the tree. A container value travels only to the layout
+that arranges the child. A stack with one child is still a boundary.
+
+The modifier distributes over the elements of a group or a `ForEach`.
+Layout metadata holds each node's writes. Lookup follows the primary view
+through geometry and decoration modifiers and through transition boundaries.
+It reads the current child even when the wrapper was retained. Writes apply
+from the outside in, so a child can override a single field of a value set
+on its group while keeping the other fields.
+
 Some content cannot be sized until its container's geometry is known. Examples
 include `GeometryReader` and anchor-based preferences. SwiftTUI handles this
 with **layout-dependent content realization**. SwiftTUI realizes the affected

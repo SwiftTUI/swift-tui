@@ -108,7 +108,8 @@ struct MultipleTaskModifiersTests {
       applyEnvironmentValues: true)
     func frame(reduced: Bool) -> RenderResult {
       renderer.render(
-        ProgressView().task {}.task {}.environment(\.accessibilityReduceMotion, reduced),
+        ProgressView().task {}.task {}.environment(
+          \.accessibilityPreferences.reduceMotion, reduced),
         context: context)
     }
 

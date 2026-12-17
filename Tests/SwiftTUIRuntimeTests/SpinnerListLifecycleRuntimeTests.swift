@@ -80,7 +80,7 @@ private struct SpinnerListRoot: View {
         }
       }
     }
-    .environment(\.accessibilityReduceMotion, state.reduced)
+    .environment(\.accessibilityPreferences.reduceMotion, state.reduced)
   }
 }
 

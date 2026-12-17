@@ -2226,7 +2226,7 @@ struct InteractiveRuntimeTests {
           }
         }
       }
-      .transformEnvironment(\.accessibilityReduceMotion) { value in
+      .transformEnvironment(\.accessibilityPreferences.reduceMotion) { value in
         if policy == "view" { value = true }
       }
       .id(scrollID)
@@ -2305,7 +2305,7 @@ struct InteractiveRuntimeTests {
       ScrollView(.vertical, position: Binding(get: { box.position }, set: { box.position = $0 })) {
         VStack(spacing: 0) { ForEach(0..<200) { Text("Row \($0)") } }
       }
-      .transformEnvironment(\.accessibilityReduceMotion) { value in
+      .transformEnvironment(\.accessibilityPreferences.reduceMotion) { value in
         if subtree { value = box.reduced }
       }
       .frame(width: 12, height: 6)

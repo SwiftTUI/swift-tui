@@ -126,13 +126,15 @@ struct EnvironmentTests {
     #expect(capture.seen === model)
   }
 
-  @Test("accessibilityReduceMotion defaults to false and can be overridden")
+  @Test("accessibilityReduceMotion reads the host preference and defaults to false")
   func accessibilityReduceMotion() {
     var values = EnvironmentValues()
 
+    let key: PartialKeyPath<EnvironmentValues> = \.accessibilityReduceMotion
+    #expect(!(key is WritableKeyPath<EnvironmentValues, Bool>))
     #expect(!values.accessibilityReduceMotion)
 
-    values.accessibilityReduceMotion = true
+    values.accessibilityPreferences.reduceMotion = true
     #expect(values.accessibilityReduceMotion)
   }
 }

@@ -109,7 +109,7 @@ struct DefaultPresenceTransitionTests {
     withAnimationSinks(controller) {
       _ = renderer.render(
         Host(visible: from, identityTransition: identityTransition)
-          .environment(\.accessibilityReduceMotion, reduceMotion),
+          .environment(\.accessibilityPreferences.reduceMotion, reduceMotion),
         context: .init(identity: root), proposal: proposal)
       var transaction = TransactionSnapshot()
       if animated {
@@ -122,7 +122,7 @@ struct DefaultPresenceTransitionTests {
       }
       _ = renderer.render(
         Host(visible: to, identityTransition: identityTransition)
-          .environment(\.accessibilityReduceMotion, reduceMotion),
+          .environment(\.accessibilityPreferences.reduceMotion, reduceMotion),
         context: .init(identity: root, transaction: transaction), proposal: proposal)
     }
     return controller

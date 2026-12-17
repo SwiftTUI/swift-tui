@@ -21,8 +21,7 @@ extension EnvironmentValues {
 
   /// Whether content should avoid nonessential motion.
   public var accessibilityReduceMotion: Bool {
-    get { accessibilityPreferences.reduceMotion ?? false }
-    set { accessibilityPreferences.reduceMotion = newValue }
+    accessibilityPreferences.reduceMotion ?? false
   }
 
   /// Whether content should distinguish meaning with labels, shapes or patterns.

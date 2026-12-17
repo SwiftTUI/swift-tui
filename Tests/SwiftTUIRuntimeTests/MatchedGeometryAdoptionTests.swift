@@ -636,7 +636,7 @@ struct MatchedGeometryAdoptionTests {
     let renderer = DefaultRenderer()
     let rootIdentity = testIdentity("MatchedAdoptionReduceMotion")
     var context = ResolveContext(identity: rootIdentity)
-    context.environmentValues.accessibilityReduceMotion = true
+    context.environmentValues.accessibilityPreferences.reduceMotion = true
     let frame = renderer.render(
       AdoptionSemanticsFixture(),
       context: context,

@@ -52,6 +52,11 @@ public struct LayoutSubview {
     self.passContext = passContext
   }
 
+  /// The values this child supplied with ``View/containerValue(_:_:)``.
+  public var containerValues: ContainerValues {
+    child.containerValues
+  }
+
   /// The child's declared layout priority.
   public var layoutPriority: Double {
     child.containerLayoutPriority

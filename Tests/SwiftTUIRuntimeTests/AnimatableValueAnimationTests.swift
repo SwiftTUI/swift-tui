@@ -1104,7 +1104,7 @@ struct AnimatableValueProbeRoot<Content: View>: View {
         BesideOwner(log: log)
       }
     }
-    .environment(\.accessibilityReduceMotion, policy == .reduceMotion)
+    .environment(\.accessibilityPreferences.reduceMotion, policy == .reduceMotion)
     .environment(\.stableOutput, policy == .stableOutput)
   }
 

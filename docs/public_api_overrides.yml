@@ -92,6 +92,8 @@ classifications:
     - SwiftTUIViews.LabeledContent
     - SwiftTUIViews.Layout
     - SwiftTUIViews.LayoutProperties
+    - SwiftTUIViews.ContainerValueKey
+    - SwiftTUIViews.ContainerValues
     - SwiftTUIViews.LayoutValueKey
     - SwiftTUIViews.LazyHStack
     - SwiftTUIViews.LazyVStack
@@ -489,6 +491,7 @@ classifications:
     - SwiftTUIViews.GestureStateBinding
     - SwiftTUIViews.GestureStateBox
     - SwiftTUIViews.GestureStateGesture
+    - SwiftTUIViews.HoverEffect
     - SwiftTUIViews.LongPressGesture
     - SwiftTUIViews.PhaseAnimator
     - SwiftTUIViews.PointerHoverModifier

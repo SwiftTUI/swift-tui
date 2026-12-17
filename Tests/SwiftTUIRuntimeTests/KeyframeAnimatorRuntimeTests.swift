@@ -493,6 +493,6 @@ private struct KeyframeMotionFlipFixture: View {
         LinearKeyframe(10, duration: .seconds(1))
       }
     }
-    .environment(\.accessibilityReduceMotion, reduced)
+    .environment(\.accessibilityPreferences.reduceMotion, reduced)
   }
 }

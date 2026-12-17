@@ -115,7 +115,7 @@ private struct SetDMaskRoot: View {
         .clipShape(SetDMaskShape(fraction: fraction))
     case .reducedMotion:
       rows("#").clipShape(SetDMaskShape(fraction: fraction))
-        .environment(\.accessibilityReduceMotion, true)
+        .environment(\.accessibilityPreferences.reduceMotion, true)
     case .wide:
       VStack(alignment: .leading, spacing: 0) {
         ForEach(0..<4, id: \.self) { _ in Text("日本語日本語日本語日本") }
@@ -147,7 +147,7 @@ private struct SetDMaskRoot: View {
       rows("#").opacity(fraction).transaction { $0.animation = .linear(duration: .seconds(1)) }
     case .offsetUnderAnimatingTransactionReducedMotion:
       glyph.transaction { $0.animation = .linear(duration: .seconds(1)) }.topLeading
-        .environment(\.accessibilityReduceMotion, true)
+        .environment(\.accessibilityPreferences.reduceMotion, true)
     case .innerDisablingUnderAnimatingTransaction:
       VStack(alignment: .leading, spacing: 0) {
         glyph.transaction { $0.disablesAnimations = true }
@@ -186,7 +186,7 @@ private struct SetDMaskRoot: View {
       glyph.transaction { $0.disablesAnimations = true }.opacity(fraction).topLeading
     case .opacityOutsideDisablingTransactionReducedMotion:
       rows("#").transaction { $0.disablesAnimations = true }.opacity(fraction)
-        .environment(\.accessibilityReduceMotion, true)
+        .environment(\.accessibilityPreferences.reduceMotion, true)
     case .opacityOutsideInnerValueAnimation:
       VStack(alignment: .leading, spacing: 0) {
         glyph.animation(.linear(duration: .seconds(1)), value: fraction).opacity(fraction)

@@ -628,7 +628,7 @@ extension FrameworkStressComponentCompositionTests {
     let identity = testIdentity("ComponentComposition018")
     for generation in 0..<18 {
       var environment = EnvironmentValues()
-      environment.accessibilityReduceMotion = !generation.isMultiple(of: 2)
+      environment.accessibilityPreferences.reduceMotion = !generation.isMultiple(of: 2)
       let frames = componentCompositionFrames(
         Root(generation: generation), renderer: renderer, identity: identity,
         generation: generation, environmentValues: environment
@@ -653,7 +653,7 @@ extension FrameworkStressComponentCompositionTests {
     let identity = testIdentity("ComponentComposition019")
     for generation in 0..<18 {
       var environment = EnvironmentValues()
-      environment.accessibilityReduceMotion = !generation.isMultiple(of: 2)
+      environment.accessibilityPreferences.reduceMotion = !generation.isMultiple(of: 2)
       let frames = componentCompositionFrames(
         Root(generation: generation), renderer: renderer, identity: identity,
         generation: generation, environmentValues: environment
@@ -729,7 +729,7 @@ extension FrameworkStressComponentCompositionTests {
     let identity = testIdentity("ComponentComposition021")
     for generation in 0..<18 {
       var environment = EnvironmentValues()
-      environment.accessibilityReduceMotion = true
+      environment.accessibilityPreferences.reduceMotion = true
       let frames = componentCompositionFrames(
         Root(generation: generation), renderer: renderer, identity: identity,
         generation: generation, environmentValues: environment
@@ -762,7 +762,7 @@ extension FrameworkStressComponentCompositionTests {
     let identity = testIdentity("ComponentComposition022")
     for generation in 0..<18 {
       var environment = EnvironmentValues()
-      environment.accessibilityReduceMotion = true
+      environment.accessibilityPreferences.reduceMotion = true
       let frames = componentCompositionFrames(
         Root(generation: generation), renderer: renderer, identity: identity,
         generation: generation, environmentValues: environment

@@ -9,7 +9,25 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+### Added
+
+- Children can supply typed values with `containerValue(_:_:)`. Custom layouts
+  read them through `LayoutSubview.containerValues` (STUI-1792).
+- Views can share a `HoverEffect` for pointer feedback. Use `.hoverEffect()`
+  for a reverse-video highlight or `.hoverEffect(.lift)` for bold (STUI-1793).
+
+### Changed
+
+- `EnvironmentValues.accessibilityReduceMotion` is read-only. To simulate a
+  motion preference in a test, write `\.accessibilityPreferences.reduceMotion`
+  instead (STUI-1742).
+
 ### Fixed
+
+- Replacing or reordering large child lists now takes expected linear time
+  and linear space (STUI-744).
+- Remounting a stored view releases retired state values as the box prunes
+  their locations. A retained binding can still read its last write (STUI-767).
 
 - SwiftTUI no longer requires Swift Async Algorithms. Apps that pin Swift
   Argument Parser to 1.7.0 can use SwiftTUI without upgrading the parser.

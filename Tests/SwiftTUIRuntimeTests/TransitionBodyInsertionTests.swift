@@ -1263,7 +1263,7 @@ private struct TransitionBodyProbeRoot<Inserted: View>: View {
       Button("host \(hostTaps)") { hostTaps += 1 }
       if shown { inserted() }
     }
-    .environment(\.accessibilityReduceMotion, policy == .reduceMotion)
+    .environment(\.accessibilityPreferences.reduceMotion, policy == .reduceMotion)
     .environment(\.stableOutput, policy == .stableOutput)
   }
 

@@ -2312,7 +2312,7 @@ private struct RemovalProbeRoot<Content: View>: View {
   var body: some View {
     let _ = capture()
     content(step)
-      .environment(\.accessibilityReduceMotion, reduceMotion || policy == .reduceMotion)
+      .environment(\.accessibilityPreferences.reduceMotion, reduceMotion || policy == .reduceMotion)
       .environment(\.stableOutput, policy == .stableOutput)
       .environment(\.removalProbeLabel, label)
   }

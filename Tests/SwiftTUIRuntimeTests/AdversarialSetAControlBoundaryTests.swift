@@ -309,7 +309,7 @@ struct AdversarialSetAControlBoundaryTests {
     // Hypothesis: a live environment change freezes paint but leaves the primitive's periodic task running.
     let reduced = ControlBoundaryBox(false)
     let h = try harness(399) {
-      ProgressView("Waiting").environment(\.accessibilityReduceMotion, reduced.value)
+      ProgressView("Waiting").environment(\.accessibilityPreferences.reduceMotion, reduced.value)
     }
     defer { h.shutdown() }
     #expect(h.activeTaskDescriptorCount == 1)

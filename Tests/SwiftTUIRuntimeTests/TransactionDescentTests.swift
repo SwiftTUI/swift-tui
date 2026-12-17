@@ -607,7 +607,7 @@ struct BodyRootTransactionTests {
     let view = BodyRootView(log: log) { v in
       if v > -1 { BodyRoot.glyph(v).animation(bodyRootOneSecond, value: v) }
     }
-    .environment(\.accessibilityReduceMotion, true)
+    .environment(\.accessibilityPreferences.reduceMotion, true)
     let after = try BodyRoot.run(
       "w4fn11", entry: .stackChild, log: log, view, writes: [(1, nil), (0.5, bodyRootFourSeconds)])
     #expect(after.allSatisfy { $0.isEmpty }, "\(after)")

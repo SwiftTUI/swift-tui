@@ -87,6 +87,11 @@ The canonical public surface is the API ordinary app code uses first:
   `accessibilityRepresentation`, `accessibilityChildren`, independent
   `accessibilityFocused` bindings and `accessibilityNavigationCategory(_:)`. These are canonical
   `View` APIs; representation controls bind to ordinary application state.
+- A custom `Layout` reads `LayoutSubview.containerValues` for each child.
+  Declare a `ContainerValueKey` with a `Sendable` value and a default, then
+  expose a writable property on `ContainerValues` with `self[MyKey.self]`
+  in its getter and setter. Set the property on a child with
+  `containerValue(_:_:)`. The value stops at the nearest container.
 - The modifier algebra: `ViewModifier`, `View.modifier(_:)`, `ModifiedContent`,
   and the canonical identity/layout/styling/presentation modifiers.
 - Insertion and removal transitions: `View.transition(_:)` with an
@@ -232,6 +237,12 @@ input quality without changing the layout contract. Cell-only fallback is
 always supported. `Canvas` is the public arbitrary-drawing escape hatch:
 prefer value drawings conforming to `CanvasDrawing` for stable structural
 equality. The closure-backed `Canvas { ... }` compares by identity.
+
+`hoverEffect(_:isEnabled:)` adds visual feedback to a view without changing
+its layout or activation. The default highlight uses reverse video. The lift
+effect uses bold text. Pass a shared `HoverEffect(emphasis:)` for a custom
+combination. The effect stays inactive until the host reports pointer motion
+over the view. Use `onPointerHover` for callbacks with local coordinates.
 
 `CellContent` holds a character (a space by default) and optional foreground
 and background colors. Pass it to `CanvasContext.setCell(_:at:)` for a direct
@@ -491,3 +502,8 @@ motion, color-differentiation, transparency and palette choices. Custom styles
 receive the aggregate through `StyleEnvironmentSnapshot.accessibilityPreferences`.
 `TerminalRenderStyle.accessibilityPreferences` combines the host's legacy
 motion field and additive preference fields; old initializers remain available.
+
+Read `EnvironmentValues.accessibilityReduceMotion` to adapt a view. This key
+is read-only. For a local override, set `\.accessibilityPreferences.reduceMotion`
+to preserve the other choices. Stable output suppresses built-in motion
+independently of the value that views read.

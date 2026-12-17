@@ -285,7 +285,7 @@ struct AnimatedImageTests {
     )
     let taskRegistry = TaskRegistry()
     var environmentValues = EnvironmentValues()
-    environmentValues.accessibilityReduceMotion = true
+    environmentValues.accessibilityPreferences.reduceMotion = true
 
     let artifacts = DefaultRenderer().render(
       AnimatedImage(sequence),
@@ -344,7 +344,7 @@ struct AnimatedImageTests {
     )
     let taskRegistry = TaskRegistry()
     var environmentValues = EnvironmentValues()
-    environmentValues.accessibilityReduceMotion = true
+    environmentValues.accessibilityPreferences.reduceMotion = true
 
     let artifacts = DefaultRenderer().render(
       AnimatedImage(sequence)

@@ -8,6 +8,118 @@ import Testing
 @MainActor
 @Suite
 struct PointerHoverTests {
+  @Test("hover effects preserve existing styling and restore it on exit")
+  func hoverEffectPaint() throws {
+    let terminal = HoverTerminalHost(surfaceSizeProvider: { CellSize(width: 20, height: 5) })
+    let phases = HoverPhaseBox()
+    let runLoop = makeHoverRunLoop(terminal: terminal) {
+      Text("hover").italic().hoverEffect().onPointerHover { phases.append($0) }
+    }
+    try renderInitial(runLoop)
+    let initial = try #require(terminal.surface)
+    var frames = 0
+    for x in [1, 2, 10] {
+      _ = runLoop.handle(.input(.mouse(.init(kind: .moved, location: Point(x: Double(x), y: 0)))))
+      try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
+      let surface = try #require(terminal.surface)
+      #expect(surface.lines == initial.lines)
+      let cell = try #require(surface.cells.first?.first)
+      if x == 10 {
+        #expect(surface.cells == initial.cells)
+      } else {
+        #expect(cell.style?.emphasis == [.italic, .reverse])
+      }
+    }
+    #expect(
+      phases.values == [.entered(Point(x: 1.5, y: 0.5)), .moved(Point(x: 2.5, y: 0.5)), .exited])
+  }
+
+  @Test("a shared hover effect only paints the hovered button and preserves activation")
+  func sharedButtonEffect() throws {
+    let taps = CounterBox()
+    let effect = HoverEffect(emphasis: [.bold, .italic])
+    let terminal = HoverTerminalHost(surfaceSizeProvider: { CellSize(width: 20, height: 5) })
+    let runLoop = makeHoverRunLoop(terminal: terminal) {
+      VStack(spacing: 0) {
+        Button("First") { taps.increment() }.hoverEffect(effect)
+        Button("Second") { taps.increment() }.hoverEffect(effect)
+      }
+    }
+    try renderInitial(runLoop)
+    let original = try #require(terminal.surface)
+    func point(_ character: Character) throws -> Point {
+      let row = try #require(
+        original.cells.firstIndex { line in
+          line.contains { $0.character == character }
+        })
+      let column = try #require(original.cells[row].firstIndex { $0.character == character })
+      return Point(x: Double(column), y: Double(row))
+    }
+    let first = try point("F")
+    let second = try point("S")
+    var frames = 0
+    func send(_ kind: MouseEvent.Kind, at point: Point) throws {
+      _ = runLoop.handle(.input(.mouse(.init(kind: kind, location: point))))
+      try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
+    }
+    func isEmphasized(_ point: Point) throws -> Bool {
+      let surface = try #require(terminal.surface)
+      try #require(surface.lines == original.lines)
+      let cell = surface.cells[Int(point.y)][Int(point.x)]
+      return cell.style?.emphasis.contains([.bold, .italic]) == true
+    }
+    try send(.moved, at: first)
+    #expect(try isEmphasized(first))
+    #expect(try !isEmphasized(second))
+    try send(.moved, at: second)
+    #expect(try !isEmphasized(first))
+    #expect(try isEmphasized(second))
+    #expect(taps.value == 0)
+    try send(.down(.primary), at: second)
+    try send(.up(.primary), at: second)
+    #expect(taps.value == 1)
+  }
+
+  @Test("disabling an effect during hover clears it even if a callback keeps the route alive")
+  func toggleHoverEffect() throws {
+    let toggles = CounterBox()
+    let terminal = HoverTerminalHost(surfaceSizeProvider: { CellSize(width: 20, height: 5) })
+    let runLoop = makeHoverRunLoop(terminal: terminal) {
+      Text("toggle").hoverEffect(.lift, isEnabled: toggles.value.isMultiple(of: 2))
+        .onPointerHover { _ in }
+    }
+    try renderInitial(runLoop)
+    let original = try #require(terminal.surface)
+    var frames = 0
+    func move(to x: Double) throws {
+      _ = runLoop.handle(.input(.mouse(.init(kind: .moved, location: Point(x: x, y: 0)))))
+      try runLoop.renderPendingFramesSync(acquiredFrames: &frames)
+    }
+    try move(to: 1)
+    #expect(terminal.surface?.cells != original.cells)
+    toggles.increment()
+    try renderInitial(runLoop)
+    #expect(terminal.surface?.cells == original.cells)
+    try move(to: 10)
+    toggles.increment()
+    try renderInitial(runLoop)
+    #expect(terminal.surface?.cells == original.cells)
+  }
+
+  @Test("a disabled hover effect requests no tracking")
+  func disabledHoverEffect() throws {
+    let harness = try StressRuntimeHarness(
+      rootIdentity: testIdentity("DisabledHover"), size: .init(width: 12, height: 2)
+    ) {
+      Text("quiet").hoverEffect(.lift, isEnabled: false)
+    }
+    defer { harness.shutdown() }
+    #expect(harness.pointerHoverHandlerCount == 0)
+    let original = harness.frame
+    try harness.movePointer(to: Point(x: 1, y: 0))
+    #expect(harness.frame == original)
+  }
+
   @Test("onPointerHover receives entered moved and exited phases")
   func hoverReceivesEnteredMovedExited() throws {
     let phases = HoverPhaseBox()
@@ -396,6 +508,7 @@ private final class HoverTerminalHost: TerminalHost {
   let appearance: TerminalAppearance = .fallback
   var graphicsCapabilities: TerminalGraphicsCapabilities { .init() }
   var theme: Theme? { nil }
+  private(set) var surface: RasterSurface?
   private(set) var pointerHoverEnabledChanges: [Bool] = []
   private let surfaceSizeProvider: () -> CellSize
 
@@ -414,8 +527,9 @@ private final class HoverTerminalHost: TerminalHost {
   }
 
   @discardableResult
-  func present(_: RasterSurface) throws -> HostOutputMetrics {
-    HostOutputMetrics()
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
+    self.surface = surface
+    return HostOutputMetrics()
   }
 }
 

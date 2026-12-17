@@ -17,7 +17,7 @@ struct SpinnerStyleRuntimeTests {
     let registry = TaskRegistry()
     let active = DefaultRenderer().render(
       Spinner(stage: .active).spinnerStyle(.oghamPulse)
-        .environment(\.accessibilityReduceMotion, true),
+        .environment(\.accessibilityPreferences.reduceMotion, true),
       context: .init(
         identity: testIdentity("OghamActive"), draftTaskRegistry: registry,
         applyEnvironmentValues: true),

@@ -317,7 +317,7 @@ extension CellStatePlacementTests {
     check("reparent") { moved, log in ReparentedTravel(right: moved, log: log) }
     check("reduce") { moved, log in
       TravelingPanel(indent: moved ? 8 : 1, text: "X", log: log)
-        .environment(\.accessibilityReduceMotion, true)
+        .environment(\.accessibilityPreferences.reduceMotion, true)
     }
     check("disable") { moved, log in
       TravelingPanel(indent: moved ? 8 : 1, text: "X", log: log)

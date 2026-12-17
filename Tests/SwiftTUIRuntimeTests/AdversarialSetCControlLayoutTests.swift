@@ -73,7 +73,7 @@ struct AdversarialSetCControlLayoutTests {
         if box.visible {
           ForEach(0..<8) { i in Spinner().accessibilityLabel("S\(i)") }
         }
-      }.listStyle(.plain).environment(\.accessibilityReduceMotion, box.reduced)
+      }.listStyle(.plain).environment(\.accessibilityPreferences.reduceMotion, box.reduced)
     }
     // This synchronous test cancels every registration before any task body
     // can enter its first actor turn. Running-body termination is a separate census.

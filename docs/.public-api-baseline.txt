@@ -3938,6 +3938,12 @@ SwiftTUIViews.ConditionalContent.Storage
 SwiftTUIViews.ConditionalContent.Storage.falseContent(_:)
 SwiftTUIViews.ConditionalContent.Storage.trueContent(_:)
 SwiftTUIViews.ConditionalContent.body
+SwiftTUIViews.ContainerValueKey
+SwiftTUIViews.ContainerValueKey.Value
+SwiftTUIViews.ContainerValueKey.defaultValue
+SwiftTUIViews.ContainerValues
+SwiftTUIViews.ContainerValues.init()
+SwiftTUIViews.ContainerValues.subscript(_:)
 SwiftTUIViews.ContentShapeModifier
 SwiftTUIViews.ContentTransition
 SwiftTUIViews.ContentTransition.identity
@@ -4280,6 +4286,11 @@ SwiftTUIViews.HorizontalControlGroupStyle
 SwiftTUIViews.HorizontalControlGroupStyle.init()
 SwiftTUIViews.HorizontalControlGroupStyle.makeBody(configuration:)
 SwiftTUIViews.HorizontalControlGroupStyle.snapshotLabel
+SwiftTUIViews.HoverEffect
+SwiftTUIViews.HoverEffect.automatic
+SwiftTUIViews.HoverEffect.highlight
+SwiftTUIViews.HoverEffect.init(emphasis:)
+SwiftTUIViews.HoverEffect.lift
 SwiftTUIViews.IDModifier
 SwiftTUIViews.IconOnlyLabelStyle
 SwiftTUIViews.IconOnlyLabelStyle.init()
@@ -4469,6 +4480,7 @@ SwiftTUIViews.LayoutProperties.stackOrientation
 SwiftTUIViews.LayoutRect
 SwiftTUIViews.LayoutSize
 SwiftTUIViews.LayoutSubview
+SwiftTUIViews.LayoutSubview.containerValues
 SwiftTUIViews.LayoutSubview.dimensions(in:)
 SwiftTUIViews.LayoutSubview.fixedSizeHorizontal
 SwiftTUIViews.LayoutSubview.fixedSizeVertical
@@ -5773,6 +5785,7 @@ SwiftTUIViews.View.confirmationDialog(_:isPresented:onDismiss:)
 SwiftTUIViews.View.confirmationDialog(_:isPresented:onDismiss:actions:message:)
 SwiftTUIViews.View.confirmationDialog(_:item:onDismiss:)
 SwiftTUIViews.View.confirmationDialog(_:item:onDismiss:actions:message:)
+SwiftTUIViews.View.containerValue(_:_:)
 SwiftTUIViews.View.contentShape(_:)
 SwiftTUIViews.View.contentShape(_:)
 SwiftTUIViews.View.contentTransition(_:)
@@ -5814,6 +5827,7 @@ SwiftTUIViews.View.gesture(_:including:)
 SwiftTUIViews.View.groupBoxStyle(_:)
 SwiftTUIViews.View.groupBoxStyle(_:)
 SwiftTUIViews.View.highPriorityGesture(_:including:)
+SwiftTUIViews.View.hoverEffect(_:isEnabled:)
 SwiftTUIViews.View.id(_:)
 SwiftTUIViews.View.ignoresSafeArea(_:)
 SwiftTUIViews.View.ignoresSafeArea(edges:)

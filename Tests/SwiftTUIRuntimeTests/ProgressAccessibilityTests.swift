@@ -17,7 +17,8 @@ struct ProgressAccessibilityTests {
       for reduceMotion in [false, true] {
         let snapshot = render(
           ProgressView("Download", value: 3, total: 4)
-            .progressViewStyle(style).environment(\.accessibilityReduceMotion, reduceMotion))
+            .progressViewStyle(style).environment(
+              \.accessibilityPreferences.reduceMotion, reduceMotion))
         let node = try #require(snapshot.accessibilityNodes.first { $0.role == .progressBar })
         #expect(node.label == "Download")
         #expect(node.control?.value == .number(0.75))
@@ -40,7 +41,7 @@ struct ProgressAccessibilityTests {
       for reduceMotion in [false, true] {
         let snapshot = render(
           ProgressView().progressViewStyle(style)
-            .environment(\.accessibilityReduceMotion, reduceMotion))
+            .environment(\.accessibilityPreferences.reduceMotion, reduceMotion))
         let nodes = snapshot.accessibilityNodes.filter { $0.role == .progressBar }
         #expect(nodes.count == 1)
         let node = try #require(nodes.first)
@@ -118,7 +119,8 @@ struct ProgressAccessibilityTests {
         ] {
           let snapshot = render(
             Spinner(stage: stage).spinnerStyle(style)
-              .environment(\.accessibilityReduceMotion, reduceMotion).accessibilityLabel("Sync"))
+              .environment(\.accessibilityPreferences.reduceMotion, reduceMotion)
+              .accessibilityLabel("Sync"))
           let node = try #require(snapshot.accessibilityNodes.first { $0.role == .progressBar })
           #expect(node.label == "Sync")
           #expect(node.control?.value == value)
@@ -197,6 +199,6 @@ private struct ProgressUpdateFixture: View {
         }
       }.progressViewStyle(DecoratedProgressStyle())
       Spinner(stage: received == 3 ? .finished : .active).accessibilityLabel("Activity")
-    }.environment(\.accessibilityReduceMotion, true)
+    }.environment(\.accessibilityPreferences.reduceMotion, true)
   }
 }

@@ -134,7 +134,7 @@ struct BoundControlStyleTests {
   func circularSpinnerPolicy() {
     let tasks = TaskRegistry()
     var environment = EnvironmentValues()
-    environment.accessibilityReduceMotion = false
+    environment.accessibilityPreferences.reduceMotion = false
     let context = ResolveContext(
       identity: testIdentity("Root"), environmentValues: environment,
       draftTaskRegistry: tasks, applyEnvironmentValues: true)
@@ -147,7 +147,7 @@ struct BoundControlStyleTests {
     #expect(normal.rasterSurface.lines.joined().contains("│"))
     #expect(!tasks.snapshot().isEmpty)
     let reducedTasks = TaskRegistry()
-    environment.accessibilityReduceMotion = true
+    environment.accessibilityPreferences.reduceMotion = true
     let reduced = DefaultRenderer().render(
       ProgressView("Working").progressViewStyle(.circular),
       context: .init(

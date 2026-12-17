@@ -429,7 +429,7 @@ private func animationTemporal008View(
   Text("animation temporal 008")
     .opacity(value.isMultiple(of: 2) ? 0.2 : 0.8)
     .animation(animation, value: value)
-    .environment(\.accessibilityReduceMotion, reducedMotion)
+    .environment(\.accessibilityPreferences.reduceMotion, reducedMotion)
 }
 
 // MARK: - Attempt 009: completed animation registration retention
@@ -1870,7 +1870,7 @@ private struct AnimationTemporal032Fixture: View {
         Text("032 \(context.cadence == .normal ? "normal" : "low")")
       }
     }
-    .environment(\.accessibilityReduceMotion, reducedMotion)
+    .environment(\.accessibilityPreferences.reduceMotion, reducedMotion)
   }
 }
 
@@ -1980,7 +1980,7 @@ private struct AnimationTemporal034Fixture: View {
         .linear(duration: .seconds(60))
       }
     }
-    .environment(\.accessibilityReduceMotion, reducedMotion)
+    .environment(\.accessibilityPreferences.reduceMotion, reducedMotion)
   }
 }
 

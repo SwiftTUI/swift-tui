@@ -274,7 +274,7 @@ struct AnimationEpicLifecycleTests {
           Text("TARGET").frame(width: moved ? 30 : 10, alignment: .leading)
         }
       }
-      .environment(\.accessibilityReduceMotion, reduced)
+      .environment(\.accessibilityPreferences.reduceMotion, reduced)
     }
   }
 
@@ -309,7 +309,7 @@ struct AnimationEpicLifecycleTests {
           }
         }
       }
-      .environment(\.accessibilityReduceMotion, reduced)
+      .environment(\.accessibilityPreferences.reduceMotion, reduced)
     }
   }
 
@@ -328,7 +328,7 @@ struct AnimationEpicLifecycleTests {
           LinearKeyframe(start + 10, duration: .seconds(1))
         }
       }
-      .environment(\.accessibilityReduceMotion, reduced)
+      .environment(\.accessibilityPreferences.reduceMotion, reduced)
     }
   }
 
@@ -347,7 +347,7 @@ struct AnimationEpicLifecycleTests {
           .linear(duration: .seconds(1))
         }
       }
-      .environment(\.accessibilityReduceMotion, reduced)
+      .environment(\.accessibilityPreferences.reduceMotion, reduced)
     }
   }
 }

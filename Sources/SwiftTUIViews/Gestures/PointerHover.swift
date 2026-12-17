@@ -5,10 +5,17 @@ extension View {
   public func onPointerHover(
     _ action: @escaping @MainActor @Sendable (HoverPhase) -> Void
   ) -> some View {
+    onPointerHover(isEnabled: true, action)
+  }
+
+  func onPointerHover(
+    isEnabled: Bool,
+    _ action: @escaping @MainActor @Sendable (HoverPhase) -> Void
+  ) -> some View {
     modifier(
       PointerHoverModifier(
         stateOwnerScope: currentImperativeStateOwnerScopeSnapshot(),
-        action: action
+        isEnabled: isEnabled, action: action
       )
     )
   }
@@ -17,13 +24,16 @@ extension View {
 @MainActor
 public struct PointerHoverModifier: IterativePrimitiveViewModifier, Sendable {
   let stateOwnerScope: ImperativeStateOwnerScopeSnapshot?
+  let isEnabled: Bool
   let action: @MainActor @Sendable (HoverPhase) -> Void
 
   package init(
     stateOwnerScope: ImperativeStateOwnerScopeSnapshot? = nil,
+    isEnabled: Bool = true,
     action: @escaping @MainActor @Sendable (HoverPhase) -> Void
   ) {
     self.stateOwnerScope = stateOwnerScope
+    self.isEnabled = isEnabled
     self.action = action
   }
 
@@ -32,6 +42,7 @@ public struct PointerHoverModifier: IterativePrimitiveViewModifier, Sendable {
     in context: ResolveContext
   ) -> ResolveWork<[ResolvedNode]> {
     return content.resolveWork(in: context).map { completed in
+      guard isEnabled else { return [completed] }
       var node = completed
       // Key the hover route on the nearest entity-rerooted descendant, like
       // `.gesture(_:)`: the chain node's structural identity embeds enclosing

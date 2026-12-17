@@ -404,7 +404,7 @@ private func policyEnvironment(
   stableOutput: Bool = false
 ) -> EnvironmentValues {
   var values = EnvironmentValues()
-  values.accessibilityReduceMotion = accessibilityReduceMotion
+  values.accessibilityPreferences.reduceMotion = accessibilityReduceMotion
   values.stableOutput = stableOutput
   return values
 }

@@ -61,7 +61,7 @@ struct StaleBaselineFrameHeadTests {
 
     // In the environment-only case no other selector can force the replay.
     var environment = EnvironmentValues()
-    environment.accessibilityReduceMotion = true
+    environment.accessibilityPreferences.reduceMotion = true
     if resizeAndMoveFocus {
       environment.focusedIdentity = testIdentity("StaleSelector", "Focus")
       environment.pressedIdentity = testIdentity("StaleSelector", "Press")

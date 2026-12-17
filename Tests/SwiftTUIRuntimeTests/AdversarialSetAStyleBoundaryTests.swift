@@ -420,7 +420,7 @@ struct AdversarialSetAStyleBoundaryTests {
           StyleBoundaryProgressProbe(probe: probe))
         ProgressView("Working", barWidth: -1).progressViewStyle(
           StyleBoundaryProgressProbe(probe: probe))
-      }.environment(\.accessibilityReduceMotion, true)
+      }.environment(\.accessibilityPreferences.reduceMotion, true)
     }
     defer { h.shutdown() }
     #expect(probe.progress.contains { $0.fractionCompleted == 1 && $0.barWidth == 1 })
