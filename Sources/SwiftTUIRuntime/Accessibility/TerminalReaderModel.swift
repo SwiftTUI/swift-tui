@@ -13,6 +13,7 @@ package struct TerminalReaderModel {
     var text: String
     var viewport: TextInputViewport?
     var layout: TextInputLayoutOptions?
+    var version: TextEditorDraftVersion?
   }
 
   package private(set) var chunks: [Chunk] = []
@@ -57,7 +58,8 @@ package struct TerminalReaderModel {
       return .init(
         id: key, parent: parent, node: node, text: Self.describe(node, nodes: byID),
         viewport: frame.semantics.textInputViewports[source],
-        layout: frame.semantics.textInputOptions[source])
+        layout: frame.semantics.textInputOptions[source],
+        version: frame.semantics.readerVersions[source])
     }
     let nextModal = nodes.first { $0.properties?.modal == true }?.identity
     var notices: [String] = []

@@ -5,6 +5,7 @@ import SwiftTUIViews
 /// Only Save submits a target-checked action to the application.
 package struct TerminalReaderEditor {
   let target: AccessibilityActionTarget
+  let version: TextEditorDraftVersion?
   let secure: Bool
   let readOnly: Bool
   let supportsTextEdit: Bool
@@ -21,9 +22,11 @@ package struct TerminalReaderEditor {
   init(
     target: AccessibilityActionTarget, source: TextInputSource, selection: TextSelection,
     secure: Bool, multiline: Bool, readOnly: Bool, supportsTextEdit: Bool,
-    supportsSelection: Bool, viewport: TextInputViewport?, layout: TextInputLayoutOptions?
+    supportsSelection: Bool, viewport: TextInputViewport?, layout: TextInputLayoutOptions?,
+    version: TextEditorDraftVersion?
   ) {
     self.target = target
+    self.version = version
     self.secure = secure
     self.readOnly = readOnly
     self.supportsTextEdit = supportsTextEdit
@@ -150,7 +153,7 @@ extension TerminalReaderCommands {
         || (!control.actions.contains(.editText) && !control.actions.contains(.setValue)),
       supportsTextEdit: control.actions.contains(.editText),
       supportsSelection: control.actions.contains(.selectText),
-      viewport: chunk.viewport, layout: chunk.layout)
+      viewport: chunk.viewport, layout: chunk.layout, version: chunk.version)
     return .init(
       output: secure
         ? "Protected editor. Input is not echoed. Use replace TEXT, then save or cancel."
@@ -161,7 +164,8 @@ extension TerminalReaderCommands {
   package mutating func editCommand(_ verb: String, value: String) -> TerminalReaderCommandResult {
     guard var draft = editor else { return .init() }
     guard let chunk = model.currentChunk, chunk.node.typedActionTarget == draft.target,
-      (chunk.node.role == .secureField) == draft.secure
+      (chunk.node.role == .secureField) == draft.secure,
+      chunk.version == draft.version
     else {
       editor = nil
       return .init(output: "The edited control was removed or review moved. Draft discarded.")
@@ -237,7 +241,7 @@ extension TerminalReaderCommands {
       } else {
         action = .setValue(.text(draft.text))
       }
-      let result = request(action, target: draft.target)
+      let result = request(action, target: draft.target, version: draft.version)
       if result.request != nil { editor = nil }
       return result
     default:

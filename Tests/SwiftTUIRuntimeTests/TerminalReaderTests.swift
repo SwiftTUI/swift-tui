@@ -469,6 +469,66 @@ struct TerminalReaderTests {
     #expect(surface.commands.editor == nil)
   }
 
+  @Test("a protected reader draft belongs to one document and displayed revision")
+  func readerDraftVersion() throws {
+    let root = testIdentity("VersionedReader")
+    let terminal = ReaderRecordingHost()
+    let reader = TerminalReaderHost(terminal: terminal, enabled: true)
+    let surface = SharedSceneHost(terminal: reader, terminalIsAttached: true)
+    let input = TerminalReaderInput(source: ReaderEmptyInput(), host: reader)
+    let probe = EditingRuntimeProbe("first")
+    let scheduler = FrameScheduler()
+    let loop = RunLoop(
+      rootIdentity: root, host: surface, terminalInputReader: input, scheduler: scheduler,
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [root]),
+      focusTracker: FocusTracker(invalidationIdentities: [root]),
+      viewBuilder: { _, _ in
+        SecureField("Private", text: probe.binding.withBindingSource(probe.document))
+      })
+    defer { loop.lifecycleCoordinator.shutdown() }
+    var frames = 0
+    func update() throws {
+      scheduler.requestInvalidation(of: [root])
+      try loop.renderPendingFramesSync(acquiredFrames: &frames)
+    }
+    func beginDraft() {
+      _ = reader.commands.command("edit")
+      _ = reader.commands.command("replace proposed-value")
+      #expect(reader.commands.editor?.version != nil)
+    }
+
+    try update()
+    beginDraft()
+    probe.text = "from-another-client"
+    try update()
+    #expect(reader.commands.command("save").request == nil)
+    #expect(reader.commands.editor == nil)
+
+    beginDraft()
+    probe.document += 1
+    try update()
+    #expect(reader.commands.command("save").request == nil)
+    #expect(reader.commands.editor == nil)
+
+    beginDraft()
+    let queued = try #require(reader.commands.command("save").request)
+    probe.text = "newer-value"
+    #expect(loop.handleAccessibilityAction(queued) == .staleTarget)
+    _ = reader.commands.acknowledge(
+      .init(requestID: try #require(queued.requestID), target: queued.target, result: .staleTarget))
+    #expect(probe.writes == 0)
+    #expect(probe.text == "newer-value")
+
+    try update()
+    beginDraft()
+    let valid = try #require(reader.commands.command("save").request)
+    #expect(loop.handleAccessibilityAction(valid) == .accepted)
+    #expect(probe.writes == 1)
+    #expect(probe.text == "proposed-value")
+    #expect(!terminal.output.contains("newer-value"))
+    #expect(!terminal.output.contains("proposed-value"))
+  }
+
   @Test("reader and browser share committed actions and retain per-input acknowledgements")
   func composedRuntime() throws {
     let root = testIdentity("ReaderRuntime")

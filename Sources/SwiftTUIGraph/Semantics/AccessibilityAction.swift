@@ -114,6 +114,8 @@ public struct AccessibilityActionRequest: Equatable, Sendable {
   public var requestID: UInt64?
   /// In-process ingress provenance; never supplied by the browser wire payload.
   package var hostSession: UInt64?
+  /// Only the in-process terminal reader can attach a draft to a request.
+  package var readerVersion: TextEditorDraftVersion?
   public var actionTarget: AccessibilityActionTarget
   public var target: String {
     get { actionTarget.rawValue }

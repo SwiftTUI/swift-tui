@@ -90,6 +90,22 @@ extension TextInputController {
     return .changed
   }
 
+  var draftVersion: TextEditorDraftVersion {
+    .init(document: token, revision: session.displayRevision)
+  }
+
+  func acceptsDraft(_ version: TextEditorDraftVersion) -> Bool {
+    guard enabled, !session.isPublishing, session.marked == nil,
+      session.documentToken === token, draftVersion == version
+    else { return false }
+    return withImperativeStateOwnerScope(scope) {
+      // A binding can change after the reader queues Save and before the
+      // next frame. Reconcile before comparing the version a second time.
+      _ = synchronize()
+      return token === session.documentToken && draftVersion == version
+    }
+  }
+
   func performReadOnlyAction(_ name: String) -> Bool {
     guard !isEditable, enabled else { return false }
     return withImperativeStateOwnerScope(scope) { accessibility(.custom(name)) == .changed }

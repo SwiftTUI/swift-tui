@@ -170,7 +170,8 @@ package struct TerminalReaderCommands {
   }
 
   package mutating func request(
-    _ action: AccessibilityAction, target: AccessibilityActionTarget? = nil
+    _ action: AccessibilityAction, target: AccessibilityActionTarget? = nil,
+    version: TextEditorDraftVersion? = nil
   )
     -> TerminalReaderCommandResult
   {
@@ -192,8 +193,9 @@ package struct TerminalReaderCommands {
     guard nextRequest < UInt64.max else {
       return .init(output: "Session request limit reached. Exit and restart.")
     }
-    let request = AccessibilityActionRequest(
+    var request = AccessibilityActionRequest(
       actionTarget: liveTarget, action: action, requestID: nextRequest)
+    request.readerVersion = version
     nextRequest += 1
     // Retain only correlation metadata: secure values must not enter review or pending state.
     pendingRequest = .init(actionTarget: liveTarget, action: .focus, requestID: request.requestID)

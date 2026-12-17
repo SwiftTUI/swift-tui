@@ -89,6 +89,11 @@ extension RunLoop {
       if focusTracker.setFocus(to: identity) { scheduler.requestInput() }
       return .accepted
     }
+    if let version = request.readerVersion {
+      guard let editor = liveKeyHandlerRegistry.textEditor(identity: identity),
+        editor.acceptsDraft(version)
+      else { return .staleTarget }
+    }
     let before = schedulerInvalidationRequestGeneration()
     var outcome = liveActionRegistry.dispatchAccessibility(
       identity: identity, action: combined?.action ?? request.action)

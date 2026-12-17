@@ -161,6 +161,8 @@ public struct SemanticSnapshot: Equatable, Sendable {
   /// Negotiated browser shortcuts and focus-scoped input acknowledgement.
   /// The run loop fills this on the presentation copy only.
   package var browserEditing: BrowserEditingSnapshot?
+  /// In-process reader only. Populated on the presentation copy.
+  package var readerVersions: [Identity: TextEditorDraftVersion] = [:]
   /// A generation-scoped app request; hosts apply it once, not on every repaint.
   public var accessibilityFocusRequest: AccessibilityFocusRequest? = nil
   package var accessibilityWarnings: [AccessibilityWarning]

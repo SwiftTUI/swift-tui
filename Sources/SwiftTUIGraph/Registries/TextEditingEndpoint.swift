@@ -107,11 +107,29 @@ package enum EditorClipboardOutcome: Sendable, Equatable {
   case text(String)
 }
 
+/// A reader can outlive a frame, a binding replacement and an IME session.
+/// The stamp retains only an identity token and the displayed revision.
+package struct TextEditorDraftVersion: Equatable, Sendable {
+  private let document: StateValueIdentity
+  private let revision: UInt64
+
+  package init(document: StateValueIdentity, revision: UInt64) {
+    self.document = document
+    self.revision = revision
+  }
+
+  package static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.document === rhs.document && lhs.revision == rhs.revision
+  }
+}
+
 /// Storing this capability on the key registration gives it exactly the same
 /// lifetime, ownership, replay, and invalidation as the focused control.
 @MainActor
 package protocol TextEditingEndpoint: AnyObject {
   var documentID: ObjectIdentifier { get }
+  var draftVersion: TextEditorDraftVersion { get }
+  func acceptsDraft(_ version: TextEditorDraftVersion) -> Bool
   var revision: UInt64 { get }
   var isSecure: Bool { get }
   var isEditable: Bool { get }

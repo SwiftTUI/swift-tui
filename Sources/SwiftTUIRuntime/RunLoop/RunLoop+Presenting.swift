@@ -92,6 +92,15 @@ extension RunLoop {
     var enriched = snapshot
     enriched.accessibilityActionResponse = latestAccessibilityActionResponse
     enriched.browserEditing = browserEditingSnapshot(for: snapshot)
+    if host is any TerminalReaderResponseReceiving {
+      for node in snapshot.accessibilityNodes {
+        guard let identity = node.actionIdentity,
+          node.role == .textEditor || node.role == .textField || node.role == .secureField,
+          let editor = liveKeyHandlerRegistry.textEditor(identity: identity)
+        else { continue }
+        enriched.readerVersions[identity] = editor.draftVersion
+      }
+    }
     guard !snapshot.scrollRoutes.isEmpty else { return enriched }
     enriched.scrollRoutes = liveScrollPositionRegistry.routesWithCurrentOffsets(
       snapshot.scrollRoutes
