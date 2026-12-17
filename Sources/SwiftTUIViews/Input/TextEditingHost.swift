@@ -166,19 +166,24 @@ extension TextInputController {
         invalidate()
         return true
       }
-      if session.panel != nil {
-        guard edit.phase == .insert || edit.phase == .paste || edit.phase == .commit,
-          session.panel?.client?.id == owner, edit.range == 0..<0
+      if let panel = panelInput {
+        // The host sends panel text against an empty buffer. The prompt or
+        // live selection owns placement, even when the caret is mid-document.
+        guard panel != .review, session.panel?.client?.id == owner,
+          session.panel?.revision == revision,
+          edit.phase == .insert || edit.phase == .paste || edit.phase == .commit,
+          edit.range == 0..<0, !edit.replacement.isEmpty,
+          edit.anchor == edit.head, edit.head == edit.replacement.utf16.count
         else { return false }
-        if session.panel?.isAssistance == true {
-          session.closePanel()
-          invalidate()
-          guard isEditable else { return false }
-          if edit.phase == .paste { return paste(edit.replacement) }
-          return perform(.insertText(edit.replacement), typing: edit.phase == .insert)
-            != .unavailable
+        let text = edit.phase == .paste ? normalizedPaste(edit.replacement) : edit.replacement
+        guard !text.isEmpty else { return false }
+        if panel == .assistance {
+          guard isEditable, traits.isMultiline || !text.contains(where: \.isNewline) else {
+            return false
+          }
+          return perform(.insertText(text), typing: edit.phase == .insert) != .unavailable
         }
-        appendToPanel(edit.replacement)
+        appendToPanel(text)
         return true
       }
       if edit.phase == .insert || (isSecure && (edit.phase == .commit || edit.phase == .paste)) {

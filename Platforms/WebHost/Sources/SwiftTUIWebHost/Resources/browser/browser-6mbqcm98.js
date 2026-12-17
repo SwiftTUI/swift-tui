@@ -2574,7 +2574,7 @@ var AccessibilityTreeMounter = class {
           if (!text)
             return;
           if (editing.panelActive)
-            editing.panelText(model.actionTarget, text);
+            editing.panelText(model.actionTarget, text, "paste");
           else
             editing.insert(model.actionTarget, text, "paste");
           this.suppressNativeEcho(element, "insertFromPaste");
@@ -2606,7 +2606,7 @@ var AccessibilityTreeMounter = class {
       if (compositionEpoch !== editing?.compositionEpoch(model.actionTarget) || editing?.negotiated && !text)
         this.restoreNative(control);
       else if (editing?.panelActive && model.actionTarget)
-        editing.panelText(model.actionTarget, text), this.restoreNative(control);
+        editing.panelText(model.actionTarget, text, "commit"), this.restoreNative(control);
       else if (text && input.value === previousValue && editing?.negotiated && model.actionTarget)
         editing.insert(model.actionTarget, text, "commit");
       else
@@ -3673,7 +3673,8 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
     let node = frame.editor ? surface.accessibilityTree?.find((item) => item.actionTarget === frame.target && item.role === frame.editor) : void 0;
     this.hasPanelSurface = !!node && node.role !== "secureField" && node.isFocused !== !1;
     let previous = this.frame, changed = previous?.target !== frame.target || frame.generation !== previous?.generation || frame.editor !== previous?.editor || frame.panelActive !== previous?.panelActive, panelDismissed = previous?.target === frame.target && previous.editor === frame.editor && previous.panelActive && !frame.panelActive, grant = (!changed || panelDismissed) && frame.accepted && this.outstanding?.sequence === frame.acknowledged ? this.outstanding.gesture : void 0;
-    this.frame = frame, this.authority = documentMirror(node);
+    if (this.frame = frame, this.authority = documentMirror(node), previous?.clipboard && previous.clipboard.id !== frame.clipboard?.id)
+      this.queue = this.queue.filter(({ input }) => input.name !== "clipboardResult2");
     let ack = BigInt(frame.acknowledged);
     if (ack > this.sequence)
       this.sequence = ack;
@@ -3690,14 +3691,12 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
           this.mirrorEpoch = Symbol();
         if (this.queue.length === 0)
           this.clearPending();
-        else
-          this.flush();
       }
     } else if (previous?.revision !== frame.revision)
       this.mirrorEpoch = Symbol(), this.clearPending();
     else if (!this.outstanding)
       this.projected = this.authority;
-    if (this.waiting || this.controls.length) {
+    if (this.clipboard.present(frame, grant), this.flush(), this.waiting || this.controls.length) {
       let available = (control) => surface.accessibilityTree?.some((item) => item.actionTarget === control.target && item.role === control.role && !item.hidden && (control.semanticFocus || item.isEnabled !== !1));
       this.controls = this.controls.filter((control) => ("down" in control) ? control.current(surface) : available(control));
       let waiting = this.waiting, reply = surface.accessibilityActionResponse, answered = waiting && reply?.requestID === waiting.requestID && reply.target === waiting.target;
@@ -3707,7 +3706,6 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
       }
       this.flushControls();
     }
-    this.clipboard.present(frame, grant);
   }
   followTyping(node) {
     let selection = node?.textSelection;
@@ -3731,10 +3729,16 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
     let units = typeof pending.gesture === "object" ? EDITING_TEXT_BYTES : ("replacement" in pending.input.data) ? pending.input.data.replacement.length : 0;
     if (this.queue.length >= maximumPendingInputs && pending.input.name !== "clipboardResult2" || this.pendingUnits + units > 4194304)
       return this.report("Editing input queue full. Wait for the application to catch up."), !1;
-    if (this.pendingUnits += units, this.queue.push({
+    this.pendingUnits += units;
+    let item = {
       ...pending,
       units
-    }), !("replacement" in pending.input.data) || pending.input.data.dropX !== void 0)
+    };
+    if (pending.input.name === "clipboardResult2" && !this.outstanding)
+      this.queue.unshift(item);
+    else
+      this.queue.push(item);
+    if (!("replacement" in pending.input.data) || pending.input.data.dropX !== void 0)
       this.commandPending = !0;
     return this.flush(), !0;
   }
@@ -3745,7 +3749,10 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
     let pending = this.queue.shift();
     if (!pending)
       return;
-    this.pendingUnits -= pending.units;
+    if (this.pendingUnits -= pending.units, pending.rangeEpoch && pending.rangeEpoch !== this.mirrorEpoch && !pending.useCurrentSelection) {
+      this.clearPending();
+      return;
+    }
     let input = pending.input, expected;
     if (input.name === "textEdit2" && "replacement" in input.data) {
       let edit = input.data;
@@ -3829,9 +3836,10 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
   panelInput(target, event) {
     if (!this.panelActive || !this.matches(target))
       return !1;
-    if (event.data && event.inputType.startsWith("insert"))
-      this.panelText(target, event.data);
-    else
+    if (event.data && event.inputType.startsWith("insert")) {
+      let phase = event.inputType === "insertText" && isEditingCharacter(event.data) ? "insert" : event.inputType.startsWith("insertFromPaste") || event.inputType === "insertFromDrop" ? "paste" : "commit";
+      this.panelText(target, event.data, phase);
+    } else
       this.inputKey(event.inputType);
     return !0;
   }
@@ -3856,12 +3864,12 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
       data
     } });
   }
-  panelText(target, text) {
+  panelText(target, text, phase) {
     if (!this.panelActive || !this.matches(target) || !text || !editingTextFits(text))
       return;
     this.enqueue({ input: {
       name: "textEdit2",
-      data: replacingSelection(void 0, text, "insert")
+      data: replacingSelection(void 0, text, phase)
     } });
   }
   queueEdit(edit, useCurrentSelection = !1) {
@@ -3875,6 +3883,7 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
         name: "textEdit2",
         data: edit
       },
+      rangeEpoch: this.commandPending && before ? this.mirrorEpoch : void 0,
       useCurrentSelection: useCurrentSelection || this.commandPending && edit.phase === "insert"
     });
     if (!accepted)
@@ -3919,7 +3928,7 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
     if (!this.frame?.editor)
       return;
     if (this.panelActive)
-      this.panelText(this.frame.target, text);
+      this.panelText(this.frame.target, text, "paste");
     else
       this.insert(this.frame.target, text, "paste");
   }
@@ -3949,8 +3958,10 @@ var maximumPendingInputs = 256, maximumWaitMilliseconds = 1e4, BrowserEditingSes
       return;
     if (waiting)
       this.deferUntilFocus(waiting, edit);
-    else
-      this.queueEdit(edit);
+    else {
+      let atSelection = this.commandPending && !!previous && !!edit.replacement && edit.start === Math.min(previous.anchor, previous.head) && edit.end === Math.max(previous.anchor, previous.head) && edit.anchor === edit.head && edit.head === edit.start + edit.replacement.length;
+      this.queueEdit(edit, atSelection);
+    }
   }
 };
 

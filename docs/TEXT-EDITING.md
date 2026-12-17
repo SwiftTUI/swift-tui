@@ -244,6 +244,14 @@ Search uses nonoverlapping source ranges. A case-insensitive query such as
 “strasse” finds both “Straße” and “STRAẞE”. A single “s” cannot match half
 of a folded “ß”. Replace All applies the original ranges in one undo group.
 
+In a browser, use the native paste shortcut in a Find or Edit prompt.
+The browser must deliver a paste event. A custom binding that consumes
+the shortcut can prevent that event. The prompt receives the text even
+when the document is read-only. With a definition or suggestion open,
+a paste or IME commit in an editable document dismisses the panel and
+inserts at the current selection. Overwrite and smart typing stay off
+for that insertion.
+
 **Check Spelling**, **Next Misspelling**, correction, completion, substitution,
 word learning, ignoring and lookup are explicit commands. Completion also
 uses words in the document. In a long definition, use Up and Down or

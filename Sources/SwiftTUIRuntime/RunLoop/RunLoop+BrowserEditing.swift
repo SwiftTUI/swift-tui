@@ -24,7 +24,7 @@ struct BrowserEditingState {
     let documentID: ObjectIdentifier?
     let target: String
     let capture: Set<KeyPress>
-    let panelActive: Bool
+    let panelInput: TextEditingPanelInput?
     let modalScope: [Identity]?
   }
 
@@ -179,7 +179,7 @@ extension RunLoop {
     }
     let focus = BrowserEditingState.Focus(
       identity: identity, owner: owner, documentID: endpoint?.documentID,
-      target: target, capture: capture, panelActive: endpoint?.panelActive == true,
+      target: target, capture: capture, panelInput: endpoint?.panelInput,
       modalScope: snapshot.activeModalScopePath)
     if focus != browserEditing.focus {
       browserEditing.typingTransformation = nil
@@ -209,7 +209,7 @@ extension RunLoop {
       capture: capture.sorted(by: hostShortcutOrder), editor: role,
       editable: endpoint?.isEditable == true && node?.properties?.readOnly != true
         && node?.control?.actions.contains(.editText) == true,
-      panelActive: focus.panelActive, clipboard: request,
+      panelActive: focus.panelInput != nil, clipboard: request,
       placement: role == nil || role == .secureField ? nil : node?.textInput,
       client: connection.lease.editingClient,
       typingTransformed: browserEditing.typingTransformation.map {
@@ -274,7 +274,9 @@ extension RunLoop {
     else { return nil }
 
     let endpoint = focus.identity.flatMap { liveKeyHandlerRegistry.textEditor(identity: $0) }
-    guard endpoint?.documentID == focus.documentID else { return nil }
+    guard endpoint?.documentID == focus.documentID, endpoint?.panelInput == focus.panelInput else {
+      return nil
+    }
     if case .key(let key) = input.operation {
       // The canvas can supply an ordinary key without an explicit binding.
       // A modified shortcut must be owned by this generation, whether
@@ -294,8 +296,7 @@ extension RunLoop {
       if let endpoint {
         // A key has no replacement range or revision of its own. Give it
         // authority over only the editor presented to this connection.
-        guard let version = browserEditing.presentedVersion,
-          endpoint.panelActive == focus.panelActive, endpoint.acceptsDraft(version)
+        guard let version = browserEditing.presentedVersion, endpoint.acceptsDraft(version)
         else { return nil }
       }
       browserEditing.accepted = true
@@ -321,10 +322,16 @@ extension RunLoop {
     switch input.operation {
     case .key: return nil
     case .edit(let edit):
-      guard endpoint.revision == edit.revision,
-        endpoint.panelActive
-          ? edit.phase == .insert : (edit.phase == .selection ? selectable : editable)
-      else { return nil }
+      guard endpoint.revision == edit.revision else { return nil }
+      if let panel = focus.panelInput {
+        // Prompt input is available in read-only documents. Assistance
+        // dismisses into the document, so it needs the usual edit permission.
+        guard !endpoint.isSecure, panel == .prompt || (panel == .assistance && editable),
+          edit.phase == .insert || edit.phase == .paste || edit.phase == .commit
+        else { return nil }
+      } else {
+        guard edit.phase == .selection ? selectable : editable else { return nil }
+      }
       if let drop = edit.dropLocation {
         guard !endpoint.isSecure, !endpoint.panelActive, node.rect.contains(drop) else {
           return nil
@@ -332,7 +339,7 @@ extension RunLoop {
       }
       let previous = endpoint.typingTransformation
       applied = endpoint.apply(edit)
-      if applied, edit.phase == .insert, !focus.panelActive,
+      if applied, edit.phase == .insert, focus.panelInput == nil,
         let transform = endpoint.typingTransformation, transform !== previous
       {
         browserEditing.typingTransformation = transform

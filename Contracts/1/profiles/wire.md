@@ -143,9 +143,19 @@ Use `insert` for typed insertion at the current selection, `commit` for the
 final IME or replacement edit, `paste` for literal paste and `selection` with a
 zero range and empty replacement for a selection-only move. Source and result
 offsets must be grapheme boundaries. Secure fields use their private selection
-for insertions and never issue clipboard writes. A filter in a panel receives
-an `insert` at a zero range. Neither case needs a copy of the underlying text.
+for insertions and never issue clipboard writes.
 During composition the client retains the preedit locally and commits once.
+
+While `panelActive` is true, send typed, pasted and composed panel text
+with the same `insert`, `paste` and `commit` phases. Supply a nonempty
+`replacement`, set `start` and `end` to zero and set both `anchor` and
+`head` to the UTF-16 length of the replacement. Omit drop coordinates.
+An Edit filter or search prompt consumes this text even on a read-only
+document. A suggestion or definition over an editable document can dismiss
+and apply the text at the editor's current selection. Only typed insertion
+can trigger overwrite or automatic rewriting. A change between a prompt,
+writing assistance and a review changes the generation. Never resubmit an
+old panel's input to its successor.
 
 A plain-text drop uses `paste` with `dropX` and `dropY` in presented scene
 cells. Set range and selection fields to zero. The focused editable control
@@ -157,6 +167,10 @@ Advance only on the matching successful acknowledgement and an agreeing
 authoritative value and directed selection. On rejection, divergence, retirement
 or reset discard the dependent chain, restore the current frame and abandon
 unresolved clipboard work. A fresh gesture can request a new operation.
+If a trusted paste event supplied text for the acknowledged shortcut,
+return it to the matching read request before sending later edits or
+focus changes. A delayed clipboard service reply still requires the original
+request, target, revision and selection.
 
 The `mouse2` command prefixes the usual pointer sample with geometry revision,
 viewport revision (zero when absent), pointer ID (0–2,147,483,647), click

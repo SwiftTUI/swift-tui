@@ -524,6 +524,15 @@ The capture list combines active application shortcuts, exact key handlers and
 editor bindings for the client's convention. The browser reserves system and
 navigation commands and keeps marked text in the native element until commit.
 
+With a panel open, a paste or composition retains its phase. The panel
+receives a range relative to an empty input. A prompt edits its own
+query. Typing over a definition or suggestion can return to the document,
+where a paste or IME commit must remain literal even in overwrite mode.
+Discard queued input if the destination changes generation. For a paste
+key with a trusted native payload, answer the matching clipboard read
+before sending a following edit or click. This keeps Save in sync with
+the text the user just pasted.
+
 When overwrite or a writing option changes the result of ordinary typing,
 the accepted frame may include `typingTransformed: true`. A browser can
 continue queued typing at the new caret. A change made by an application

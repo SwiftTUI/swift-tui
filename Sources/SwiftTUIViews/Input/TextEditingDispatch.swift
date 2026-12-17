@@ -15,7 +15,11 @@ public enum TextEditingResult: Equatable, Sendable {
 }
 
 extension TextInputController {
-  var panelActive: Bool { session.panel != nil }
+  var panelInput: TextEditingPanelInput? {
+    guard let panel = session.panel else { return nil }
+    if panel.kind == .review { return .review }
+    return panel.isAssistance ? .assistance : .prompt
+  }
 
   var typingTransformation: StateValueIdentity? {
     guard isEditable, !isSecure, !panelActive, session.marked == nil else { return nil }
@@ -57,6 +61,17 @@ extension TextInputController {
     }
     if !canPresentPanel {
       bindings = bindings.filter { !requiresPanel($0.value) }
+    }
+    if panelInput == .prompt {
+      // A prompt consumes the browser's paste event. Capturing its native
+      // shortcut here would suppress that event before the text arrives.
+      for key in [
+        KeyPress(.character("v"), modifiers: .ctrl),
+        KeyPress(.character("v"), modifiers: .command),
+        KeyPress(.insert, modifiers: .shift),
+      ] where bindings[key] == .paste {
+        bindings.removeValue(forKey: key)
+      }
     }
     if panelActive {
       for key: Key in [

@@ -783,8 +783,9 @@ private final class EditingFrameHost: TextInputRuntimeTerminalHost, SemanticFram
 {
   var lease = InputConnectionLease()
   var negotiated = true
+  var convention: TextEditingConvention = .apple
   var browserEditingConnection: BrowserEditingConnection? {
-    negotiated ? .init(lease: lease, convention: .apple) : nil
+    negotiated ? .init(lease: lease, convention: convention) : nil
   }
 
   private(set) var editing: BrowserEditingSnapshot?
@@ -799,20 +800,276 @@ private final class EditingFrameHost: TextInputRuntimeTerminalHost, SemanticFram
 private func browserEvent(
   _ name: String, sequence: UInt64, at snapshot: BrowserEditingSnapshot,
   lease: InputConnectionLease,
-  _ payload: String
+  _ payload: String, convention: TextEditingConvention = .apple
 ) throws -> RuntimeEvent {
   let target = HostWireFrameEncoder.jsonString(snapshot.target)
   let fields =
     "\"target\":\(target),\"generation\":\"\(snapshot.generation)\",\"sequence\":\"\(sequence)\""
   let record = try #require(
     BrowserEditingInput(
-      recordName: name, json: "{\(fields),\(payload)}", convention: .apple))
+      recordName: name, json: "{\(fields),\(payload)}", convention: convention))
   return .editing(record, lease: lease)
+}
+
+private func browserPanelText(
+  _ phase: String, _ text: String, sequence: UInt64, at snapshot: BrowserEditingSnapshot,
+  lease: InputConnectionLease
+) throws -> RuntimeEvent {
+  let replacement = HostWireFrameEncoder.jsonString(text)
+  let caret = text.utf16.count
+  return try browserEvent(
+    "textEdit2", sequence: sequence, at: snapshot, lease: lease,
+    #""revision":"\#(snapshot.revision)","phase":"\#(phase)","start":0,"end":0,"#
+      + #""replacement":\#(replacement),"anchor":\#(caret),"head":\#(caret)"#)
 }
 
 @MainActor
 @Suite
 struct BrowserEditingRuntimeTests {
+  @Test(
+    "A writing panel preserves the difference between typing, a native paste and an IME commit",
+    arguments: ["insert", "paste", "commit"], [true, false])
+  func writingPanelText(phase: String, editable: Bool) async throws {
+    let box = PasteTextBox()
+    box.value = "swift"
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let id = testIdentity("Word")
+    let dictionary = TextEditingDictionary(words: ["swift"], definitions: ["swift": "Fast"])
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      TextEditor(text: box.binding()).id(id).frame(width: 20, height: 4)
+        .textEditingServices(.init(dictionary: dictionary))
+        .textEditorOptions(.init(overwrite: true, isEditable: editable, smartQuotes: true))
+        .textEditingKeymap(.apple.binding(.functionKey(2), to: .lookup))
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    let editor = try #require(
+      loop.liveKeyHandlerRegistry.textEditor(identity: id) as? TextInputController)
+    let initial = try #require(host.editing)
+    loop.handle(
+      try browserEvent(
+        "textEdit2", sequence: 1, at: initial, lease: host.lease,
+        #""revision":"\#(initial.revision)","phase":"selection","start":0,"end":0,"#
+          + #""replacement":"","anchor":1,"head":1"#))
+    try renderPending(loop)
+    let positioned = try #require(host.editing)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 2, at: positioned, lease: host.lease,
+        #""key":"f2","modifiers":0,"phase":"press""#))
+    await editor.session.languageTask?.value
+    try renderPending(loop)
+    let panel = try #require(host.editing)
+    try #require(panel.panelActive)
+    #expect(editor.panelPresentation.choice == "Fast")
+    #expect(panel.capture.contains(KeyPress(.character("v"), modifiers: .command)))
+    let payload = phase == "insert" ? "\"" : (phase == "paste" ? "😀\r\n\"" : "漢\"")
+    loop.handle(try browserPanelText(phase, payload, sequence: 3, at: panel, lease: host.lease))
+    try renderPending(loop)
+    let edited = try #require(host.editing)
+    #expect(edited.accepted == editable)
+    #expect(edited.panelActive == !editable)
+    #expect(box.setCount == (editable ? 1 : 0))
+    guard editable else {
+      #expect(box.value == "swift")
+      return
+    }
+    let expected = ["insert": "s”ift", "paste": "s😀\n\"wift", "commit": "s漢\"wift"]
+    #expect(box.value == expected[phase])
+    loop.handle(
+      try browserEvent(
+        "textEdit2", sequence: 4, at: edited, lease: host.lease,
+        #""revision":"\#(edited.revision)","command":"undo""#))
+    #expect(box.value == (phase == "insert" ? "s\"ift" : "swift"))
+  }
+
+  @Test("Invalid panel offsets and empty single-line pastes leave the looked-up word selected")
+  func invalidPanelText() async throws {
+    let box = PasteTextBox()
+    box.value = "swift"
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let dictionary = TextEditingDictionary(words: ["swift"], definitions: ["swift": "Fast"])
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      PasteTextFieldFixture(box: box)
+        .textEditingServices(.init(dictionary: dictionary))
+        .textEditingKeymap(.apple.binding(.functionKey(2), to: .lookup))
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    let initial = try #require(host.editing)
+    let editor = try #require(
+      loop.liveKeyHandlerRegistry.textEditor(identity: testIdentity("PasteTextField"))
+        as? TextInputController)
+    loop.handle(
+      try browserEvent(
+        "textEdit2", sequence: 1, at: initial, lease: host.lease,
+        #""revision":"\#(initial.revision)","command":"selectAll""#))
+    try renderPending(loop)
+    let selected = try #require(host.editing)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 2, at: selected, lease: host.lease,
+        #""key":"f2","modifiers":0,"phase":"press""#))
+    await editor.session.languageTask?.value
+    try renderPending(loop)
+    let panel = try #require(host.editing)
+    try #require(panel.panelActive)
+    for event in try [
+      browserPanelText("paste", "\r\n", sequence: 3, at: panel, lease: host.lease),
+      browserPanelText("commit", "", sequence: 4, at: panel, lease: host.lease),
+      browserEvent(
+        "textEdit2", sequence: 5, at: panel, lease: host.lease,
+        #""revision":"\#(panel.revision)","phase":"commit","start":0,"end":0,"#
+          + #""replacement":"😀","anchor":1,"head":1"#),
+      browserEvent(
+        "textEdit2", sequence: 6, at: panel, lease: host.lease,
+        #""revision":"\#(panel.revision)","phase":"paste","start":0,"end":5,"#
+          + #""replacement":"x","anchor":1,"head":1"#),
+    ] {
+      loop.handle(event)
+      try renderPending(loop)
+      #expect(host.editing?.accepted == false)
+      #expect(editor.panelActive)
+      #expect(editor.value.selection.range.offsets == 0..<5)
+      #expect(box.setCount == 0)
+    }
+  }
+
+  @Test(
+    "Native paste and IME commit still edit a read-only editor's menu and Find query",
+    arguments: [TextEditingConvention.apple, .desktop])
+  func panelPrompts(convention: TextEditingConvention) throws {
+    let box = PasteTextBox()
+    box.value = "a漢😀z"
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    host.convention = convention
+    let paste = KeyPress(.character("v"), modifiers: convention == .apple ? .command : .ctrl)
+    let custom = KeyPress(.character("v"), modifiers: convention == .apple ? .ctrl : .command)
+    let shiftInsert = KeyPress(.insert, modifiers: .shift)
+    let map = TextEditingKeymap.automatic
+      .binding(custom.key, modifiers: custom.modifiers, to: .consume)
+      .binding(.functionKey(2), to: .paste)
+    let id = testIdentity("Review")
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      TextEditor(text: box.binding()).id(id).textEditorOptions(.init(isEditable: false))
+        .textEditingKeymap(map)
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    let initial = try #require(host.editing)
+    #expect(initial.capture.contains(paste))
+    #expect(initial.capture.contains(shiftInsert) == (convention == .desktop))
+    loop.handle(
+      try browserEvent(
+        "textEdit2", sequence: 1, at: initial, lease: host.lease,
+        #""revision":"\#(initial.revision)","command":"menu""#))
+    try renderPending(loop)
+    let enter = #""key":"return","modifiers":0,"phase":"press""#
+    let steps: [(UInt64, String, String)] = [(2, "paste", "Find"), (4, "commit", "漢😀")]
+    for (sequence, phase, text) in steps {
+      let panel = try #require(host.editing)
+      try #require(panel.panelActive)
+      #expect(!panel.capture.contains(paste))
+      #expect(!panel.capture.contains(shiftInsert))
+      #expect(panel.capture.contains(custom))
+      #expect(panel.capture.contains(KeyPress(.functionKey(2))))
+      loop.handle(
+        try browserPanelText(phase, text, sequence: sequence, at: panel, lease: host.lease))
+      try renderPending(loop)
+      let filled = try #require(host.editing)
+      #expect(filled.accepted)
+      loop.handle(
+        try browserEvent(
+          "key2", sequence: sequence + 1, at: filled, lease: host.lease, enter,
+          convention: convention))
+      try renderPending(loop)
+    }
+    let editor = try #require(
+      loop.liveKeyHandlerRegistry.textEditor(identity: id) as? TextInputController)
+    #expect(!editor.panelActive)
+    #expect(host.editing?.capture.contains(paste) == true)
+    #expect(editor.value.selection.range.offsets == 1..<3)
+    #expect(box.setCount == 0)
+  }
+
+  @Test("The literal paste review rejects text until the user confirms the original input")
+  func pasteReview() throws {
+    let box = PasteTextBox()
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      PasteTextEditorFixture(box: box)
+        .textEditingKeymap(.apple.binding(.functionKey(2), to: .pasteLiterally))
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    let initial = try #require(host.editing)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 1, at: initial, lease: host.lease,
+        #""key":"f2","modifiers":0,"phase":"press""#))
+    try renderPending(loop)
+    let prompt = try #require(host.editing)
+    try #require(prompt.panelActive)
+    loop.handle(try browserPanelText("paste", "abc", sequence: 2, at: prompt, lease: host.lease))
+    try renderPending(loop)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 3, at: prompt, lease: host.lease,
+        #""key":"character","character":"g","modifiers":4,"phase":"press""#))
+    try renderPending(loop)
+    let review = try #require(host.editing)
+    #expect(review.generation != prompt.generation)
+    try #require(review.panelActive)
+    loop.handle(try browserPanelText("commit", "xyz", sequence: 4, at: review, lease: host.lease))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == false)
+    #expect(box.setCount == 0)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 5, at: review, lease: host.lease,
+        #""key":"return","modifiers":0,"phase":"press""#))
+    #expect(box.value == "abc")
+    #expect(box.setCount == 1)
+  }
+
+  @Test(
+    "An old filter edit cannot reach the document while a new presentation is pending",
+    arguments: ["escape", "return"])
+  func stalePanelText(key: String) throws {
+    let box = PasteTextBox()
+    box.value = "swift"
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) { PasteTextEditorFixture(box: box) }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    let initial = try #require(host.editing)
+    loop.handle(
+      try browserEvent(
+        "textEdit2", sequence: 1, at: initial, lease: host.lease,
+        #""revision":"\#(initial.revision)","command":"menu""#))
+    try renderPending(loop)
+    let panel = try #require(host.editing)
+    try #require(panel.panelActive)
+    loop.handle(
+      try browserPanelText("insert", "Look Up", sequence: 2, at: panel, lease: host.lease))
+    try renderPending(loop)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 3, at: panel, lease: host.lease,
+        #""key":"\#(key)","modifiers":0,"phase":"press""#))
+    loop.handle(try browserPanelText("paste", "late", sequence: 4, at: panel, lease: host.lease))
+    try renderPending(loop)
+    let current = try #require(host.editing)
+    #expect(!current.accepted)
+    #expect(current.generation != panel.generation)
+    #expect(current.panelActive == (key == "return"))
+    loop.handle(try browserPanelText("commit", "late", sequence: 5, at: panel, lease: host.lease))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == false)
+    #expect(box.value == "swift")
+    #expect(box.setCount == 0)
+  }
+
   @Test(
     "Assistive editing without a painted surface keeps direct commands but no panel",
     arguments: [true, false])

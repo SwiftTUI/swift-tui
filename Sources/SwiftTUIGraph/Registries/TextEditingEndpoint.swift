@@ -139,6 +139,12 @@ package struct TextEditorDraftVersion: Equatable, Sendable {
   }
 }
 
+/// An input panel can redirect text while the focus and source stay the same.
+/// Keep the destination in the presentation generation to reject late input.
+package enum TextEditingPanelInput: Equatable, Sendable {
+  case prompt, assistance, review
+}
+
 /// Storing this capability on the key registration gives it exactly the same
 /// lifetime, ownership, replay, and invalidation as the focused control.
 @MainActor
@@ -149,7 +155,7 @@ package protocol TextEditingEndpoint: AnyObject {
   var revision: UInt64 { get }
   var isSecure: Bool { get }
   var isEditable: Bool { get }
-  var panelActive: Bool { get }
+  var panelInput: TextEditingPanelInput? { get }
   /// Changes only when an intentional rewrite of browser typing survives
   /// publication. A subsequent source or selection change expires it.
   var typingTransformation: StateValueIdentity? { get }
@@ -166,4 +172,8 @@ package protocol TextEditingEndpoint: AnyObject {
   /// Register the focused document with enclosing readers only after its
   /// frame commits. Speculative resolutions must not retarget a toolbar.
   func commitEditorFocus() -> Set<Identity>
+}
+
+extension TextEditingEndpoint {
+  package var panelActive: Bool { panelInput != nil }
 }
