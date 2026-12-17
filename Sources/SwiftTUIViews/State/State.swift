@@ -82,7 +82,7 @@ private struct DynamicStateLocation<Value> {
   var getValue: @MainActor () -> Value
   var setValue: @MainActor (Value) -> Void
   var valueIdentity: @MainActor @Sendable () -> StateValueIdentity?
-  var ownerKind: StateOwnerKind
+  var fallback: StateLocationFallback<Value>
 
   var binding: Binding<Value> {
     var binding = Binding(
@@ -96,16 +96,17 @@ private struct DynamicStateLocation<Value> {
   }
 }
 
-/// Whether a location's owner is a snapshot owner: its node evaluates without
-/// an invalidator, the one-shot `DefaultRenderer` path, which is not a mount
-/// lifetime. The answer is read from the live node whenever it has evaluated —
-/// in its body, or imperatively afterwards, never in the update pass that runs
-/// before a fresh node's first evaluation installs its invalidator — and kept
-/// for writes that arrive after the node is gone (a projected binding written
-/// once the snapshot renderer is released, STUI-1265). A location built for an
-/// already retired owner starts from its capture's bind-time answer.
+/// Shared by one wrapper's locations and projected bindings for an exact owner.
+/// The box drops its reference when it prunes the location. A binding can keep
+/// this owner's last write alive independently of the box and the graph.
 @MainActor
-private final class StateOwnerKind {
+private final class StateLocationFallback<Value> {
+  var lastWrite: (value: Value, identity: StateValueIdentity)?
+
+  /// A snapshot node evaluates without an invalidator. Observe it only once
+  /// it has evaluated, since the first update pass precedes installation of
+  /// the invalidator. A binding needs this answer even after its renderer is
+  /// released (STUI-1265).
   private(set) var isSnapshotOwner: Bool
 
   init(isSnapshotOwner: Bool) {
@@ -159,8 +160,6 @@ private final class StateBox<Value> {
   /// STUI-1265, STUI-1266).
   private var snapshotSeed: (value: Value, identity: StateValueIdentity)?
   private var boundLocationsByOwner: [StateOwnerHandle: DynamicStateLocation<Value>]
-  private var retainedValuesByOwner:
-    [StateOwnerHandle: (value: Value, identity: StateValueIdentity)]
   /// Latches once any owner binds a location. Distinguishes a pre-mount
   /// seed read (expected: the box has only its seed) from an imperative
   /// access that lost its live slot and silently degraded to the seed —
@@ -180,7 +179,6 @@ private final class StateBox<Value> {
     self.dormantPolicy = dormantPolicy
     self.seedValue = seedValue
     boundLocationsByOwner = [:]
-    retainedValuesByOwner = [:]
   }
 
   func currentSeedValue() -> Value {
@@ -232,29 +230,10 @@ private final class StateBox<Value> {
     return boundLocationsByOwner[owner]
   }
 
-  func retainedValue(
-    for owner: StateOwnerHandle
-  ) -> Value? {
-    retainedValuesByOwner[owner]?.value
-  }
-
-  func retainedValueIdentity(for owner: StateOwnerHandle) -> StateValueIdentity? {
-    retainedValuesByOwner[owner]?.identity
-  }
-
-  func storeRetainedValue(
-    _ value: Value,
-    for owner: StateOwnerHandle
-  ) {
-    retainedValuesByOwner[owner] = (value, StateValueIdentity())
-  }
-
   /// Releases graph-location closures for owner lifetimes the live registry can
   /// no longer resolve. This scans only this box's previously bound handles;
   /// it never searches a graph or substitutes an authored identity.
-  /// A separately retained `Binding` owns its location closure directly, and
-  /// `retainedValuesByOwner` intentionally remains available to that stale
-  /// binding after retirement.
+  /// A separately retained `Binding` owns its closures and fallback directly.
   private func pruneRetiredBoundLocations() {
     let retiredOwners = boundLocationsByOwner.keys.filter {
       LiveViewGraphRegistry.node(for: $0) == nil
@@ -447,6 +426,12 @@ public struct State<Value> {
     }
   }
 
+  /// A binding projected while mounted stays with that owner. After removal it
+  /// reads the last value written through this state or its bindings. Without
+  /// a write it reads the authored seed and reports a seed fallback. Later
+  /// writes through the binding update its fallback without affecting a remount.
+  /// The state drops retired locations when it binds a new owner. Only retained
+  /// bindings keep a pruned location's fallback alive.
   public var projectedValue: Binding<Value> {
     if let location = activeLocation(retainingRemovedOwner: true) {
       return location.binding
@@ -581,7 +566,7 @@ public struct State<Value> {
     storageOwner: StateOwnerHandle
   ) {
     if let ownerNode = LiveViewGraphRegistry.node(for: storageOwner) {
-      location.ownerKind.observe(ownerNode)
+      location.fallback.observe(ownerNode)
     }
   }
 
@@ -683,17 +668,20 @@ public struct State<Value> {
   /// location built once stays valid across reuse, and degrade to the retained
   /// value (then the seed) if the node is gone.
   ///
-  /// A snapshot owner (``StateOwnerKind``) keeps its writes for a later
-  /// snapshot of the same view value: its fresh slot continues the box's last
-  /// snapshot write, and its writes reach that snapshot seed. A live owner
-  /// never reads or writes it.
+  /// A snapshot owner keeps its writes for a later snapshot of the same view
+  /// value. Its fresh slot continues the box's last snapshot write, and its
+  /// writes reach that snapshot seed. A live owner never reads or writes it.
   private func graphSlotLocation(
     storageOwner: StateOwnerHandle,
     path: StateSlotPath = .root,
     retiredOwnerIsSnapshot: Bool = false
   ) -> DynamicStateLocation<Value> {
     let slotIdentifier = StateSlotIdentifier(ordinal: box.currentOrdinal, path: path)
-    let ownerKind = StateOwnerKind(isSnapshotOwner: retiredOwnerIsSnapshot)
+    // An update replaces the location. Bindings projected before that update
+    // must still observe later writes from this owner after it retires.
+    let fallback =
+      box.rememberedLocation(for: storageOwner)?.fallback
+      ?? StateLocationFallback<Value>(isSnapshotOwner: retiredOwnerIsSnapshot)
     // Fresh slots always seed from the authored initial value; a snapshot
     // owner's fresh slot continues the last snapshot write of this view value
     // instead. A retained per-owner value serves only the node-gone read
@@ -716,8 +704,8 @@ public struct State<Value> {
       ),
       getValue: { [weak box] in
         guard let liveViewNode = LiveViewGraphRegistry.node(for: storageOwner) else {
-          if let retainedValue = box?.retainedValue(for: storageOwner) {
-            return retainedValue
+          if let lastWrite = fallback.lastWrite {
+            return lastWrite.value
           }
           if ViewNodeContext.current == nil {
             reportImperativeSeedFallback(
@@ -737,7 +725,7 @@ public struct State<Value> {
         {
           return authoredSeed
         }
-        let isSnapshotOwner = ownerKind.observe(liveViewNode)
+        let isSnapshotOwner = fallback.observe(liveViewNode)
         return withDormantStateSlotPolicy(dormantPolicy) {
           liveViewNode.stateSlot(
             slotIdentifier,
@@ -790,26 +778,22 @@ public struct State<Value> {
               )
             }
           }
-          if ownerKind.observe(liveViewNode) {
-            box?.updateSnapshotSeedValue(newValue)
-          }
-          box?.storeRetainedValue(newValue, for: storageOwner)
-        } else {
-          if ownerKind.isSnapshotOwner {
-            box?.updateSnapshotSeedValue(newValue)
-          }
-          box?.storeRetainedValue(newValue, for: storageOwner)
+          fallback.observe(liveViewNode)
         }
+        if fallback.isSnapshotOwner {
+          box?.updateSnapshotSeedValue(newValue)
+        }
+        fallback.lastWrite = (newValue, StateValueIdentity())
       },
-      valueIdentity: { [weak box] in
+      valueIdentity: {
         if let liveViewNode = LiveViewGraphRegistry.node(for: storageOwner) {
           // The preceding value read primes the slot and records its reader.
           // Inspecting currency must not introduce a new state dependency.
           return liveViewNode.stateSlotStorage(slotIdentifier)?.valueIdentity
         }
-        return box?.retainedValueIdentity(for: storageOwner) ?? authoredSeedIdentity
+        return fallback.lastWrite?.identity ?? authoredSeedIdentity
       },
-      ownerKind: ownerKind
+      fallback: fallback
     )
   }
 }

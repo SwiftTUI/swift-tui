@@ -167,10 +167,11 @@ struct AdversarialSetAIdentityCurrencyTests {
     let current = try #require(probe.current)
     try #require(current.wrappedValue == 0)
     try #require(current.bindingSourceID != old.bindingSourceID)
-    // The retired location weakly holds its original StateBox. A write may be
-    // dropped after that box is released; it must never reach the new owner.
+    // The binding keeps its own fallback even when the old wrapper is gone.
+    #expect(old.wrappedValue == 1)
     old.wrappedValue = 99
     try h.render()
+    #expect(old.wrappedValue == 99)
     #expect(current.wrappedValue == 0)
     #expect(h.frame.contains("live=0"))
     try h.clickText("Increment live")

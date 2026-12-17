@@ -956,3 +956,5 @@ encodeAdmitted	encodeWithinBudget	member	internal	path:swift-tui/Sources/SwiftTU
 startMainThreadExecutor	prepareMainThreadExecutor	member	internal	path:swift-tui-web/packages/web/src/wasi/*.ts	STUI-944
 bridge	wasiBridge	member	internal	manual	STUI-944
 appendStableTaskLifecycleEvents	appendStableLifecycleEvents	member	internal	all	STUI-1734
+StateOwnerKind	StateLocationFallback	type	internal	all	STUI-767
+ownerKind	fallback	member	internal	path:swift-tui/Sources/SwiftTUIViews/State/State.swift	STUI-767

@@ -194,6 +194,85 @@ struct ImperativeStateGraphResolutionTests {
     #endif
   }
 
+  private final class Payload {}
+
+  @MainActor
+  private final class PayloadCapture {
+    var binding: Binding<Payload?>?
+  }
+
+  private struct PayloadProbe: View {
+    @State private var payload: Payload?
+    let capture: PayloadCapture
+
+    var body: some View {
+      capture.binding = $payload
+      return Text("payload")
+    }
+
+    #if DEBUG
+      var ownerCount: Int { _payload.rememberedOwnerCountForTesting }
+    #endif
+  }
+
+  /// Project once before the update pass refreshes the location, then write
+  /// through the refreshed projection. Only the first binding escapes.
+  private func writeAndRetire(_ probe: PayloadProbe, value: Payload) throws -> Binding<Payload?> {
+    let graph = ViewGraph()
+    let scheduler = FrameScheduler()
+    defer { withExtendedLifetime(scheduler) {} }
+    let identity = testIdentity("StateRemount")
+    var context = ResolveContext(identity: identity, invalidatedIdentities: [identity])
+    context.viewGraph = graph
+    context.invalidationProxy = .init(invalidator: scheduler)
+    func project() throws -> Binding<Payload?> {
+      graph.beginFrame()
+      _ = Resolver().resolve(probe, in: context)
+      defer { probe.capture.binding = nil }
+      return try #require(probe.capture.binding)
+    }
+
+    let first = try project()
+    #expect(first.wrappedValue == nil)
+    let refreshed = try project()
+    try #require(first.bindingSourceID == refreshed.bindingSourceID)
+    refreshed.wrappedValue = value
+    let owner = try #require(graph.node(at: identity))
+    graph.beginFrame()
+    graph.removeSubtree(rootedAt: owner)
+    return first
+  }
+
+  @Test("remounts release retired writes except those kept by a binding", arguments: [false, true])
+  func retiredWritesAreBounded(keepFirstBinding: Bool) throws {
+    let probe = PayloadProbe(capture: PayloadCapture())
+    var retained: Binding<Payload?>?
+    weak var first: Payload?
+    weak var previous: Payload?
+    for index in 0..<64 {
+      let value = Payload()
+      let binding = try writeAndRetire(probe, value: value)
+      #expect(binding.wrappedValue === value)
+      #expect(previous == nil, "binding a new owner must release the previous owner's value")
+      #if DEBUG
+        #expect(probe.ownerCount == 1)
+      #endif
+      if index == 0 && keepFirstBinding {
+        first = value
+        retained = binding
+      } else {
+        previous = value
+      }
+    }
+    if keepFirstBinding {
+      try #require(first != nil)
+      #expect(retained?.wrappedValue === first)
+      retained = nil
+      #expect(first == nil, "releasing the last binding must also release its fallback")
+    }
+    withExtendedLifetime(probe) {}
+  }
+
   @Test("cross-box rendezvous requires a resolved binding; an unresolved copy refuses")
   func crossBoxRendezvousRequiresAResolvedBinding() throws {
     let captured1 = CapturedSnapshot()
