@@ -198,6 +198,25 @@ public struct TextEditingServices: Sendable {
     return name
   }
 
+  // Track the value inputs that affect results, excluding labels and closures.
+  // These collections share storage with the caller. Reading the supplied
+  // dictionary directly also keeps the default English list lazy.
+  struct LanguageConfiguration: Equatable {
+    let locale: String
+    let operations: Set<TextEditingServiceRequest.Operation>
+    let tokenizer: TextWordTokenizer.Configuration
+    let words: Set<String>?
+    let replacements: [String: String]?
+    let definitions: [String: String]?
+  }
+
+  var languageConfiguration: LanguageConfiguration {
+    .init(
+      locale: locale, operations: operations, tokenizer: tokenizer.configuration,
+      words: supplied?.words, replacements: supplied?.replacements,
+      definitions: supplied?.definitions)
+  }
+
   private var usesEnglish: Bool {
     locale.prefix { $0 != "-" && $0 != "_" }.lowercased() == "en"
   }

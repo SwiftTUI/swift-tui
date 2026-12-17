@@ -1,5 +1,5 @@
 // A standalone driver for the two normative UAX #9 conformance files.
-// Scripts/generate_bidi_data.py verifies their digests before invoking this.
+// Scripts/generate_editor_unicode.py verifies their digests before invoking this.
 private struct ConformanceFailure: Error {}
 
 @main

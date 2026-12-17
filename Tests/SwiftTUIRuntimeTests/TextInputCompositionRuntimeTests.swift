@@ -103,6 +103,91 @@ struct TextInputCompositionRuntimeTests {
     }
   }
 
+  @Test("equivalent dictionaries preserve marks and suggestions until the entries change")
+  func dictionaryChange() async throws {
+    let probe = EditingRuntimeProbe("teh")
+    func services(words: Set<String>, replacement: String) -> TextEditingServices {
+      .init(dictionary: .init(words: words, replacements: ["teh": replacement]))
+    }
+    probe.language = services(words: ["the", "ten"], replacement: "the")
+    let harness = try StressRuntimeHarness(
+      rootIdentity: testIdentity("EditingDictionary"), size: .init(width: 30, height: 4)
+    ) {
+      TextEditor(text: probe.binding).id(probe.identity)
+        .textEditingServices(probe.language)
+    }
+    defer { harness.shutdown() }
+    _ = try harness.focus(probe.identity)
+    let editor = try probe.editor(harness)
+    #expect(editor.perform(.checkSpelling) == .pending)
+    await editor.session.languageTask?.value
+    #expect(editor.session.spellingRanges == [0..<3])
+    #expect(editor.perform(.substitute) == .pending)
+    await editor.session.languageTask?.value
+    #expect(editor.panelPresentation.choice?.hasPrefix("the") == true)
+
+    probe.language = services(words: ["ten", "the"], replacement: "the")
+    _ = try harness.renderAfterExternalMutation()
+    let same = try probe.editor(harness)
+    #expect(same.session.spellingRanges == [0..<3])
+    #expect(same.panelPresentation.choice?.hasPrefix("the") == true)
+
+    probe.language = services(words: ["ten", "the"], replacement: "ten")
+    _ = try harness.renderAfterExternalMutation()
+    let changed = try probe.editor(harness)
+    #expect(!changed.panelActive)
+    #expect(changed.perform(.substitute) == .pending)
+    await changed.session.languageTask?.value
+    #expect(changed.panelPresentation.choice?.hasPrefix("ten") == true)
+    #expect(changed.handle(.init(.escape)))
+    #expect(changed.perform(.checkSpelling) == .pending)
+    await changed.session.languageTask?.value
+    #expect(changed.session.spellingRanges == [0..<3])
+
+    probe.language = services(words: ["teh", "ten", "the"], replacement: "ten")
+    _ = try harness.renderAfterExternalMutation()
+    let accepted = try probe.editor(harness)
+    #expect(accepted.session.spellingRanges.isEmpty)
+    #expect(accepted.perform(.nextMisspelling) == .pending)
+    await accepted.session.languageTask?.value
+    #expect(accepted.session.spellingRanges.isEmpty)
+    #expect(accepted.value.selection.isCollapsed)
+    #expect(probe.writes == 0)
+  }
+
+  @Test("changing dictionary tokenization invalidates a pending completion in the same locale")
+  func tokenizerChange() async throws {
+    let probe = EditingRuntimeProbe("test")
+    func services(_ words: Set<String>) -> TextEditingServices {
+      .init(tokenizer: .dictionary(words), operations: [.completion]) { _ in
+        .suggestions(["testing"])
+      }
+    }
+    probe.language = services(["test"])
+    let harness = try StressRuntimeHarness(
+      rootIdentity: testIdentity("EditingTokenizer"), size: .init(width: 24, height: 4)
+    ) {
+      TextEditor(text: probe.binding).id(probe.identity)
+        .textEditingServices(probe.language)
+    }
+    defer { harness.shutdown() }
+    _ = try harness.focus(probe.identity)
+    let editor = try probe.editor(harness)
+    #expect(editor.perform(.complete) == .pending)
+    // Both synchronous renders run before the provider can resume on the main actor.
+    let task = try #require(editor.session.languageTask)
+    probe.language = services(["test"])
+    _ = try harness.renderAfterExternalMutation()
+    #expect(!task.isCancelled)
+    #expect(try probe.editor(harness).panelActive)
+    probe.language = services(["te", "st"])
+    _ = try harness.renderAfterExternalMutation()
+    await task.value
+    #expect(task.isCancelled)
+    #expect(try !probe.editor(harness).panelActive)
+    #expect(probe.writes == 0)
+  }
+
   @Test("changing the provider language invalidates its pending answer")
   func changeLanguage() async throws {
     let probe = EditingRuntimeProbe("test")
@@ -168,6 +253,28 @@ struct TextInputCompositionRuntimeTests {
         .init(target: target, action: .setValue(.text("other")))) == .unsupported)
     #expect(probe.writes == 0)
     #expect(probe.text == "abc")
+  }
+
+  @Test(
+    "Find and Replace can toggle whole words without the browser Close Tab key",
+    arguments: [TextEditingCommand.find, .replace])
+  func searchShortcut(_ command: TextEditingCommand) throws {
+    let probe = EditingRuntimeProbe("word words", selection: .init(anchor: 0, head: 4))
+    let harness = try probe.harness()
+    defer { harness.shutdown() }
+    let editor = try probe.editor(harness)
+    _ = editor.perform(command)
+    let toggle = KeyPress(
+      .character("g"), modifiers: .ctrl,
+      metadata: .init(convention: .desktop, transport: .browser))
+    #expect(editor.capturedKeys(convention: .desktop).contains(toggle))
+    #expect(editor.panelPresentation.announcement?.contains("Ctrl+W") == false)
+    #expect(editor.panelPresentation.announcement?.contains("Ctrl+G") == true)
+    #expect(editor.handle(toggle))
+    #expect(editor.panelPresentation.announcement?.contains("1 of 1") == true)
+    #expect(editor.handle(toggle))
+    #expect(editor.panelPresentation.announcement?.contains("1 of 2") == true)
+    #expect(probe.writes == 0)
   }
 
   @Test("a compact panel exposes long labels, search results and an intact query")

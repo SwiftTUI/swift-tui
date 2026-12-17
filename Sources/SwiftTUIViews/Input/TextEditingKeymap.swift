@@ -319,9 +319,47 @@ struct EditorShortcutLabels {
       return key.modifiers.intersection([.command, .hyper, .meta]).isEmpty
     case .browser:
       if convention == .unknownBrowser, !key.modifiers.isEmpty { return false }
-      return key.modifiers.intersection([.hyper, .meta]).isEmpty
+      return canDeliverInBrowser(key.shortcut)
     case .kitty: return true
     }
+  }
+
+  // Match browserKey and reservedBrowserKey in the web host. Never suggest a
+  // shortcut that the browser retains for navigation or native text input.
+  private func canDeliverInBrowser(_ press: KeyPress) -> Bool {
+    let key = press.key
+    let modifiers = press.modifiers
+    guard modifiers.intersection([.hyper, .meta]).isEmpty else { return false }
+    let alt = modifiers.contains(.alt)
+    let control = modifiers.contains(.ctrl)
+    let command = modifiers.contains(.command)
+    let apple = convention == .apple
+    if case .functionKey(let n) = key,
+      !(1...24).contains(n) || [5, 6, 11, 12].contains(n)
+    {
+      return false
+    }
+    if alt {
+      if key == .functionKey(4) || key == .tab || key == .escape { return false }
+      if !apple && (key == .arrowLeft || key == .arrowRight) { return false }
+      if apple && !command && !control {
+        if case .character = key { return false }
+        if key == .space { return false }
+      }
+    }
+    if control {
+      if key == .tab || key == .pageUp || key == .pageDown || key == .escape { return false }
+      if alt && key == .delete { return false }
+    }
+    if command && (key == .escape || (control && key == .character("f"))) { return false }
+    guard command || (control && !apple) else { return true }
+    if key == .tab || key == .space { return false }
+    guard case .character(let c) = key else { return true }
+    if " qwtnrlhjduop[]{}=+-_,.0123456789".contains(c) { return false }
+    if command && "m`~".contains(c) { return false }
+    if modifiers.contains(.shift) && "icb".contains(c) { return false }
+    if alt && "ijc".contains(c) { return false }
+    return true
   }
 }
 

@@ -72,8 +72,14 @@ extension RunLoop {
       browserEditing.retire()
       return nil
     }
-    let capture = browserCapture(
+    var capture = browserCapture(
       identity: identity, convention: connection.convention, snapshot: snapshot)
+    // A negotiated native field keeps unclaimed keys out of the scene's
+    // keyboard route. Advertise Escape while the framework can handle it.
+    let escape = KeyPress(.escape)
+    if endpoint != nil, !capture.contains(escape), escapeFallbackAction() != nil {
+      capture.insert(escape)
+    }
     let focus = BrowserEditingState.Focus(
       identity: identity, owner: owner, documentID: endpoint?.documentID,
       target: target, capture: capture, panelActive: endpoint?.panelActive == true,

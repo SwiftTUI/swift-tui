@@ -213,7 +213,7 @@ extension TextInputController {
       let exact = session.find.matchesCase ? "case" : "ignore case"
       let whole = session.find.wholeWords ? "whole words" : "anywhere"
       result.prompt = prompt(title)
-      let summary = session.find.summary + "  Ctrl+C " + exact + "  Ctrl+W " + whole
+      let summary = session.find.summary + "  Ctrl+C " + exact + "  Ctrl+G " + whole
       result.feedback = summary
       if !result.compact || panel.showSearchSummary { result.choice = summary }
     case .replacement(let all):
@@ -489,7 +489,8 @@ extension TextInputController {
     case (.character("g"), .ctrl) where panel.kind == .literal:
       session.panel?.kind = .review
       announcePanel()
-    case (.character("w"), .ctrl) where panel.isSearch:
+    case (.character("g"), .ctrl) where panel.isSearch,
+      (.character("w"), .ctrl) where panel.isSearch:
       session.panel?.showSearchSummary = true
       session.find.wholeWords.toggle()
       updateFind()

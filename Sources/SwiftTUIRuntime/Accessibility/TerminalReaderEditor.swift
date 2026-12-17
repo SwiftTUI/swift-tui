@@ -68,8 +68,9 @@ package struct TerminalReaderEditor {
       let line = text.prefix(head).lazy.filter(\.isNewline).count + 1
       label = "Logical line \(line)."
     }
-    let mode = document.isSelecting ? " Selecting." : ""
-    return "Selection \(anchor) to \(head) of \(count) characters. \(label)\(mode)"
+    let selecting = document.isSelecting ? " Selecting." : ""
+    let mode = readOnly ? "" : (document.overwrite ? " Overwrite mode." : " Insert mode.")
+    return "Selection \(anchor) to \(head) of \(count) characters. \(label)\(selecting)\(mode)"
   }
 
   var commands: [TextEditingCommand] {
@@ -97,7 +98,7 @@ package struct TerminalReaderEditor {
     hasEditedText = hasEditedText || explicit || mutation.shouldWriteBinding
   }
 
-  mutating func perform(_ command: TextEditingCommand) -> Bool {
+  mutating func perform(_ command: TextEditingCommand, typing: Bool = false) -> Bool {
     switch command.operation {
     case .copyWithinApp, .cutWithinApp:
       guard !secure else { return false }
@@ -113,8 +114,10 @@ package struct TerminalReaderEditor {
     default:
       guard
         let mutation = document.perform(
-          command, traits: traits, options: options, layout: layout)
+          command, traits: traits, options: options, layout: typing ? nil : layout, typing: typing)
       else { return false }
+      // Each insert is a separate reader command, even in a fast input stream.
+      if typing { document.finishGroup() }
       hasEditedText = hasEditedText || mutation.shouldWriteBinding
     }
     return true
@@ -217,6 +220,7 @@ extension TerminalReaderCommands {
           output: "Control characters are not accepted. Use append-line for line breaks.")
       }
       switch verb {
+      case "insert": _ = draft.perform(.insertText(insertion), typing: true)
       case "replace": draft.replace(0..<draft.count, with: insertion, explicit: true)
       case "append-line":
         guard draft.traits.isMultiline else { return .init(output: "Single-line field.") }

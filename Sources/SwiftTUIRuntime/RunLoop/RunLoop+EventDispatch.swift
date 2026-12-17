@@ -336,34 +336,15 @@ extension RunLoop {
       }
     }
 
-    // Framework-reserved single-key handling: bare Escape dismisses the
-    // topmost eligible portal entry. Widgets and consumer `keyHandler`
-    // closures get a chance to claim Escape first via the two branches
-    // above; if they don't, the framework takes over so users can always
-    // bail out of a modal with a single key. Toasts are not dismissed;
-    // they auto-expire.
-    if keyPress == KeyPress(.escape, modifiers: []) {
-      if let dismiss = renderer.topmostEscapeDismissAction() {
-        let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
-        dismiss()
-        requestDispatchBackstopInvalidation(
-          schedulerInvalidationGenerationBeforeDispatch: invalidationGenerationBeforeDispatch
-        )
-        return nil
-      }
-    }
-
-    if keyPress == KeyPress(.escape, modifiers: []) {
-      if let pop = renderer.topmostNavigationDestinationPopAction(
-        along: currentFocusScopePath()
-      ) {
-        let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
-        pop()
-        requestDispatchBackstopInvalidation(
-          schedulerInvalidationGenerationBeforeDispatch: invalidationGenerationBeforeDispatch
-        )
-        return nil
-      }
+    // Bare Escape falls through to the framework after focused handlers
+    // and the scene's key handler have each had the chance to consume it.
+    if keyPress == KeyPress(.escape), let dismiss = escapeFallbackAction() {
+      let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
+      dismiss()
+      requestDispatchBackstopInvalidation(
+        schedulerInvalidationGenerationBeforeDispatch: invalidationGenerationBeforeDispatch
+      )
+      return nil
     }
 
     if focusedInteractions == .edit {
@@ -646,6 +627,13 @@ extension RunLoop {
       .filter { region in region.rect.contains(point) }
       .max { lhs, rhs in lhs.scopePath.count < rhs.scopePath.count }?
       .scopePath
+  }
+
+  /// Browser capture and key dispatch consult the same committed dismissal
+  /// order. An eligible presentation takes precedence over the focused stack.
+  func escapeFallbackAction() -> (@MainActor @Sendable () -> Void)? {
+    renderer.topmostEscapeDismissAction()
+      ?? renderer.topmostNavigationDestinationPopAction(along: currentFocusScopePath())
   }
 
   /// Returns the scope path for the currently focused region, or an

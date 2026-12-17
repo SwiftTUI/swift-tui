@@ -4,18 +4,32 @@ import Synchronization
 /// A tokenizer can tailor the Unicode default for a dictionary language.
 /// Its input is one whitespace-delimited run. Ranges use Character offsets.
 public struct TextWordTokenizer: Sendable {
+  enum Configuration: Equatable, Sendable {
+    case unicode
+    case dictionary(Set<String>)
+    case custom
+  }
+
+  let configuration: Configuration
   fileprivate final class Identity: Sendable {}
   fileprivate let identity = Identity()
   private let tokenize: @Sendable (String) -> [Range<Int>]
 
   /// Creates a local tokenizer. The editor discards invalid and overlapping ranges.
   public init(_ tokenize: @escaping @Sendable (String) -> [Range<Int>]) {
+    self.init(.custom, tokenize)
+  }
+
+  private init(
+    _ configuration: Configuration, _ tokenize: @escaping @Sendable (String) -> [Range<Int>]
+  ) {
+    self.configuration = configuration
     self.tokenize = tokenize
   }
 
   /// Swift's Unicode word boundaries, including intraword apostrophes,
   /// numeric punctuation and identifier connectors.
-  public static let unicode = Self { token in
+  public static let unicode = Self(.unicode) { token in
     var start = token.startIndex
     var offset = 0
     var result: [Range<Int>] = []
@@ -39,7 +53,7 @@ public struct TextWordTokenizer: Sendable {
   /// Unrecognized spans fall back to Unicode word boundaries.
   public static func dictionary(_ words: Set<String>) -> Self {
     let lengths = Set(words.lazy.filter { !$0.isEmpty }.map(\.count)).sorted(by: >)
-    return Self { token in
+    return Self(.dictionary(words)) { token in
       let letters = Array(token)
       var ranges: [Range<Int>] = []
       var start = 0

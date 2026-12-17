@@ -86,8 +86,7 @@ final class TextEditingSession: MemoVersionedState {
   }
   var languageTask: Task<Void, Never>?
   var languageGeneration: UInt64 = 0
-  private var language: String?
-  private var providerOperations: Set<TextEditingServiceRequest.Operation> = []
+  private var language: TextEditingServices.LanguageConfiguration?
   var learnedWords: Set<String> = []
   var ignoredWords: Set<String> = []
   var find = EditorSearch()
@@ -103,15 +102,15 @@ final class TextEditingSession: MemoVersionedState {
   deinit { languageTask?.cancel() }
 
   func configureLanguage(_ services: TextEditingServices) {
-    guard language != services.locale || providerOperations != services.operations else { return }
+    let configuration = services.languageConfiguration
+    guard language != configuration else { return }
     if panel?.isAssistance == true { closePanel() }
-    if language != services.locale {
+    if language?.locale != configuration.locale {
       ignoredWords.removeAll()
       learnedWords.removeAll()
     }
     spellingRanges.removeAll()
-    language = services.locale
-    providerOperations = services.operations
+    language = configuration
   }
 
   func cancelLanguageRequest() {

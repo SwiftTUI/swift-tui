@@ -89,6 +89,36 @@ struct TextEditingDocumentTests {
     #expect(TextEditingKeymap.terminal.command(for: .init(.arrowRight, modifiers: .hyper)) == nil)
   }
 
+  @Test("browser shortcut hints omit reserved actions and Option characters")
+  func browserShortcutHints() {
+    func hints(_ convention: TextEditingConvention) -> EditorShortcutLabels {
+      EditorShortcutLabels(
+        map: .automatic, convention: convention, transport: .browser,
+        multiline: true, tab: .traverse)
+    }
+    let desktop = hints(.desktop)
+    let apple = hints(.apple)
+    for key in [
+      KeyPress(.character("W"), modifiers: .command),
+      KeyPress(.character("i"), modifiers: [.command, .shift]),
+      KeyPress(.escape, modifiers: .alt),
+      KeyPress(.tab, modifiers: .ctrl),
+      KeyPress(.functionKey(12)),
+    ] {
+      #expect(!desktop.canLabel(key))
+      #expect(!apple.canLabel(key))
+    }
+    #expect(!desktop.canLabel(.init(.character("h"), modifiers: .ctrl)))
+    #expect(!desktop.canLabel(.init(.character("l"), modifiers: .ctrl)))
+    #expect(!desktop.canLabel(.init(.arrowLeft, modifiers: .alt)))
+    #expect(desktop.canLabel(.init(.character("f"), modifiers: .ctrl)))
+    #expect(!apple.canLabel(.init(.character("e"), modifiers: .alt)))
+    #expect(!apple.canLabel(.init(.space, modifiers: [.shift, .alt])))
+    #expect(apple.canLabel(.init(.character("h"), modifiers: .ctrl)))
+    #expect(apple.canLabel(.init(.arrowLeft, modifiers: .alt)))
+    #expect(apple.canLabel(.init(.character("f"), modifiers: [.command, .alt])))
+  }
+
   @Test("replacing identical text ends persistent selection without recording an edit")
   func identicalReplacement() {
     for typing in [true, false] {
@@ -354,6 +384,24 @@ struct TextEditingDocumentTests {
     search.query = ""
     search.update(in: source, startingAt: 0, tokenizer: .unicode)
     #expect(search.ranges.isEmpty)
+  }
+
+  @Test("case folding keeps grapheme ranges and distinguishes dotless i")
+  func foldedFind() {
+    var search = EditorSearch(query: "ss")
+    let sharps = TextInputSource("ẞ ß SS")
+    search.update(in: sharps, startingAt: 0, tokenizer: .unicode)
+    #expect(search.ranges == [0..<1, 2..<3, 4..<6])
+    search.query = "ẞ"
+    search.update(in: sharps, startingAt: 0, tokenizer: .unicode)
+    #expect(search.ranges == [0..<1, 2..<3, 4..<6])
+    search.query = "i"
+    let vowels = TextInputValue(text: "I ı i İ")
+    search.update(in: vowels.source, startingAt: 0, tokenizer: .unicode)
+    #expect(search.ranges == [0..<1, 4..<5])
+    let replacement = search.replacement(
+      in: vowels, with: "X", all: true, traits: .multiline, reducer: .init())
+    #expect(replacement?.value.text == "X ı X İ")
   }
 
   @Test("secure fields cannot retain cleartext in history, yank or writing commands")

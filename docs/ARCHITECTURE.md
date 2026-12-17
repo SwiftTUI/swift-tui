@@ -510,11 +510,16 @@ and keeps graphemes intact, so one logical selection can paint several spans
 on a row. Hosts drawing these cells receive visual order. Native text controls
 use the logical source and their own layout mapping. A terminal that reorders
 cells independently, shapes cursive text or gives a glyph a different cell
-width can display a different result. Regenerate the tables with
-`python3 Scripts/generate_bidi_data.py`. Append `--check --conformance` to
-verify the committed tables against the pinned inputs and run both Unicode
-bidi test suites. `--data DIR` accepts a directory containing the five input
-files by basename for offline checks. See `Vendor/Unicode/LICENSE.txt`.
+width can display a different result.
+
+Find and Replace use Unicode 18.0 default full case folding for
+case-insensitive matches. They retain the original grapheme boundaries
+when a single letter folds to multiple characters. Regenerate the bidi
+and case-folding tables with `python3 Scripts/generate_editor_unicode.py`.
+Append `--check --conformance` to verify the committed tables, run both
+Unicode bidi test suites and check every scalar against `CaseFolding.txt`.
+For offline checks, pass `--data DIR` with the six input files by basename.
+See `Vendor/Unicode/LICENSE.txt`.
 
 `Scripts/benchmark_text_input_layout.sh` measures the optimized layout on
 200,000 ASCII characters in a 5,000-paragraph document, a single long token

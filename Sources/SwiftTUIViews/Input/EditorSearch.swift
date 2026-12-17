@@ -20,7 +20,7 @@ struct EditorSearch {
     index = 0
     wrapped = false
     guard !query.isEmpty else { return }
-    let needle = matchesCase ? Array(query) : query.flatMap { $0.uppercased().lowercased() }
+    let needle = matchesCase ? Array(query) : query.flatMap(EditorCaseFolding.fold)
     guard !needle.isEmpty else { return }
 
     var starts: Set<Int> = []
@@ -60,7 +60,7 @@ struct EditorSearch {
       if matchesCase {
         consume(original, start: offset, end: offset + 1)
       } else {
-        let folded = original.uppercased().lowercased()
+        let folded = EditorCaseFolding.fold(original)
         for i in folded.indices {
           consume(
             folded[i], start: i == folded.startIndex ? offset : -1,

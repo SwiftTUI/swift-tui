@@ -396,6 +396,33 @@ struct TerminalReaderTests {
     #expect(commands.command("do undo").output.contains("unavailable"))
   }
 
+  @Test("reader overwrite is audible and applies to insert within one logical line")
+  func readerOverwrite() {
+    var commands = TerminalReaderCommands()
+    var editor = node("Draft", role: .textEditor)
+    editor.actionTarget = "draft#1"
+    editor.control = .init(actions: [.editText], value: .text("a😀c\nz"))
+    _ = commands.model.update(frame(1, [editor]))
+    _ = commands.command("edit")
+    _ = commands.command("select 1 1")
+    #expect(commands.command("do toggleOverwrite").output.contains("Overwrite mode."))
+    _ = commands.command("insert x")
+    #expect(commands.editor?.text == "axc\nz")
+    _ = commands.command("insert yz")
+    #expect(commands.editor?.text == "axyz\nz")
+    _ = commands.command("do undo")
+    #expect(commands.editor?.text == "axc\nz")
+    #expect(commands.command("read").output.contains("Overwrite mode."))
+    #expect(commands.command("do toggleOverwrite").output.contains("Insert mode."))
+    _ = commands.command("insert q")
+    #expect(commands.editor?.text == "axqc\nz")
+    _ = commands.command("do toggleOverwrite")
+    _ = commands.command("select 2 0")
+    _ = commands.command("insert 😀")
+    #expect(commands.editor?.text == "😀qc\nz")
+    #expect(commands.pendingRequest == nil)
+  }
+
   @Test("reading without a measured viewport announces a logical line")
   func readerLogicalLine() {
     var commands = TerminalReaderCommands()
@@ -406,6 +433,8 @@ struct TerminalReaderTests {
     _ = commands.command("edit")
     #expect(commands.command("read").output.contains("Logical line 2"))
     #expect(!commands.command("commands").output.contains("insertNewline"))
+    #expect(!commands.command("commands").output.contains("toggleOverwrite"))
+    #expect(!commands.command("read").output.contains("Insert mode."))
     #expect(commands.command("do delete.left").output.contains("unavailable"))
     #expect(commands.editor?.text == "a\nb")
   }

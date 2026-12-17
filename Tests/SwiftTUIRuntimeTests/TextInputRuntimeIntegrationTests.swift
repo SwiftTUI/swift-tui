@@ -833,6 +833,61 @@ struct BrowserEditingRuntimeTests {
     #expect(second.value.isEmpty)
   }
 
+  @Test(
+    "Browser Escape closes Edit before dismissing a sheet or popping a destination",
+    arguments: [true, false])
+  func escapeAfterEditMenu(inSheet: Bool) throws {
+    final class Presentation { var isPresented = true }
+    let presentation = Presentation()
+    let presented = Binding(
+      get: { presentation.isPresented }, set: { presentation.isPresented = $0 })
+    let box = PasteTextBox()
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      if inSheet {
+        Text("Root").sheet(isPresented: presented) { PasteTextEditorFixture(box: box) }
+      } else {
+        NavigationStack {
+          Text("Root").navigationDestination(isPresented: presented) {
+            PasteTextEditorFixture(box: box)
+          }
+        }
+      }
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    _ = loop.focusTracker.setFocus(to: testIdentity("PasteTextEditor"))
+    loop.scheduler.requestInput()
+    try renderPending(loop)
+
+    let editor = try #require(host.editing)
+    #expect(editor.editor == .textEditor)
+    #expect(editor.capture.contains(KeyPress(.escape)))
+    #expect(!editor.capture.contains(KeyPress(.escape, modifiers: .shift)))
+    loop.handle(
+      try browserEvent(
+        "textEdit2", sequence: 1, at: editor, lease: host.lease,
+        "\"revision\":\"\(editor.revision)\",\"command\":\"menu\""))
+    try renderPending(loop)
+    let menu = try #require(host.editing)
+    #expect(menu.panelActive)
+    #expect(menu.capture.contains(KeyPress(.escape)))
+
+    let escape = #""key":"escape","phase":"press","modifiers":0"#
+    loop.handle(try browserEvent("key2", sequence: 2, at: menu, lease: host.lease, escape))
+    try renderPending(loop)
+    let resumed = try #require(host.editing)
+    #expect(resumed.accepted)
+    #expect(!resumed.panelActive)
+    #expect(resumed.target == editor.target)
+    #expect(presentation.isPresented)
+    // The DOM forwards this second key only if the new frame still claims it.
+    #expect(resumed.capture.contains(KeyPress(.escape)))
+    loop.handle(try browserEvent("key2", sequence: 3, at: resumed, lease: host.lease, escape))
+    try renderPending(loop)
+    #expect(!presentation.isPresented)
+  }
+
   @Test("Browser capture combines ancestor interception, application commands and control bindings")
   func capture() throws {
     let box = PasteTextBox()
@@ -854,6 +909,7 @@ struct BrowserEditingRuntimeTests {
     try renderPending(loop)
     let snapshot = try #require(host.editing)
     #expect(snapshot.editor == .textEditor)
+    #expect(!snapshot.capture.contains(KeyPress(.escape)))
     #expect(snapshot.capture.contains(KeyPress(.arrowLeft, modifiers: .command)))
     #expect(snapshot.capture.contains(KeyPress(.character("k"), modifiers: [.ctrl, .command])))
     #expect(snapshot.capture.contains(KeyPress(.character("s"), modifiers: .command)))

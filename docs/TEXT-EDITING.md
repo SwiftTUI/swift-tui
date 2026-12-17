@@ -221,8 +221,9 @@ keep plain Return unbound from submission.
 ## Search and writing tools
 
 Choose **Find**, **Replace** or **Replace All**. The current selection
-initially fills the query. Type to replace it, Ctrl+U to clear it, Ctrl+C to
-toggle case matching or Ctrl+W to toggle whole words. Up and Down cycle
+initially fills the query. Type to replace it or press Ctrl+A then Backspace
+to clear it. Ctrl+C toggles case matching and Ctrl+G toggles whole words
+while the query is open. Up and Down cycle
 through matches with wrap feedback. Return accepts the selected match or
 opens the replacement prompt. Escape restores the original location.
 Search uses nonoverlapping source ranges. A folded match may include a whole
@@ -243,7 +244,11 @@ it declares. The editor revalidates the result before showing or accepting it.
 Use `TextWordTokenizer.dictionary(_:)` or a custom tokenizer for segmentation.
 Load a language resource with `TextEditingDictionary(wordList: contents)`.
 Supply one word per line and pass the dictionary and locale to
-`TextEditingServices(locale:dictionary:)`.
+`TextEditingServices(locale:dictionary:)`. Changing dictionary entries, the
+built-in tokenizer settings, locale or supported provider operations clears
+existing spelling marks and suggestions. When replacing a custom provider
+or tokenizer closure with the same settings, change the editor's
+`.id(serviceID)` to start a fresh session. This also resets its undo history.
 
 Terminal apps importing `SwiftTUICLI` can opt into
 `.textEditingServices(.system())`. On macOS this uses the current locale
@@ -270,5 +275,8 @@ For sequential access start the terminal app with `--reader`. Navigate to
 the editor, enter `edit`, then `commands`. Try `do move.rowStart`,
 `do startSelection`, `do move.rowEnd` and `read`. Use `cancel` to leave the
 document untouched, or `save` to apply the draft through the current target.
-The draft has its own history and local clipboard. See
+The draft has its own history and local clipboard. Use `do toggleOverwrite`
+to switch how `insert TEXT` treats the graphemes after a collapsed caret.
+Overwrite stops at the end of the logical line. Paste still inserts at the
+selection. See
 [Accessibility](ACCESSIBILITY.md) for coordinates, action policy and limits.
