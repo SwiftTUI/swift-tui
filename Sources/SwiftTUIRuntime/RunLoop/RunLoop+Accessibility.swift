@@ -53,6 +53,17 @@ extension RunLoop {
     {
       return .unsupported
     }
+    // A negotiated browser's document changes need a generation and a
+    // revision. A legacy accessibility action carries neither. Keep that
+    // route for terminal readers and hosts without a negotiated session.
+    if currentInputOrigin == .browser, browserEditing.lease != nil,
+      liveKeyHandlerRegistry.textEditor(identity: identity) != nil
+    {
+      switch combined?.action ?? request.action {
+      case .editText, .selectText, .setValue(.text): return .unsupported
+      default: break
+      }
+    }
     // Selectable-only editors own a restricted set of review commands.
     // Never route these through an unrelated authored custom action, or
     // bypass a read-only accessibility policy on an otherwise editable view.
@@ -86,6 +97,7 @@ extension RunLoop {
       pendingKeyFocus = nil
       pendingFocusTraversal = nil
       pendingClickFocusRestore = nil
+      if let result = focusVirtualEditor(node) { return result }
       if focusTracker.setFocus(to: identity) { scheduler.requestInput() }
       return .accepted
     }

@@ -524,6 +524,14 @@ The capture list combines active application shortcuts, exact key handlers and
 editor bindings for the client's convention. The browser reserves system and
 navigation commands and keeps marked text in the native element until commit.
 
+An editor in an accessibility representation can receive browser focus
+through its published focus action even when it has no keyboard stop on
+the Canvas. Swift checks the action target, document and modal scope on
+each presentation and each input. Removal, replacement or a move to another
+control retires that grant. Once editing is negotiated, text and selection
+changes to a live editor require `textEdit2`. Legacy accessibility setters
+cannot supply the generation and revision and are rejected.
+
 The following payloads illustrate a captured Command+Right, a final composition
 and a failed clipboard read. Each line begins with RS on the wire and ends in LF.
 

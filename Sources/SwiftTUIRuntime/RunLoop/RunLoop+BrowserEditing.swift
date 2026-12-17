@@ -28,6 +28,13 @@ struct BrowserEditingState {
     let modalScope: [Identity]?
   }
 
+  struct VirtualFocus: Equatable {
+    let target: AccessibilityActionTarget
+    let documentID: ObjectIdentifier
+    let modalScope: [Identity]?
+  }
+
+  var virtualFocus: VirtualFocus?
   var lease: InputConnectionLease?
   var focus: Focus?
   weak var editor: (any TextEditingEndpoint)?
@@ -35,7 +42,16 @@ struct BrowserEditingState {
   var acknowledged: UInt64 = 0
   var accepted = true
 
+  mutating func resignVirtualFocus() {
+    guard virtualFocus != nil else { return }
+    if let lease { editor?.retire(clientID: ObjectIdentifier(lease)) }
+    virtualFocus = nil
+    focus = nil
+    editor = nil
+  }
+
   mutating func retire() {
+    virtualFocus = nil
     if let lease { editor?.retire(clientID: ObjectIdentifier(lease)) }
     lease = nil
     focus = nil
@@ -46,6 +62,67 @@ struct BrowserEditingState {
 }
 
 extension RunLoop {
+  /// An unpainted representation has no keyboard stop. A negotiated browser
+  /// can still focus its native editor through the exact assistive action
+  /// route. Clear keyboard focus before granting it, so the previous control
+  /// cannot receive a key or reclaim the DOM focus on the next presentation.
+  func focusVirtualEditor(_ node: AccessibilityNode) -> AccessibilityActionResult? {
+    guard currentInputOrigin == .browser, let lease = browserEditing.lease,
+      lease.isCurrent, TextEditingClient.current?.id == ObjectIdentifier(lease),
+      (host as? any BrowserEditingHost)?.browserEditingConnection?.lease === lease
+    else { return nil }
+    guard let target = node.typedActionTarget,
+      node.role == .textField || node.role == .textEditor || node.role == .secureField,
+      !focusTracker.focusRegions.contains(where: { $0.identity == node.runtimeFocusIdentity })
+    else {
+      browserEditing.resignVirtualFocus()
+      return nil
+    }
+    guard let endpoint = liveKeyHandlerRegistry.textEditor(identity: node.runtimeFocusIdentity)
+    else { return .unsupported }
+    let scope = presentedSemanticSnapshot.activeModalScopePath
+    let requested = BrowserEditingState.VirtualFocus(
+      target: target, documentID: endpoint.documentID, modalScope: scope)
+    guard virtualEditorRoute(requested, in: presentedSemanticSnapshot) != nil else {
+      return .outOfScope
+    }
+    if browserEditing.virtualFocus != requested {
+      browserEditing.resignVirtualFocus()
+      browserEditing.virtualFocus = requested
+      browserEditing.editor = endpoint
+      focusTracker.clearFocus()
+      scheduler.requestInput()
+    }
+    return .accepted
+  }
+
+  private func virtualEditorRoute(
+    _ focus: BrowserEditingState.VirtualFocus, in snapshot: SemanticSnapshot
+  ) -> FocusRegion? {
+    guard focus.modalScope == snapshot.activeModalScopePath,
+      let node = snapshot.accessibilityNodes.first(where: { $0.typedActionTarget == focus.target }),
+      node.isEnabled, !node.hidden, node.control?.actions.contains(.focus) == true,
+      let identity = node.actionIdentity,
+      let endpoint = liveKeyHandlerRegistry.textEditor(identity: identity),
+      endpoint.documentID == focus.documentID, endpoint.isSecure == (node.role == .secureField)
+    else { return nil }
+    return snapshot.accessibilityActionRegions.first {
+      $0.identity == identity && $0.route.ownerNodeID == node.viewNodeID
+        && $0.route.focusInteractions == .edit && $0.route.modalFocusScopePath == focus.modalScope
+    }?.route
+  }
+
+  private func currentVirtualEditor(in snapshot: SemanticSnapshot) -> FocusRegion? {
+    guard let focus = browserEditing.virtualFocus else { return nil }
+    guard focusTracker.currentFocusIdentity == nil, pendingKeyFocus == nil,
+      let route = virtualEditorRoute(focus, in: snapshot)
+    else {
+      browserEditing.resignVirtualFocus()
+      return nil
+    }
+    return route
+  }
+
   /// Computed only when presenting to a peer that negotiated this extension.
   /// Candidate frames cannot issue generations or reset the acknowledgement.
   func browserEditingSnapshot(for snapshot: SemanticSnapshot) -> BrowserEditingSnapshot? {
@@ -59,11 +136,13 @@ extension RunLoop {
       browserEditing.retire()
       browserEditing.lease = connection.lease
     }
-    let identity = focusTracker.currentFocusIdentity
-    let owner = focusTracker.currentFocusOwnerNodeID
+    let virtual = currentVirtualEditor(in: snapshot)
+    let identity = virtual?.identity ?? focusTracker.currentFocusIdentity
+    let owner = virtual?.ownerNodeID ?? focusTracker.currentFocusOwnerNodeID
     let node = identity.flatMap { identity in
       snapshot.accessibilityNodes.first {
         $0.runtimeFocusIdentity == identity && $0.actionTarget != nil && !$0.hidden && $0.isEnabled
+          && (virtual == nil || $0.typedActionTarget == browserEditing.virtualFocus?.target)
       }
     }
     let endpoint = identity.flatMap { liveKeyHandlerRegistry.textEditor(identity: $0) }
@@ -73,11 +152,11 @@ extension RunLoop {
       return nil
     }
     var capture = browserCapture(
-      identity: identity, convention: connection.convention, snapshot: snapshot)
+      identity: identity, convention: connection.convention, snapshot: snapshot, virtual: virtual)
     // A negotiated native field keeps unclaimed keys out of the scene's
     // keyboard route. Advertise Escape while the framework can handle it.
     let escape = KeyPress(.escape)
-    if endpoint != nil, !capture.contains(escape), escapeFallbackAction() != nil {
+    if endpoint != nil, !capture.contains(escape), escapeFallbackAction(virtual: virtual) != nil {
       capture.insert(escape)
     }
     let focus = BrowserEditingState.Focus(
@@ -116,11 +195,12 @@ extension RunLoop {
   }
 
   private func browserCapture(
-    identity: Identity?, convention: TextEditingConvention, snapshot: SemanticSnapshot
+    identity: Identity?, convention: TextEditingConvention, snapshot: SemanticSnapshot,
+    virtual: FocusRegion?
   ) -> Set<KeyPress> {
     var result = Set<KeyPress>()
     let commands = liveCommandRegistry.snapshot().keyCommandsByScope
-    for scope in commandDispatchScopePath() {
+    for scope in commandDispatchScopePath(virtual: virtual) {
       guard let table = commands[scope] else { continue }
       for key in table.keys {
         // Include disabled winners. The browser must not run a conflicting
@@ -130,11 +210,12 @@ extension RunLoop {
     }
     if let identity {
       let path = renderer.viewGraph.keyEventHostingPath(
-        from: identity, ownerNodeID: focusTracker.currentFocusOwnerNodeID,
-        ownerIdentity: focusTracker.currentFocusOwnerIdentity,
-        stoppingAt: snapshot.focusRegions.first(where: {
-          $0.identity == identity
-        })?.modalFocusScopePath?.last)
+        from: identity, ownerNodeID: virtual?.ownerNodeID ?? focusTracker.currentFocusOwnerNodeID,
+        ownerIdentity: virtual?.ownerIdentity ?? focusTracker.currentFocusOwnerIdentity,
+        stoppingAt: virtual?.modalFocusScopePath?.last
+          ?? snapshot.focusRegions.first(where: {
+            $0.identity == identity
+          })?.modalFocusScopePath?.last)
       for ancestor in path {
         let keys = liveKeyHandlerRegistry.capturedKeys(identity: ancestor, convention: convention)
         for key in keys { result.insert(key.shortcut) }
@@ -156,11 +237,15 @@ extension RunLoop {
     guard input.sequence > browserEditing.acknowledged else { return nil }
     browserEditing.acknowledged = input.sequence
     browserEditing.accepted = false
+    let virtual = currentVirtualEditor(in: presentedSemanticSnapshot)
     guard let focus = browserEditing.focus,
       input.generation == browserEditing.generation,
       input.target.utf8.elementsEqual(focus.target.utf8),
-      focus.identity == (pendingKeyFocus?.identity ?? focusTracker.currentFocusIdentity),
-      focus.owner == (pendingKeyFocus?.ownerNodeID ?? focusTracker.currentFocusOwnerNodeID),
+      focus.identity
+        == (virtual?.identity ?? pendingKeyFocus?.identity ?? focusTracker.currentFocusIdentity),
+      focus.owner
+        == (virtual?.ownerNodeID ?? pendingKeyFocus?.ownerNodeID
+          ?? focusTracker.currentFocusOwnerNodeID),
       focus.modalScope == routingSemanticSnapshot.activeModalScopePath
     else { return nil }
 
@@ -175,7 +260,7 @@ extension RunLoop {
           || key.alternateShortcut.map(focus.capture.contains) == true
       else { return nil }
       browserEditing.accepted = true
-      return handleKeyPress(key)
+      return handleKeyPress(key, virtual: virtual)
     }
     guard let identity = focus.identity, let endpoint,
       let node = presentedSemanticSnapshot.accessibilityNodes.first(where: {
@@ -183,9 +268,10 @@ extension RunLoop {
       }),
       let actions = node.control?.actions, node.isEnabled, !node.hidden,
       endpoint.isSecure == (node.role == .secureField),
-      focusTracker.focusRegions.contains(where: {
-        $0.identity == identity && $0.ownerNodeID == node.viewNodeID
-      })
+      virtual != nil
+        || focusTracker.focusRegions.contains(where: {
+          $0.identity == identity && $0.ownerNodeID == node.viewNodeID
+        })
     else { return nil }
     let editable =
       endpoint.isEditable && node.properties?.readOnly != true

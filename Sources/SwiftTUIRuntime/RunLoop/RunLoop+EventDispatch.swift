@@ -186,16 +186,20 @@ extension RunLoop {
   private func dispatchFocusedKeyPress(
     _ keyPress: KeyPress,
     from focusedIdentity: Identity,
+    virtual: FocusRegion? = nil,
     allowsControlHandling: Bool = true
   ) -> Bool {
     let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
     let path = renderer.viewGraph.keyEventHostingPath(
       from: focusedIdentity,
-      ownerNodeID: pendingKeyFocus?.ownerNodeID ?? focusTracker.currentFocusOwnerNodeID,
-      ownerIdentity: pendingKeyFocus?.ownerIdentity ?? focusTracker.currentFocusOwnerIdentity,
-      stoppingAt: routingSemanticSnapshot.focusRegions.first(where: {
-        $0.identity == focusedIdentity
-      })?.modalFocusScopePath?.last
+      ownerNodeID: virtual?.ownerNodeID ?? pendingKeyFocus?.ownerNodeID
+        ?? focusTracker.currentFocusOwnerNodeID,
+      ownerIdentity: virtual?.ownerIdentity ?? pendingKeyFocus?.ownerIdentity
+        ?? focusTracker.currentFocusOwnerIdentity,
+      stoppingAt: virtual?.modalFocusScopePath?.last
+        ?? routingSemanticSnapshot.focusRegions.first(where: {
+          $0.identity == focusedIdentity
+        })?.modalFocusScopePath?.last
     )
     for phase in [KeyHandlerRegistry.KeyPressPhase.interception, .control]
     where phase == .interception || allowsControlHandling {
@@ -216,7 +220,7 @@ extension RunLoop {
   }
 
   package func handleKeyPress(
-    _ keyPress: KeyPress
+    _ keyPress: KeyPress, virtual: FocusRegion? = nil
   ) -> RunLoopExitReason? {
     // Every key press invalidates the pending traversal record; the focus
     // traversal branches below re-record it. The record must only ever
@@ -241,7 +245,7 @@ extension RunLoop {
     {
       let binding = KeyBinding(key: keyPress.key, modifiers: keyPress.modifiers)
       let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
-      let path = commandDispatchScopePath()
+      let path = commandDispatchScopePath(virtual: virtual)
       if liveCommandRegistry.dispatch(key: binding, along: path)
         || keyPress.alternateShortcut.map({ alternate in
           liveCommandRegistry.dispatch(
@@ -255,7 +259,8 @@ extension RunLoop {
       }
     }
 
-    let focusedIdentity = pendingKeyFocus?.identity ?? focusTracker.currentFocusIdentity
+    let focusedIdentity =
+      virtual?.identity ?? pendingKeyFocus?.identity ?? focusTracker.currentFocusIdentity
     if let focusedIdentity,
       keyPress.modifiers.isEmpty || keyPress == KeyPress(.tab, modifiers: .shift)
     {
@@ -271,7 +276,7 @@ extension RunLoop {
       activationIdentity(for: $0)
     }
     let focusedInteractions =
-      focusedIdentity.flatMap { identity in
+      virtual?.focusInteractions ?? focusedIdentity.flatMap { identity in
         routingSemanticSnapshot.focusRegions.first(where: { $0.identity == identity })
       }?.focusInteractions ?? .automatic
 
@@ -286,7 +291,7 @@ extension RunLoop {
     // binding.
     if focusedInteractions == .edit, exitKeyBindings.contains(keyPress) {
       if !keyPress.modifiers.isEmpty, let focusedIdentity,
-        dispatchFocusedKeyPress(keyPress, from: focusedIdentity)
+        dispatchFocusedKeyPress(keyPress, from: focusedIdentity, virtual: virtual)
       {
         return nil
       }
@@ -308,7 +313,9 @@ extension RunLoop {
     // backstop — a declined ESC previously root-swept here before the
     // framework dismiss branch even ran, riding the close transition's
     // replayed sets as `root_invalidated`.
-    if let focusedIdentity, dispatchFocusedKeyPress(keyPress, from: focusedIdentity) {
+    if let focusedIdentity,
+      dispatchFocusedKeyPress(keyPress, from: focusedIdentity, virtual: virtual)
+    {
       return nil
     }
 
@@ -338,7 +345,7 @@ extension RunLoop {
 
     // Bare Escape falls through to the framework after focused handlers
     // and the scene's key handler have each had the chance to consume it.
-    if keyPress == KeyPress(.escape), let dismiss = escapeFallbackAction() {
+    if keyPress == KeyPress(.escape), let dismiss = escapeFallbackAction(virtual: virtual) {
       let invalidationGenerationBeforeDispatch = schedulerInvalidationRequestGeneration()
       dismiss()
       requestDispatchBackstopInvalidation(
@@ -631,9 +638,10 @@ extension RunLoop {
 
   /// Browser capture and key dispatch consult the same committed dismissal
   /// order. An eligible presentation takes precedence over the focused stack.
-  func escapeFallbackAction() -> (@MainActor @Sendable () -> Void)? {
+  func escapeFallbackAction(virtual: FocusRegion? = nil) -> (@MainActor @Sendable () -> Void)? {
     renderer.topmostEscapeDismissAction()
-      ?? renderer.topmostNavigationDestinationPopAction(along: currentFocusScopePath())
+      ?? renderer.topmostNavigationDestinationPopAction(
+        along: virtual?.scopePath ?? currentFocusScopePath())
   }
 
   /// Returns the scope path for the currently focused region, or an
@@ -660,8 +668,8 @@ extension RunLoop {
   /// chain. This lets a command-host region (e.g. a bare `Panel` with no
   /// focusable child) fire its commands without being a focus target —
   /// activation by visible context, not by focusing the host.
-  package func commandDispatchScopePath() -> [Identity] {
-    let focusPath = currentFocusScopePath()
+  package func commandDispatchScopePath(virtual: FocusRegion? = nil) -> [Identity] {
+    let focusPath = virtual?.scopePath ?? currentFocusScopePath()
     if !focusPath.isEmpty {
       return focusPath
     }

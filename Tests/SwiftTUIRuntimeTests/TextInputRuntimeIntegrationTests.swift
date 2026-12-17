@@ -755,6 +755,161 @@ private func browserEvent(
 @MainActor
 @Suite
 struct BrowserEditingRuntimeTests {
+  @Test("Browser editing can enter a virtual search field without adding a keyboard stop")
+  func virtualField() throws {
+    let first = PasteTextBox()
+    let query = PasteTextBox()
+    let submitted = PasteTextBox()
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      VStack {
+        TextField("First", text: first.binding())
+        Text("Plot").accessibilityRepresentation {
+          TextField("Find data", text: query.binding())
+            .onSubmit { submitted.value = query.value }
+        }
+      }
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    let node = try #require(
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Find data" })
+    let target = try #require(node.actionTarget)
+    let identity = try #require(node.actionIdentity)
+    let original = try #require(host.editing)
+    #expect(original.editor == .textField)
+    #expect(original.target != target)
+    loop.handle(
+      .input(
+        .accessibility(.init(target: target, action: .focus, requestID: 1)),
+        origin: .browser, lease: host.lease))
+    try renderPending(loop)
+    let snapshot = try #require(host.editing)
+    try #require(snapshot.target == target)
+    #expect(snapshot.editor == .textField)
+    #expect(snapshot.editable)
+    #expect(snapshot.generation != original.generation)
+    #expect(loop.focusTracker.currentFocusIdentity == nil)
+    #expect(!loop.focusTracker.focusRegions.contains { $0.identity == identity })
+    let content =
+      "\"revision\":\"\(snapshot.revision)\","
+      + #""phase":"insert","start":0,"end":0,"replacement":"a","anchor":1,"head":1"#
+    loop.handle(
+      try browserEvent("textEdit2", sequence: 1, at: snapshot, lease: host.lease, content))
+    try renderPending(loop)
+    #expect(query.value == "a")
+    #expect(first.value.isEmpty)
+    #expect(host.editing?.target == target)
+    #expect(host.editing?.accepted == true)
+    #expect(host.editing?.acknowledged == 1)
+    #expect(host.editing?.revision != snapshot.revision)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 2, at: snapshot, lease: host.lease,
+        #""key":"character","character":"x","phase":"press","modifiers":0"#))
+    try renderPending(loop)
+    #expect(query.value == "ax")
+    #expect(first.value.isEmpty)
+    #expect(host.editing?.target == target)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 3, at: snapshot, lease: host.lease,
+        #""key":"return","phase":"press","modifiers":0"#))
+    try renderPending(loop)
+    #expect(submitted.value == "ax")
+    loop.handle(
+      try browserEvent("textEdit2", sequence: 4, at: snapshot, lease: host.lease, content))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == false)
+    #expect(query.value == "ax")
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 5, at: snapshot, lease: host.lease,
+        #""key":"tab","phase":"press","modifiers":0"#))
+    try renderPending(loop)
+    #expect(host.editing?.target == original.target)
+    #expect(host.editing?.generation != snapshot.generation)
+    loop.handle(
+      try browserEvent(
+        "key2", sequence: 6, at: snapshot, lease: host.lease,
+        #""key":"character","character":"y","phase":"press","modifiers":0"#))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == false)
+    #expect(first.value.isEmpty)
+    #expect(query.value == "ax")
+  }
+
+  @Test(
+    "A removed assistive editor cannot transfer its grant to a painted field or a replacement",
+    arguments: [false, true])
+  func virtualEditorRetirement(secure: Bool) throws {
+    let first = PasteTextBox()
+    let query = PasteTextBox()
+    let removed = PasteTextBox()
+    let host = EditingFrameHost(surfaceSizeProvider: { CellSize(width: 40, height: 8) })
+    let (loop, _) = makeTextInputRunLoop(host: host) {
+      VStack {
+        TextField("First", text: first.binding())
+        if removed.value.isEmpty {
+          Text("Plot").accessibilityRepresentation {
+            if secure {
+              SecureField("Lookup", text: query.binding())
+            } else {
+              TextEditor(text: query.binding()).accessibilityLabel("Lookup")
+            }
+          }
+        }
+      }
+    }
+    defer { loop.lifecycleCoordinator.shutdown() }
+    try renderInitial(loop)
+    let target = try #require(
+      loop.presentedSemanticSnapshot.accessibilityNodes.first { $0.label == "Lookup" }?.actionTarget
+    )
+    let request = AccessibilityActionRequest(target: target, action: .focus, requestID: 1)
+    loop.handle(.input(.accessibility(request), origin: .browser, lease: host.lease))
+    try renderPending(loop)
+    let snapshot = try #require(host.editing)
+    try #require(snapshot.target == target)
+    #expect(snapshot.editor == (secure ? .secureField : .textEditor))
+    if secure {
+      #expect(snapshot.placement == nil)
+      loop.handle(
+        try browserEvent(
+          "textEdit2", sequence: 1, at: snapshot, lease: host.lease,
+          "\"revision\":\"\(snapshot.revision)\",\"command\":\"copy\""))
+      try renderPending(loop)
+      #expect(host.editing?.accepted == false)
+      #expect(host.editing?.clipboard == nil)
+    }
+    let legacyEdit = AccessibilityActionRequest(
+      target: target, action: .editText(.init(text: "x", anchor: 1, head: 1)), requestID: 2)
+    loop.handle(.input(.accessibility(legacyEdit), origin: .browser, lease: host.lease))
+    try renderPending(loop)
+    #expect(loop.latestAccessibilityActionResponse?.result == .unsupported)
+    #expect(query.value.isEmpty)
+    removed.value = "removed"
+    loop.scheduler.requestInvalidation(of: [loop.rootIdentity])
+    try renderPending(loop)
+    #expect(host.editing?.editor == nil)
+    #expect(host.editing?.target == "scene")
+    #expect(host.editing?.generation != snapshot.generation)
+    removed.value = ""
+    loop.scheduler.requestInvalidation(of: [loop.rootIdentity])
+    try renderPending(loop)
+    #expect(loop.handleAccessibilityAction(request) == .staleTarget)
+    let content =
+      "\"revision\":\"\(snapshot.revision)\","
+      + #""phase":"commit","start":0,"end":0,"replacement":"a","anchor":1,"head":1"#
+    loop.handle(
+      try browserEvent("textEdit2", sequence: 2, at: snapshot, lease: host.lease, content))
+    try renderPending(loop)
+    #expect(host.editing?.accepted == false)
+    #expect(host.editing?.editor == nil)
+    #expect(first.value.isEmpty)
+    #expect(query.value.isEmpty)
+  }
+
   @Test(
     "A browser is acknowledged only on a negotiated surface and stale editing never reaches another focus"
   )
