@@ -48,5 +48,12 @@ let package = Package(
   # Separate scratch directories prevent unrelated products from making an
   # accidental import succeed. Never inherit the producer's package identity.
   swiftly run swift build --package-path "${consumer}" --jobs "${SWIFTTUI_PUBLIC_API_SWIFT_JOBS:-4}"
+  # SwiftPM can resolve an unused dependency without compiling its module.
+  bun -e '
+    const lock = await Bun.file(process.argv[1]).json();
+    if (lock.pins.some(pin => pin.identity === "swift-async-algorithms")) {
+      throw new Error("Unexpected swift-async-algorithms dependency in " + process.argv[1]);
+    }
+  ' "${consumer}/Package.resolved"
 done
 echo "[check_public_import_consumers] ok"

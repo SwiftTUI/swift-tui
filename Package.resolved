@@ -1,5 +1,5 @@
 {
-  "originHash" : "b066094680dde49c1e8245188391503faaf0d464e9524b8a3f01b8c343790b47",
+  "originHash" : "3de8651bc4287ed37958f50de66bbf3de3a7166e9306b6bc367b2a17634c74f8",
   "pins" : [
     {
       "identity" : "swift-argument-parser",
@@ -8,15 +8,6 @@
       "state" : {
         "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
         "version" : "1.8.2"
-      }
-    },
-    {
-      "identity" : "swift-async-algorithms",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-async-algorithms.git",
-      "state" : {
-        "revision" : "13713a4ffdee8abd929f92568ee9462a46ae26e0",
-        "version" : "1.1.7"
       }
     },
     {

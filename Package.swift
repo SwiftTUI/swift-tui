@@ -91,16 +91,14 @@ let packageDependencies: [Package.Dependency] = [
   ),
   .package(
     url: "https://github.com/apple/swift-collections.git",
-    // 1.7.6 traps in _swift_stdlib_immortalize on the Swift 6.4.3 WASI SDK.
+    // 1.7.6 through 1.7.8 trap on empty Deque initialization
+    // in _swift_stdlib_immortalize on the Swift 6.4.3 WASI SDK.
     "1.7.5"..<"1.7.6"
   ),
   .package(
-    url: "https://github.com/apple/swift-async-algorithms.git",
-    from: "1.1.7"
-  ),
-  .package(
     url: "https://github.com/apple/swift-argument-parser.git",
-    from: "1.8.2"
+    // Re-exported by SwiftTUIArguments. The OptionsApp fixture builds at this floor.
+    from: "1.7.0"
   ),
 ]
 
@@ -461,7 +459,6 @@ let package = Package(
       dependencies: [
         "SwiftTUITerminalCrashSupport",
         "SwiftTUIPlatformIO",
-        .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
       ],
       path: "Vendor/UnixSignals/Sources/UnixSignals",
       swiftSettings: swiftSettings()
@@ -730,8 +727,7 @@ let package = Package(
         .target(
           name: "SwiftTUIVendorUnixSignals",
           condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
-        .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
+        )
       ],
       path: "Vendor/UnixSignals/Tests/UnixSignalsTests",
       swiftSettings: swiftSettings()

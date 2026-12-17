@@ -9,6 +9,11 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- SwiftTUI no longer requires Swift Async Algorithms. Apps that pin Swift
+  Argument Parser to 1.7.0 can use SwiftTUI without upgrading the parser.
+
 ## [0.27.0] - 2026-12-03
 
 ### Added

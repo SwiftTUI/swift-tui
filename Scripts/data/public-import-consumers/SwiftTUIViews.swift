@@ -1,5 +1,9 @@
 import SwiftTUIViews
 
+#if canImport(SwiftTUICLI) || canImport(SwiftTUITerminalCLI) || canImport(SwiftTUIArguments)
+  #error("SwiftTUIViews must build without CLI modules")
+#endif
+
 struct ConsumerView: View {
   var body: some View {
     Text("Views-only consumer")
