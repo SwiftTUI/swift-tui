@@ -163,8 +163,9 @@ struct HostWireTotalityTests {
         == HostWireSchema.scalingModeTokens)
   }
 
-  @Test("a fully-populated full frame emits exactly the manifest key sets")
-  func fullFrameEmitsExactlyTheManifestSurface() throws {
+  @Test(
+    "a fully-populated full frame emits exactly the manifest key sets", arguments: [false, true])
+  func fullFrameEmitsExactlyTheManifestSurface(panelActive: Bool) throws {
     var state = HostWireCapabilities(
       geometryRevisions: true, sharedViewport: true, editingInputV2: true
     )
@@ -172,7 +173,7 @@ struct HostWireTotalityTests {
     state.announcesDebugBuild = true
     let record = try Self.decodedSurfaceFrame(
       HostWireFrameEncoder.encode(
-        HostWireFrameModel(Self.fullyPopulatedFrame().hostProjection),
+        HostWireFrameModel(Self.fullyPopulatedFrame(panelActive: panelActive).hostProjection),
         fallbackBackground: TerminalAppearance.fallback.backgroundColor,
         state: &state
       )
@@ -186,7 +187,11 @@ struct HostWireTotalityTests {
     #expect(record["version"] as? Int == 4)
     #expect(record["debugBuild"] as? Bool == true)
     let editing = try #require(record["editingInputV2"] as? [String: Any])
-    #expect(Set(editing.keys) == HostContract.editingInputV2Fields)
+    // An open panel prevents rebasing typing. Check both legal shapes
+    // against the manifest, including the absence of the other flag.
+    let omitted = panelActive ? "typingTransformed" : "panelActive"
+    #expect(Set(editing.keys) == HostContract.editingInputV2Fields.subtracting([omitted]))
+    #expect(editing[panelActive ? "panelActive" : "typingTransformed"] as? Bool == true)
     let capture = try #require(editing["capture"] as? [[String: Any]])
     #expect(capture.compactMap { $0["modifiers"] as? Int } == [9, 4])
     #expect(editing["generation"] as? String == "2")
@@ -317,6 +322,7 @@ struct HostWireTotalityTests {
         HostWireFrameModel(
           Self.fullyPopulatedFrame(
             sequence: 100,
+            panelActive: false,
             damage: HostDamage(
               textRows: [HostDamage.TextRow(row: 0, columnRanges: [0..<2])]
             )
@@ -329,6 +335,9 @@ struct HostWireTotalityTests {
 
     #expect(record["version"] as? Int == 4)
     #expect(record["encoding"] as? String == "delta")
+    let editing = try #require(record["editingInputV2"] as? [String: Any])
+    #expect(editing["typingTransformed"] as? Bool == true)
+    #expect(editing["panelActive"] == nil)
     #expect(
       Set(record.keys)
         == HostWireSchema.WebWire.deltaFrameKeys
@@ -490,6 +499,7 @@ struct HostWireTotalityTests {
   /// layout size.
   private static func fullyPopulatedFrame(
     sequence: SemanticFrameSequence = 99,
+    panelActive: Bool = true,
     damage: HostDamage? = HostDamage(
       textRows: [HostDamage.TextRow(row: 1, columnRanges: [0..<2])]
     )
@@ -582,14 +592,15 @@ struct HostWireTotalityTests {
       capture: [
         .init(.arrowRight, modifiers: [.command, .shift]), .init(.character("z"), modifiers: .ctrl),
       ],
-      editor: .textEditor, editable: true, panelActive: true,
+      editor: .textEditor, editable: true, panelActive: panelActive,
       clipboard: .init(id: 7, operation: .cut, text: "abcd", clientID: nil),
       placement: .init(
         selection: 0..<4, insertionOffset: 4,
         anchorBounds: .init(origin: .zero, size: .init(width: 1, height: 1)),
         caretBounds: .init(origin: .init(x: 3, y: 0), size: .init(width: 1, height: 1)),
         selectionRects: [.init(origin: .zero, size: .init(width: 4, height: 1))],
-        visibleRange: 0..<6))
+        visibleRange: 0..<6),
+      typingTransformed: true)
     frame.semantics.accessibilityFocusRequest = .init(
       generation: UInt64.max, target: "fixture-token")
     frame.semantics.accessibilityActionResponse = .init(
