@@ -2,6 +2,9 @@
 // POSIX-only subsystem whose modules build empty (or not at all) on Windows.
 #if !os(Windows)
 
+  #if os(macOS)
+    import AppKit
+  #endif
   import CEntryPointImageLocator
   import Foundation
   import SwiftTUIArguments
@@ -386,13 +389,23 @@
 
     @Test("a main that calls the runner reads the environment")
     func runnerLaunchReadsTheEnvironment() async throws {
-      let plain = try await runFixture(
-        Self.runnerFixture, stoppingAt: "motion=full", watchdog: .seconds(20))
-      #expect(plain.output.contains("\(Self.frameMarker) motion=full"), "\(plain.output)")
-      let reduced = try await runFixture(
-        Self.runnerFixture, environment: ["SWIFTTUI_REDUCE_MOTION": "1"],
-        stoppingAt: "motion=", watchdog: .seconds(20))
-      #expect(reduced.output.contains("\(Self.frameMarker) motion=reduced"), "\(reduced.output)")
+      // A local macOS terminal inherits the desktop preference unless the
+      // process overrides it. Hosted runners may start with either setting.
+      #if os(macOS)
+        let native = await MainActor.run {
+          NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        }
+      #else
+        let native = false
+      #endif
+      for (override, expected) in [(nil, native), ("0", false), ("1", true)] {
+        let environment = override.map { ["SWIFTTUI_REDUCE_MOTION": $0] } ?? [:]
+        let result = try await runFixture(
+          Self.runnerFixture, environment: environment,
+          stoppingAt: "motion=", watchdog: .seconds(20))
+        let marker = "\(Self.frameMarker) motion=\(expected ? "reduced" : "full")"
+        #expect(result.output.contains(marker), "\(environment): \(result.output)")
+      }
     }
 
     @Test("a main that calls the runner honors FORCE_COLOR")
