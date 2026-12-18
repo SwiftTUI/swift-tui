@@ -1,5 +1,5 @@
 public import SwiftTUITerminalCLI
-import SwiftTUIWebHost
+@_spi(Launch) import SwiftTUIWebHost
 
 extension SwiftTUILauncher {
   /// Installs the web host, so that the launcher can serve an app to a browser.
@@ -23,9 +23,7 @@ extension SwiftTUILauncher {
   /// product is not enough: Swift does not promise to run code when it loads a
   /// module. Calling this again has no further effect.
   public static func installWebHost() {
-    SwiftTUILaunchRegistry.installCompanionRunner { endpoints, configuration in
-      try await WebHostCompanion.start(endpoints: endpoints, configuration: configuration)
-    }
+    WebHostCompanion.install()
     SwiftTUILaunchRegistry.installWebRunner { app, configuration in
       try await WebHostRunner.run(app, configuration: configuration)
     }

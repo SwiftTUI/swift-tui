@@ -72,13 +72,6 @@ if rg -n --fixed-strings 'FlyingFox' Package.swift; then
 fi
 
 swift_tui_target_block=$(target_block SwiftTUI)
-swift_tui_runtime_target_block=$(target_block SwiftTUIRuntime)
-
-case "$swift_tui_runtime_target_block" in
-  *SwiftTUICLI*|*SwiftTUIWebHost*|*FlyingFox*|*UnixSignals*)
-    fail 'The SwiftTUIRuntime target must not depend on host, terminal-runner, or terminal-emulator products.'
-    ;;
-esac
 
 case "$swift_tui_target_block" in
   *SwiftTUIWebHostCLI*) ;;
@@ -166,43 +159,14 @@ case "$cli_target_block" in
 esac
 
 case "$cli_target_block" in
-  *SwiftTUICLIAttach*) ;;
-  *) fail 'The SwiftTUICLI facade should depend on SwiftTUICLIAttach (conditionally).' ;;
+  *SwiftTUITerminalHost*) ;;
+  *) fail 'The SwiftTUICLI facade should depend on SwiftTUITerminalHost.' ;;
 esac
 
 case "$cli_target_block" in
   *'"SwiftTUI"'*)
     fail 'The SwiftTUICLI target must not depend on the SwiftTUI convenience product.'
     ;;
-esac
-
-for host_target in SwiftTUIWebHost SwiftTUIWASI SwiftTUIWASIHostWireBridge
-do
-  host_target_block=$(target_block "$host_target")
-
-  case "$host_target_block" in
-    *SwiftTUIRuntime*) ;;
-    *) fail "The $host_target target should depend on SwiftTUIRuntime." ;;
-  esac
-
-  case "$host_target_block" in
-    *'"SwiftTUI"'*|*SwiftTUICLI*)
-      fail "The $host_target target must not depend on the SwiftTUI convenience or CLI products."
-      ;;
-  esac
-done
-
-webhost_target_block=$(target_block SwiftTUIWebHost)
-
-case "$webhost_target_block" in
-  *FlyingFox*)
-    fail 'FlyingFox was internalized; the SwiftTUIWebHost target must not reference it.'
-    ;;
-esac
-
-case "$webhost_target_block" in
-  *'Resources/browser'*) ;;
-  *) fail 'The SwiftTUIWebHost target should own the browser resources.' ;;
 esac
 
 if ! rg -n --fixed-strings --quiet -- 'SwiftTUIWebHostCLI' Package.swift; then

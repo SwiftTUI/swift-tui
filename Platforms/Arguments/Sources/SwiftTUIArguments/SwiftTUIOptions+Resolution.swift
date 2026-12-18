@@ -1,5 +1,5 @@
 public import Foundation
-public import SwiftTUIRuntime
+@_spi(Launch) public import SwiftTUIRuntime
 
 extension SwiftTUIOptions {
   /// Resolves parsed flags + env vars into a `RuntimeConfiguration`.
@@ -82,16 +82,14 @@ extension SwiftTUIOptions {
     // Debug: --debug overrides baseline.
     let debug = self.debug || baseline.debug
 
-    var configuration = RuntimeConfiguration(
-      color: baseline.color,
-      glyphs: glyphs,
-      motion: motion,
-      stableOutput: stableOutput,
-      output: web == nil ? output : .tui,
-      web: web,
-      debug: debug,
-      cursorFollowsFocus: cursorFollowsFocus
-    )
+    var configuration = baseline
+    configuration.glyphs = glyphs
+    configuration.motion = motion
+    configuration.stableOutput = stableOutput
+    configuration.output = web == nil ? output : .tui
+    configuration.web = web
+    configuration.debug = debug
+    configuration.cursorFollowsFocus = cursorFollowsFocus
     configuration.companion =
       companion.flatMap { RuntimeConfiguration.CompanionMode(rawValue: $0.rawValue) }
       ?? baseline.companion
@@ -103,7 +101,6 @@ extension SwiftTUIOptions {
     configuration.keyboardProtocolHint = keyboardProtocolHint
     configuration.inspectKeyboard = inspectKeyboard
     configuration.accessibilityPreferences = preferences
-    configuration.issues = baseline.issues
     return configuration
   }
 }

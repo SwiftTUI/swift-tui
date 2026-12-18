@@ -131,14 +131,7 @@ jobs:
       - name: Run test lanes
         shell: pwsh
         run: |
-          $lanes = @(
-            'SwiftTUICoreTests', 'SwiftTUIGraphTests', 'SwiftTUIViewsTests',
-            'SwiftTUIRuntimeTests', 'SwiftTUIArgumentsTests', 'SwiftTUICLITests',
-            'SwiftTUIWASIHostWireBridgeTests', 'SwiftTUIWASITests', 'SwiftTUIWebHostTests',
-            'SwiftTUIAnimatedImageTests', 'SwiftTUIProfilingTests',
-            'SwiftTUIVendorFigletTests', 'SwiftTUIVendorGIFTests',
-            'SwiftTUIVendorJPEGTests', 'SwiftTUIVendorPNGTests'
-          )
+          $lanes = @('SwiftTUIArgumentsTests', 'SwiftTUICLITests', 'SwiftTUIWebHostIntegrationTests', 'SwiftTUIImportTests')
           $failed = @()
           foreach ($lane in $lanes) {
             Write-Host "=== lane $lane ==="

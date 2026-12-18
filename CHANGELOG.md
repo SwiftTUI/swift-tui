@@ -7,7 +7,10 @@ From 0.21.0 onward, supported public APIs and ratified SPI remain compatible
 until the next major release. Use `.upToNextMajor`; incompatible changes
 require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
-## [Unreleased]
+## [1.0.0-alpha.1] - 2026-12-18
+
+The launcher now resolves a separate SwiftTUI Core package. See the
+[migration guide](docs/MIGRATION-1.0-alpha.md) for the eight product moves.
 
 ### Added
 

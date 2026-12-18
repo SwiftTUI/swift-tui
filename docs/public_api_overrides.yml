@@ -30,205 +30,17 @@
 classifications:
 
   canonical:
-    - SwiftTUIPrimitives.AccessibilityPreferences
-    - SwiftTUIPrimitives.AccessibilityPalette
-    - SwiftTUIViews.AccessibilityFocusState
-    - SwiftTUICore.AccessibilityFocusRequest
-    - SwiftTUIViews.AccessibilityTraits
-    - SwiftTUIViews.AccessibilityAdjustmentDirection
-    - SwiftTUIGraph.AccessibilityChildBehavior
     # Debug native application reload export; absent from release/WASI builds.
-    - SwiftTUIRuntime.HotReloadExport
     # ─── SwiftTUI umbrella ─────────────────────────────────────────────────
     - SwiftTUI.App
 
     # ─── Profiling (optional diagnostics product) ──────────────────────────
-    - SwiftTUIProfiling.CPUSample
-    - SwiftTUIProfiling.CPUSampleCollector
-    - SwiftTUIProfiling.CPUSampler
-    - SwiftTUIProfiling.CPUSamplerError
-    - SwiftTUIProfiling.ProcessCPUReading
-    - SwiftTUIProfiling.ProfileActivation
-    - SwiftTUIProfiling.ProfileConfig
-    - SwiftTUIProfiling.ProfilingScene
 
     # ─── View (authoring surface) ───────────────────────────────────────────
-    - SwiftTUIViews.AccessibilityAnnouncer
-    - SwiftTUIViews.AnyLayout
-    - SwiftTUIViews.AnyView
-    - SwiftTUIViews.Binding
-    - SwiftTUIViews.Bindable
-    - SwiftTUIViews.Button
-    - SwiftTUIViews.Canvas
-    - SwiftTUIViews.CanvasClosureDrawing
-    - SwiftTUIViews.CanvasInputDrawing
-    - SwiftTUIViews.Capsule
-    - SwiftTUIViews.Circle
-    - SwiftTUIViews.ClipboardWriteAction
-    - SwiftTUIViews.ConditionalContent
-    - SwiftTUIViews.ControlGroup
-    - SwiftTUIViews.DisclosureGroup
-    - SwiftTUIViews.DismissAction
-    - SwiftTUIViews.Divider
-    - SwiftTUIViews.DragGesture
-    - SwiftTUIViews.Ellipse
-    - SwiftTUIViews.EmptyView
-    - SwiftTUIViews.Environment
-    - SwiftTUIViews.EnvironmentKey
-    - SwiftTUIViews.EnvironmentReader
-    - SwiftTUIViews.EnvironmentValues
-    - SwiftTUIViews.EquatableView
-    - SwiftTUIViews.FocusedBinding
-    - SwiftTUIViews.FocusedValue
-    - SwiftTUIViews.FocusState
-    - SwiftTUIViews.ForeignSurface
-    - SwiftTUIViews.GeometryReader
-    - SwiftTUIViews.Group
-    - SwiftTUIViews.GroupBox
-    - SwiftTUIViews.HStack
-    - SwiftTUIViews.HStackLayout
-    - SwiftTUIViews.Image
-    - SwiftTUIViews.Label
-    - SwiftTUIViews.LabeledContent
-    - SwiftTUIViews.Layout
-    - SwiftTUIViews.LayoutProperties
-    - SwiftTUIViews.ContainerValueKey
-    - SwiftTUIViews.ContainerValues
-    - SwiftTUIViews.LayoutValueKey
-    - SwiftTUIViews.LazyHStack
-    - SwiftTUIViews.LazyVStack
-    - SwiftTUIViews.Link
-    - SwiftTUIViews.List
-    - SwiftTUIViews.Menu
-    - SwiftTUIViews.ModifiedContent
-    - SwiftTUIViews.NavigationStack
-    - SwiftTUIViews.OpenLinkAction
-    - SwiftTUIViews.OutlineGroup
-    - SwiftTUIViews.Panel
-    - SwiftTUIViews.Picker
-    - SwiftTUIViews.PickerOption
-    - SwiftTUIViews.PopoverAttachmentAnchor
-    - SwiftTUIViews.PopoverTip
-    - SwiftTUIViews.PopoverTipAction
-    - SwiftTUIViews.ProgressView
-    - SwiftTUIViews.Rectangle
-    - SwiftTUIViews.RequestTerminationAction
-    - SwiftTUIViews.ResetFocusAction
-    - SwiftTUIViews.RoundedRectangle
-    - SwiftTUIViews.ScrollView
-    - SwiftTUIViews.ScrollViewProxy
-    - SwiftTUIViews.ScrollViewReader
-    - SwiftTUIViews.Section
-    - SwiftTUIViews.SecureField
-    - SwiftTUIViews.Slider
-    - SwiftTUIViews.Spacer
-    - SwiftTUIViews.Spinner
-    - SwiftTUIViews.SpatialTapGesture
-    - SwiftTUIViews.State
-    - SwiftTUIViews.Stepper
-    - SwiftTUIViews.Tab
-    - SwiftTUIViews.Table
-    - SwiftTUIViews.TabView
-    - SwiftTUIViews.TerminalHandoffAction
-    - SwiftTUIViews.TerminalHandoffError
-    - SwiftTUIViews.Text
-    - SwiftTUIViews.TextEditor
-    - SwiftTUIViews.TextEditingCommand
-    - SwiftTUIViews.TextEditingDictionary
-    - SwiftTUIViews.TextEditingKeymap
-    - SwiftTUIViews.TextEditingMovement
-    - SwiftTUIViews.TextEditingResult
-    - SwiftTUIViews.TextEditingScroll
-    - SwiftTUIViews.TextEditingServiceRequest
-    - SwiftTUIViews.TextEditingServiceResponse
-    - SwiftTUIViews.TextEditingServices
-    - SwiftTUIViews.TextEditingUnit
-    - SwiftTUIViews.TextEditorActions
-    - SwiftTUIViews.TextEditorBoundary
-    - SwiftTUIViews.TextEditorOptions
-    - SwiftTUIViews.TextEditorReader
-    - SwiftTUIViews.TextEditorSelection
-    - SwiftTUIViews.TextWordTokenizer
-    - SwiftTUICore.TextEditorAffinity
-    - SwiftTUICore.TextEditorWrapping
-    - SwiftTUICore.TextEditorWritingDirection
-    - SwiftTUIRuntime.TerminalKeyboardProtocol
-    - SwiftTUIViews.TextField
-    - SwiftTUIViews.TextFigure
-    - SwiftTUIViews.Toggle
-    - SwiftTUIViews.TupleView
-    - SwiftTUIViews.VariadicView
-    - SwiftTUIViews.View
-    - SwiftTUIViews.ViewBuilder
-    - SwiftTUIViews.ViewModifier
-    - SwiftTUIViews.ViewThatFits
-    - SwiftTUIViews.VStack
-    - SwiftTUIViews.VStackLayout
-    - SwiftTUIViews.ZStack
-    - SwiftTUIViews.ZStackLayout
 
     # ─── AnimatedImage (finite pre-composed animation + GIF codec) ───────
-    - SwiftTUIAnimatedImage.AnimatedGIF
-    - SwiftTUIAnimatedImage.AnimatedImage
-    - SwiftTUIAnimatedImage.AnimatedImageError
-    - SwiftTUIAnimatedImage.AnimatedImageFrame
-    - SwiftTUIAnimatedImage.AnimatedImagePixel
-    - SwiftTUIAnimatedImage.AnimatedImageSequence
 
     # ─── SwiftTUIRuntime ───────────────────────────────────────────────────
-    - SwiftTUIRuntime.AnyScene
-    - SwiftTUIRuntime.App
-    - SwiftTUIRuntime.AppLaunchError
-    - SwiftTUIRuntime.ClipboardWritingHost
-    - SwiftTUIRuntime.ConditionalScene
-    - SwiftTUIRuntime.DefaultRenderer
-    - SwiftTUIRuntime.EmptyScene
-    - SwiftTUIRuntime.ExitKeyBindings
-    - SwiftTUIRuntime.FrameDiagnosticRecord
-    - SwiftTUIRuntime.HostFrameOptions
-    - SwiftTUIRuntime.HostMetricsProvider
-    - SwiftTUIRuntime.HostOutputMetrics
-    - SwiftTUIRuntime.InProcessSignalReader
-    - SwiftTUIRuntime.InputEvent
-    - SwiftTUIRuntime.InputReader
-    - SwiftTUIRuntime.InputReading
-    - SwiftTUIRuntime.AppKeyHandlerResult
-    - SwiftTUIRuntime.KeyParser
-    - SwiftTUIRuntime.MouseButton
-    - SwiftTUIRuntime.MouseEvent
-    - SwiftTUIRuntime.Never
-    - SwiftTUIRuntime.PasteEvent
-    - SwiftTUIRuntime.POSIXTerminalHost
-    - SwiftTUIRuntime.RasterHost
-    - SwiftTUIRuntime.RenderResult
-    - SwiftTUIRuntime.RunLoop
-    - SwiftTUIRuntime.RunLoopExitReason
-    - SwiftTUIRuntime.RunLoopResult
-    - SwiftTUIRuntime.RuntimeConfiguration
-    - SwiftTUIRuntime.RuntimeIssueSink
-    - SwiftTUIRuntime.RuntimeRenderMode
-    - SwiftTUIRuntime.Scene
-    - SwiftTUIRuntime.SceneBuilder
-    - SwiftTUIRuntime.SceneDescriptor
-    - SwiftTUIRuntime.SceneManifest
-    - SwiftTUIRuntime.SemanticFrame
-    - SwiftTUIRuntime.SemanticFrameSequence
-    - SwiftTUIRuntime.SignalReading
-    - SwiftTUIPrimitives.RuntimeSignal
-    - SwiftTUIRuntime.StateKeyHandler
-    - SwiftTUIRuntime.TerminalCapabilityProfile
-    - SwiftTUIRuntime.TerminalCommandHost
-    - SwiftTUIRuntime.TerminalGraphicsCapabilities
-    - SwiftTUIRuntime.TerminalHost
-    - SwiftTUIRuntime.TerminalHostError
-    - SwiftTUIRuntime.TerminalInputParser
-    - SwiftTUIRuntime.TerminalInputReading
-    - SwiftTUIRuntime.TerminalSurfaceRenderer
-    - SwiftTUIRuntime.TupleScene
-    - SwiftTUIRuntime.VariadicScene
-    - SwiftTUIRuntime.WindowGroup
-    - SwiftTUIRuntime.WindowIdentifier
-    - SwiftTUIPrimitives.WindowIdentifier
 
     # ─── Explicit shipped-product surfaces ─────────────────────────────────
     - SwiftTUIArguments.CompletionsCommand
@@ -238,726 +50,71 @@ classifications:
     # public runtimeConfiguration overloads (a default argument cannot
     # reference a package symbol); carries the Windows `_isatty` spelling.
     - "SwiftTUIArguments.standardOutputIsATTY()"
-    - "SwiftTUIPTYPrimitives.closeFD(_:)"
-    - "SwiftTUIPTYPrimitives.openPTY()"
-    - SwiftTUIPTYPrimitives.PTYError
-    - SwiftTUIPTYPrimitives.PTYHandles
-    - SwiftTUIPTYPrimitives.PTYPair
-    - "SwiftTUIPTYPrimitives.ptyResize(masterFD:cols:rows:)"
-    - SwiftTUIPTYPrimitives.ChildProcessPty
     # The emulation layer moved to its own module (Stage 1.2 of the Windows
     # unchanged.
     # The CLI split (Stage 2 of the Windows plan): the portable launch half
     # is SwiftTUITerminalCLI, the POSIX-only attach half SwiftTUICLIAttach;
     # SwiftTUICLI re-exports both, so the consumer surface is unchanged.
     - SwiftTUITerminalCLI.RenderOnce
-    - SwiftTUICLIAttach.ScenePty
-    - SwiftTUITerminalCLI.SignalReader
-    - SwiftTUIPlatformIO.TerminalSignal
     # Stage 5.2 of the Windows plan: the platform-neutral launch router.
     - SwiftTUITerminalCLI.SwiftTUILauncher
     - SwiftTUITerminalCLI.TerminalRunner
-    - SwiftTUITerminalCLI.TerminalRunnerError
-    - SwiftTUIWASI.WASIRunner
-    - SwiftTUIWASI.WASIRunnerError
-    - SwiftTUIWebHost.WebHostConfig
-    - SwiftTUIWebHost.WebHostRunner
-    - SwiftTUIWebHost.WebHostRunnerError
     # The extension that adds the web host to the launcher.
     - SwiftTUIWebHostCLI.SwiftTUILauncher
 
     # ─── View animation primitives ─────────────────────────────────────────
-    - SwiftTUIViews.Animation
-    - SwiftTUIViews.AnimationCompletionCriteria
-    - SwiftTUIViews.AnimationContext
-    - SwiftTUIViews.AnimationEnvironmentSnapshot
-    - SwiftTUIViews.AnimationState
-    - SwiftTUIViews.AnimationStateKey
-    - SwiftTUIViews.AnyTransition
-    - SwiftTUIViews.ContentTransition
     # The Transition protocol and its built-in conformers (STUI-1543). The
     # earlier protocol of this name was retired before 0.9 because the runtime
     # extracted only opacity and offset from a body; this surface evaluates the
     # body itself.
-    - SwiftTUIViews.AsymmetricTransition
-    - SwiftTUIViews.IdentityTransition
-    - SwiftTUIViews.MoveTransition
-    - SwiftTUIViews.OffsetTransition
-    - SwiftTUIViews.OpacityTransition
-    - SwiftTUIViews.PushTransition
-    - SwiftTUIViews.ScaleTransition
-    - SwiftTUIViews.SlideTransition
-    - SwiftTUIViews.Transition
-    - SwiftTUIViews.TransitionContent
-    - SwiftTUIViews.TransitionPhase
-    - SwiftTUIViews.TransitionProperties
-    - SwiftTUIViews.Transaction
-    - SwiftTUIViews.TransactionKey
-    - "SwiftTUIViews.withAnimation(_:_:)"
-    - "SwiftTUIViews.withAnimation(_:completionCriteria:_:completion:)"
-    - "SwiftTUIViews.withTransaction(_:_:)"
-    - "SwiftTUIViews.withTransaction(_:_:_:)"
 
     # ─── View keyframe animation (plan 2026-08-25-002) ─────────────────────
-    - SwiftTUIViews.CubicKeyframe
-    - SwiftTUIViews.KeyframeAnimator
-    - SwiftTUIViews.Keyframes
-    - SwiftTUIViews.KeyframesBuilder
-    - SwiftTUIViews.KeyframeTimeline
-    - SwiftTUIViews.KeyframeTrack
-    - SwiftTUIViews.KeyframeTrackContent
-    - SwiftTUIViews.KeyframeTrackContentBuilder
-    - SwiftTUIViews.LinearKeyframe
-    - SwiftTUIViews.MoveKeyframe
-    - SwiftTUIViews.PlaceholderContentView
-    - SwiftTUIViews.Spring
-    - SwiftTUIViews.SpringKeyframe
-    - SwiftTUIViews.UnitCurve
 
     # ─── View style protocols + concrete styles ────────────────────────────
-    - SwiftTUIViews.AnyScrollViewStyle
-    - SwiftTUIViews.ScrollViewStyle
-    - SwiftTUIViews.ScrollViewStyleConfiguration
-    - SwiftTUIViews.ResolvedScrollViewStyle
-    - SwiftTUIViews.AutomaticScrollViewStyle
-    - SwiftTUIViews.MinimalScrollViewStyle
-    - SwiftTUIViews.AnyLinkStyle
-    - SwiftTUIViews.LinkStyle
-    - SwiftTUIViews.LinkStyleConfiguration
-    - SwiftTUIViews.ResolvedLinkStyle
-    - SwiftTUIViews.LinkUnderlineStyle
-    - SwiftTUIViews.AutomaticLinkStyle
-    - SwiftTUIViews.UnderlinedLinkStyle
-    - SwiftTUIViews.PlainLinkStyle
-    - SwiftTUIViews.AnyPaletteStyle
-    - SwiftTUIViews.PaletteStyle
-    - SwiftTUIViews.PaletteStyleConfiguration
-    - SwiftTUIViews.DefaultPaletteStyle
-    - SwiftTUIViews.AnyPromptStyle
-    - SwiftTUIViews.PromptStyle
-    - SwiftTUIViews.PromptStyleConfiguration
-    - SwiftTUIViews.AutomaticPromptStyle
-    - SwiftTUIViews.AnyFullScreenCoverStyle
-    - SwiftTUIViews.FullScreenCoverStyle
-    - SwiftTUIViews.FullScreenCoverStyleConfiguration
-    - SwiftTUIViews.AutomaticFullScreenCoverStyle
-    - SwiftTUIViews.AnyPopoverStyle
-    - SwiftTUIViews.PopoverStyle
-    - SwiftTUIViews.PopoverStyleConfiguration
-    - SwiftTUIViews.AutomaticPopoverStyle
-    - SwiftTUIViews.ResolvedPromptSurfaceStyle
-    - SwiftTUIViews.ResolvedFullScreenSurfaceStyle
-    - SwiftTUIViews.AnyMenuStyle
-    - SwiftTUIViews.MenuStyle
-    - SwiftTUIViews.MenuStyleConfiguration
-    - SwiftTUIViews.AutomaticMenuStyle
-    - SwiftTUIViews.ButtonMenuStyle
-    - SwiftTUIViews.BorderlessButtonMenuStyle
-    - SwiftTUIViews.InlineMenuStyle
-    - SwiftTUIViews.ResolvedAnchoredSurfaceStyle
-    - SwiftTUIViews.AnyControlGroupStyle
-    - SwiftTUIViews.ControlGroupStyle
-    - SwiftTUIViews.ControlGroupStyleConfiguration
-    - SwiftTUIViews.AutomaticControlGroupStyle
-    - SwiftTUIViews.HorizontalControlGroupStyle
-    - SwiftTUIViews.VerticalControlGroupStyle
-    - SwiftTUIViews.CompactMenuControlGroupStyle
-    - SwiftTUIViews.AnyLabelStyle
-    - SwiftTUIViews.AnySliderStyle
-    - SwiftTUIViews.SliderStyle
-    - SwiftTUIViews.SliderStyleConfiguration
-    - SwiftTUIViews.AutomaticSliderStyle
-    - SwiftTUIViews.LinearSliderStyle
-    - SwiftTUIViews.AnyStepperStyle
-    - SwiftTUIViews.StepperStyle
-    - SwiftTUIViews.StepperStyleConfiguration
-    - SwiftTUIViews.AutomaticStepperStyle
-    - SwiftTUIViews.CompactStepperStyle
-    - SwiftTUIViews.AnyToggleStyle
-    - SwiftTUIViews.ToggleStyle
-    - SwiftTUIViews.ToggleStyleConfiguration
-    - SwiftTUIViews.AutomaticToggleStyle
-    - SwiftTUIViews.CheckboxToggleStyle
-    - SwiftTUIViews.ButtonToggleStyle
-    - SwiftTUIViews.AnyDisclosureGroupStyle
-    - SwiftTUIViews.DisclosureGroupStyle
-    - SwiftTUIViews.DisclosureGroupStyleConfiguration
-    - SwiftTUIViews.AutomaticDisclosureGroupStyle
-    - SwiftTUIViews.CompactDisclosureGroupStyle
-    - SwiftTUIViews.AnyTextEditorStyle
-    - SwiftTUIViews.TextEditorStyle
-    - SwiftTUIViews.TextEditorStyleConfiguration
-    - SwiftTUIViews.AutomaticTextEditorStyle
-    - SwiftTUIViews.PlainTextEditorStyle
-    - SwiftTUIViews.RoundedBorderTextEditorStyle
-    - SwiftTUIViews.AnyProgressViewStyle
-    - SwiftTUIViews.ProgressViewStyle
-    - SwiftTUIViews.ProgressViewStyleConfiguration
-    - SwiftTUIViews.AutomaticProgressViewStyle
-    - SwiftTUIViews.LinearProgressViewStyle
-    - SwiftTUIViews.CircularProgressViewStyle
-    - SwiftTUIViews.LabelStyle
-    - SwiftTUIViews.LabelStyleConfiguration
-    - SwiftTUIViews.AutomaticLabelStyle
-    - SwiftTUIViews.TitleAndIconLabelStyle
-    - SwiftTUIViews.TitleOnlyLabelStyle
-    - SwiftTUIViews.IconOnlyLabelStyle
-    - SwiftTUIViews.AnyLabeledContentStyle
-    - SwiftTUIViews.LabeledContentStyle
-    - SwiftTUIViews.LabeledContentStyleConfiguration
-    - SwiftTUIViews.AutomaticLabeledContentStyle
-    - SwiftTUIViews.StackedLabeledContentStyle
-    - SwiftTUIViews.AnyGroupBoxStyle
-    - SwiftTUIViews.GroupBoxStyle
-    - SwiftTUIViews.GroupBoxStyleConfiguration
-    - SwiftTUIViews.AutomaticGroupBoxStyle
-    - SwiftTUIViews.BorderedGroupBoxStyle
-    - SwiftTUIViews.PlainGroupBoxStyle
-    - SwiftTUIViews.AnyButtonStyle
-    - SwiftTUIViews.AnyListStyle
-    - SwiftTUIViews.AnySheetStyle
-    - SwiftTUIViews.AnySpinnerStyle
-    - SwiftTUIViews.AnyToolbarStyle
-    - SwiftTUIViews.AnyTableStyle
-    - SwiftTUIViews.AnyOutlineStyle
-    - SwiftTUIViews.AnyPickerStyle
-    - SwiftTUIViews.AnyTabViewStyle
-    - SwiftTUIViews.AnyTextFieldStyle
-    - SwiftTUIViews.AnyToastStyle
-    - SwiftTUIViews.AutomaticButtonStyle
-    - SwiftTUIViews.AutomaticListStyle
-    - SwiftTUIViews.AutomaticTableStyle
-    - SwiftTUIViews.BorderedTableStyle
-    - SwiftTUIViews.InsetTableStyle
-    - SwiftTUIViews.AutomaticOutlineStyle
-    - SwiftTUIViews.AutomaticPickerStyle
-    - SwiftTUIViews.AutomaticTabViewStyle
-    - SwiftTUIViews.AutomaticTextFieldStyle
-    - SwiftTUIViews.BorderedButtonStyle
-    - SwiftTUIViews.BorderedProminentButtonStyle
-    - SwiftTUIViews.ButtonStyle
-    - SwiftTUIViews.ButtonStyleConfiguration
-    - SwiftTUIViews.DefaultBottomToolbarStyle
-    - SwiftTUIViews.DefaultTopToolbarStyle
-    - SwiftTUIViews.InfoToastStyle
-    - SwiftTUIViews.InsetGroupedListStyle
-    - SwiftTUIViews.PlainButtonStyle
-    - SwiftTUIViews.PlainListStyle
-    - SwiftTUIViews.PlainOutlineStyle
-    - SwiftTUIViews.PlainTextFieldStyle
-    - SwiftTUIViews.RoundedOutlineStyle
-    - SwiftTUIViews.SegmentedPickerStyle
-    - SwiftTUIViews.SuccessToastStyle
-    - SwiftTUIViews.TabViewStyle
-    - SwiftTUIViews.TabViewStyleBodyConfiguration
-    - SwiftTUIViews.TabViewStyleConfiguration
-    - SwiftTUIViews.TabViewStyleItemConfiguration
-    - SwiftTUIViews.TabViewStyleOption
-    - SwiftTUIViews.ResolvedTabViewStyle
-    - SwiftTUIViews.TextFieldStyle
-    - SwiftTUIViews.TextFieldStyleConfiguration
-    - SwiftTUIViews.ToastStyle
-    - SwiftTUIViews.ToastStyleConfiguration
-    - SwiftTUIViews.ResolvedToastStyle
-    - SwiftTUIViews.ToolbarStyle
-    - SwiftTUIViews.UnderlineTabViewStyle
-    - SwiftTUIViews.WarningToastStyle
 
     # ─── View modifier value types (the public modifier algebra) ───────────
     # Per PUBLIC_SURFACE_POLICY.md: concrete built-in modifier value types
     # may be public when they participate in the algebra. These are returned
     # from `.modifier(_:)` and friends; they're not lowering primitives.
-    - SwiftTUIViews.AppearLifecycleModifier
-    - SwiftTUIViews.BackgroundModifier
-    - SwiftTUIViews.BoolDefaultFocusModifier
-    - SwiftTUIViews.BoolFocusBindingModifier
-    - SwiftTUIViews.BorderModifier
-    - SwiftTUIViews.BooleanNavigationDestinationModifier
-    - SwiftTUIViews.ItemNavigationDestinationModifier
-    - SwiftTUIViews.NavigationTitleModifier
-    - SwiftTUIViews.SafeAreaInsetModifier
-    - SwiftTUIViews.SafeAreaPaddingModifier
-    - SwiftTUIViews.SemanticMetadataModifier
-    - SwiftTUIViews.TagValueModifier
-    - SwiftTUIViews.TaskLifecycleModifier
-    - SwiftTUIViews.TerminationRequestModifier
-    - SwiftTUIViews.ToolbarItemContributionModifier
-    - SwiftTUIViews.ToolbarModifier
-    - SwiftTUIViews.TransactionModifier
-    - SwiftTUIViews.KeyframeSequence
-    - SwiftTUIViews.KeyframeTrackContentSequence
-    - SwiftTUIViews.ValueNavigationDestinationModifier
-    - SwiftTUIViews.TransitionRegistrationModifier
-    - SwiftTUIViews.ValueAnimationModifier
-    - SwiftTUIViews.VerticalAlignmentGuideModifier
-    - SwiftTUIViews.ViewModifierContent
 
     # ─── View toolbar / commands / palette ────────────────────────────────
-    - SwiftTUIViews.ToolbarItemConfig
-    - SwiftTUIViews.ToolbarPlacement
 
     # ─── View gestures + content shape ────────────────────────────────────
-    - SwiftTUIViews.ContentShapeModifier
-    - SwiftTUIViews.CustomAnimation
-    - SwiftTUIViews.DropDestinationRegistrationModifier
-    - SwiftTUIViews.ExclusiveGesture
-    - SwiftTUIViews.SimultaneousGesture
-    - SwiftTUIViews.SequenceGesture
-    - SwiftTUIViews.Gesture
-    - SwiftTUIViews.GestureAttachmentModifier
-    - SwiftTUIViews.GestureBuilder
-    - SwiftTUIViews.GestureMask
-    - SwiftTUIViews.GestureState
-    - SwiftTUIViews.GestureStateBinding
-    - SwiftTUIViews.GestureStateBox
-    - SwiftTUIViews.GestureStateGesture
-    - SwiftTUIViews.HoverEffect
-    - SwiftTUIViews.LongPressGesture
-    - SwiftTUIViews.PhaseAnimator
-    - SwiftTUIViews.PointerHoverModifier
-    - SwiftTUIViews.PointerPath
-    - SwiftTUIViews.ScrollWheelEvent
-    - SwiftTUIViews.ScrollWheelModifier
-    - SwiftTUIViews.ScrollWheelResult
-    - SwiftTUIViews.TapGesture
 
     # ─── Timeline-driven views ────────────────────────────────────────────
     # TimelineView re-evaluates content at dates supplied by a schedule.
     # Used for clocks, shimmer/marquee effects, and other "current time"
     # surfaces.  See Sources/SwiftTUIViews/Animation/TimelineView.swift.
-    - SwiftTUIViews.AnimationTimelineSchedule
-    - SwiftTUIViews.PeriodicTimelineSchedule
-    - SwiftTUIViews.TimelineSchedule
-    - SwiftTUIViews.TimelineScheduleMode
-    - SwiftTUIViews.TimelineView
-    - SwiftTUIViews.TimelineViewContext
 
     # ─── View layout primitives ───────────────────────────────────────────
-    - SwiftTUIViews.CoordinateSpace
-    - SwiftTUIViews.GeometryProxy
-    - SwiftTUIViews.LayoutPoint
-    - SwiftTUIViews.LayoutRect
-    - SwiftTUIViews.LayoutSize
-    - SwiftTUIViews.LayoutSubview
-    - SwiftTUIViews.LayoutSubviews
-    - SwiftTUIViews.Namespace
-    - SwiftTUIViews.NamedCoordinateSpaceModifier
-    - SwiftTUIViews.ProposedViewSize
-    - SwiftTUIViews.ResolveContext
-    - SwiftTUIGraph.Anchor
-    - SwiftTUIGraph.AnchorSource
-    - SwiftTUIViews.FileOpenError
-    - SwiftTUIViews.Standard
 
     # ─── View additional modifiers ────────────────────────────────────────
-    - SwiftTUIViews.AnchorPreferenceTransformModifier
-    - SwiftTUIViews.AnchorPreferenceWritingModifier
-    - SwiftTUIViews.ChangeLifecycleModifier
-    - SwiftTUIViews.DisappearLifecycleModifier
-    - SwiftTUIViews.DrawMetadataModifier
-    - SwiftTUIViews.EnvironmentTransformModifier
-    - SwiftTUIViews.EnvironmentWritingModifier
-    - SwiftTUIViews.FlexibleFrameModifier
-    - SwiftTUIViews.FocusContainment
-    - SwiftTUIViews.FocusedValueWritingModifier
-    - SwiftTUIViews.FrameModifier
-    - SwiftTUIViews.HorizontalAlignmentGuideModifier
-    - SwiftTUIViews.IDModifier
-    - SwiftTUIViews.IgnoreSafeAreaModifier
-    - SwiftTUIViews.KeyCommandRegistrationModifier
-    - SwiftTUIViews.KeyPressMatch
-    - SwiftTUIViews.MoveCommandDirection
-    - SwiftTUIViews.KeyPressModifier
-    - SwiftTUIViews.LayoutValueModifier
-    - SwiftTUIViews.MatchedGeometryModifier
-    - SwiftTUIViews.OffsetModifier
-    - SwiftTUIViews.OptionalDefaultFocusModifier
-    - SwiftTUIViews.OptionalFocusBindingModifier
-    - SwiftTUIViews.OverlayModifier
-    - SwiftTUIViews.PaddingModifier
-    - SwiftTUIViews.PaletteCommandRegistrationModifier
-    - SwiftTUIViews.PreferredDefaultFocusModifier
-    - SwiftTUIViews.PositionModifier
-    - SwiftTUIViews.PreferenceBackgroundValueModifier
-    - SwiftTUIViews.PreferenceChangeModifier
-    - SwiftTUIViews.PreferenceOverlayValueModifier
-    - SwiftTUIViews.PreferenceTransformModifier
-    - SwiftTUIViews.PreferenceWritingModifier
-    - SwiftTUIViews.SubmitActionModifier
-    - SwiftTUIViews.SubmitScopeModifier
-    - SwiftTUIViews.DefaultFocusScopeModifier
 
     # ─── View additional style variants ───────────────────────────────────
-    - SwiftTUIViews.DangerToastStyle
-    - SwiftTUIViews.InlinePickerStyle
-    - SwiftTUIViews.LinkButtonStyle
-    - SwiftTUIViews.LiteralTabsTabViewStyle
-    - SwiftTUIViews.GlyphSpinnerStyle
-    - SwiftTUIViews.ListStyle
-    - SwiftTUIViews.ListStyleConfiguration
-    - SwiftTUIViews.DropdownSheetStyle
-    - SwiftTUIViews.SheetStyle
-    - SwiftTUIViews.SheetStyleConfiguration
-    - SwiftTUIViews.SheetSurfaceContainer
-    - SwiftTUIViews.ResolvedSheetSurfaceStyle
-    - SwiftTUIViews.SpinnerStyle
-    - SwiftTUIViews.SpinnerStyleConfiguration
-    - SwiftTUIViews.SurfaceSheetStyle
-    - SwiftTUIViews.ResolvedSpinnerStyle
-    - SwiftTUIViews.TableStyle
-    - SwiftTUIViews.TableStyleConfiguration
-    - SwiftTUIViews.MenuPickerStyle
-    - SwiftTUIViews.OutlineStyle
-    - SwiftTUIViews.OutlineStyleConfiguration
-    - SwiftTUIViews.PickerStyle
-    - SwiftTUIViews.PickerStyleConfiguration
-    - SwiftTUIViews.PowerlineTabViewStyle
-    - SwiftTUIViews.PresentationChrome
-    - SwiftTUIViews.RadioGroupPickerStyle
-    - SwiftTUIViews.RoundedBorderTextFieldStyle
 
     # ─── View shapes + iteration ──────────────────────────────────────────
-    - SwiftTUIViews.ForEach
-    - SwiftTUIViews.ForEachBindingElement
-    - SwiftTUIViews.InsetShape
-    - SwiftTUIViews.InsettableShape
-    - SwiftTUIViews.TrimmedShape
-    - "SwiftTUIViews.neverBody()"
-    - SwiftTUIViews.Shape
 
     # ─── View tables / lists (deeper than daily surface) ──────────────────
-    - SwiftTUIViews.TableColumn
-    - SwiftTUIViews.TableRow
-    - SwiftTUIViews.ResolvedTabViewOverflowMenu
-    - SwiftTUIViews.TabViewOverflowTriggerConfiguration
-    - SwiftTUIViews.ScrollCellOffset
     # Extension only: the `coordinateSpace` bridge onto the SwiftTUIPrimitives
     # NamedCoordinateSpace struct (declared there since it became the typed key).
-    - SwiftTUIViews.NamedCoordinateSpace
-    - SwiftTUIViews.Axis
-    - SwiftTUIViews.VerticalEdge
-    - SwiftTUIViews.ViewSpacing
 
 
 
     # ─── SwiftTUICore (pipeline + supporting types) ───────────────────────
-    - SwiftTUIGraph.ActionScope
-    - SwiftTUICore.AccessibilityAnnouncement
-    - SwiftTUIGraph.AccessibilityNode
-    - SwiftTUIGraph.AccessibilityTextInput
-    - SwiftTUIGraph.AccessibilityPoliteness
-    - SwiftTUIGraph.AccessibilityRole
-    - SwiftTUIGraph.AccessibilityVisualContent
-    - "SwiftTUIPrimitives.adapt(_:to:method:)"
-    - SwiftTUIPrimitives.Alignment
-    - SwiftTUIPrimitives.AlignmentID
-    - SwiftTUIPrimitives.Animatable
-    - SwiftTUIPrimitives.Angle
-    - SwiftTUIPrimitives.AnimatableArray
-    - SwiftTUIPrimitives.AnimatablePair
-    - SwiftTUIGraph.AnyGestureRecognizer
-    - SwiftTUIGraph.AnyGestureStateBinding
-    - SwiftTUIPrimitives.AnyID
-    - SwiftTUIPrimitives.AnyShapeStyle
-    - SwiftTUIPrimitives.AppearanceSource
-    - SwiftTUICore.ArtifactDamageDiagnostics
-    - SwiftTUIPrimitives.Axis
-    - SwiftTUIPrimitives.AxisSet
-    - SwiftTUIPrimitives.BaseStyle
-    - SwiftTUIPrimitives.BlendMode
-    - SwiftTUIPrimitives.BorderBackgroundStyle
-    - SwiftTUIPrimitives.BorderBlend
-    - SwiftTUIPrimitives.BorderEdgeStyle
-    - SwiftTUIPrimitives.BorderSet
-    - SwiftTUIPrimitives.BrailleCanvas
-    - SwiftTUIPrimitives.BrailleCell
-    - SwiftTUIPrimitives.ButtonBorderShape
-    - SwiftTUIPrimitives.ButtonRole
-    - SwiftTUIPrimitives.CanvasContext
-    - SwiftTUIPrimitives.CanvasCell
-    - SwiftTUIPrimitives.CanvasDrawing
-    - SwiftTUIPrimitives.CanvasGrid
-    - SwiftTUIPrimitives.CanvasPayload
-    - SwiftTUICore.CanvasPixelGridDrawing
-    - SwiftTUICore.CanvasPixelGridMode
-    - SwiftTUIPrimitives.CellChannel
-    - SwiftTUIPrimitives.CellColorKernel
-    - SwiftTUIPrimitives.CellColorShader
-    - SwiftTUIPrimitives.CellCompositeResult
-    - SwiftTUIPrimitives.CellCompositingKernel
-    - SwiftTUIPrimitives.CellContent
-    - SwiftTUIPrimitives.CellDistortionKernel
-    - SwiftTUIPrimitives.CellDistortionShader
-    - SwiftTUIPrimitives.CellDrawingRegion
-    - SwiftTUIPrimitives.CellEffectBuffer
-    - SwiftTUIPrimitives.CellEffectContext
-    - SwiftTUIPrimitives.CellGlyph
-    - SwiftTUIPrimitives.CellLayer
-    - SwiftTUIPrimitives.CellLayerKernel
-    - SwiftTUIPrimitives.CellLayerShader
-    - SwiftTUIPrimitives.CellPaint
-    - SwiftTUIPrimitives.CellPixelMetrics
-    - SwiftTUIPrimitives.CellPlacementContext
-    - SwiftTUIPrimitives.CellPoint
-    - SwiftTUIPrimitives.CellPreparationContext
-    - SwiftTUIPrimitives.CellPreparedLayerKernel
-    - SwiftTUIPrimitives.CellRect
-    - SwiftTUIPrimitives.CellRegionKernel
-    - SwiftTUIPrimitives.CellSample
-    - SwiftTUIPrimitives.CellSampleOffset
-    - SwiftTUIPrimitives.CellSize
-    - SwiftTUIPrimitives.ChromaticAdaptationMethod
-    - SwiftTUIPrimitives.Chromaticity
-    - SwiftTUIPrimitives.ResolvedCollectionContainerChrome
-    - SwiftTUIPrimitives.Color
-    - SwiftTUIPrimitives.ColorError
-    - SwiftTUIPrimitives.ColorResolutionError
-    - SwiftTUIPrimitives.ColorSchemeContrast
-    - SwiftTUIPrimitives.CompositingSpace
-    - SwiftTUIPrimitives.ContainerChrome
-    - SwiftTUIPrimitives.ControlChrome
-    - SwiftTUIPrimitives.ControlProminence
-    - SwiftTUIPrimitives.DeltaEMethod
-    - SwiftTUICore.DrawCommand
-    - SwiftTUIGraph.DropContext
-    - SwiftTUIGraph.DroppedPath
-    - SwiftTUIPrimitives.Edge
-    - SwiftTUIPrimitives.EdgeInsets
-    - SwiftTUIPrimitives.EmptyAnimatableData
-    - SwiftTUIGraph.EnvironmentSnapshot
-    - SwiftTUIGraph.EventModifiers
-    - SwiftTUIPrimitives.FillRule
-    - SwiftTUIGraph.FocusedValueKey
-    - SwiftTUIGraph.FocusedValues
-    - SwiftTUIPrimitives.FocusInteractions
-    - SwiftTUICore.FocusIndicator
-    - SwiftTUIGraph.FocusRegion
-    - SwiftTUICore.FocusTracker
-    - SwiftTUIPrimitives.ForeignGrid
-    - SwiftTUIPrimitives.ForeignSurfacePayload
-    - SwiftTUICore.FrameContext
-    - SwiftTUICore.FrameDiagnosticCounts
-    - SwiftTUICore.FrameDiagnosticDrop
-    - SwiftTUICore.FrameDiagnosticInput
-    - SwiftTUICore.FrameDiagnosticRaster
-    - SwiftTUICore.FrameDiagnosticRuntime
-    - SwiftTUICore.FrameDiagnosticTiming
-    - SwiftTUICore.FrameDiagnosticWork
-    - SwiftTUICore.FrameDiagnostics
-    - SwiftTUIPrimitives.FrameDropBlocker
-    - SwiftTUICore.FrameHeadTimings
-    - SwiftTUICore.FrameMainActorTimings
-    - SwiftTUICore.FramePhaseTimings
-    - SwiftTUICore.FrameRenderGenerations
-    - SwiftTUIGraph.FrameScheduler
-    - SwiftTUIGraph.FrameScheduling
-    - SwiftTUICore.FrameWorkerTimings
-    - SwiftTUIPrimitives.GamutMappingPolicy
-    - SwiftTUIGraph.GestureRecognizerBuildContext
-    - SwiftTUIGraph.GestureRecognizerEventDisposition
-    - SwiftTUIGraph.GestureRecognizerPhase
-    - SwiftTUIPrimitives.Gradient
-    - SwiftTUIPrimitives.GridSample
-    - SwiftTUIPrimitives.GridSize
-    - SwiftTUIPrimitives.HexFormat
-    - SwiftTUIPrimitives.HexLetterCase
-    - SwiftTUIPrimitives.HorizontalAlignment
-    - SwiftTUICore.HostDamage
-    - SwiftTUIPrimitives.HoverPhase
-    - SwiftTUIPrimitives.HueInterpolationPath
-    - SwiftTUIPrimitives.Identity
-    - SwiftTUIPrimitives.IdentityComponent
-    - SwiftTUIPrimitives.ImageAssetReference
-    - SwiftTUIPrimitives.ImagePayload
-    - SwiftTUIPrimitives.ImageScalingMode
-    - SwiftTUIPrimitives.ImageSource
-    - SwiftTUICore.InteractionRegion
-    - "SwiftTUIPrimitives.interpolateHue(from:to:t:path:)"
-    - SwiftTUIGraph.Invalidating
-    - SwiftTUIGraph.DynamicProperty
-    - SwiftTUIGraph.DynamicPropertyContext
-    - SwiftTUIGraph.DynamicPropertyInvalidationLease
-    - SwiftTUIGraph.DynamicPropertyUpdateResult
-    - SwiftTUIGraph.ThreadSafeInvalidating
-    - SwiftTUIGraph.Key
-    - SwiftTUIGraph.KeyPress
-    - SwiftTUIGraph.KeyPressResult
-    - SwiftTUIPrimitives.LabColor
-    - "SwiftTUICore.layoutText(for:options:)"
-    - "SwiftTUICore.layoutText(for:width:lineLimit:truncationMode:wrappingStrategy:)"
-    - SwiftTUIPrimitives.LChColor
-    - SwiftTUIGraph.LifecycleMetadata
-    - SwiftTUIPrimitives.LinearGradient
-    - SwiftTUIPrimitives.LinkDestination
-    - SwiftTUIPrimitives.ListChromeScope
-    - SwiftTUIPrimitives.ResolvedListStyle
-    - SwiftTUIPrimitives.ListItemPayload
-    - SwiftTUIPrimitives.ListPayload
-    - SwiftTUIPrimitives.ListSeparatorPreferences
-    - SwiftTUIGraph.MatchedGeometryConfig
-    - SwiftTUIGraph.MatchedGeometryKey
-    - SwiftTUIGraph.MatchedGeometryNamespace
-    - SwiftTUIGraph.MatchedGeometryProperties
-    - SwiftTUIPrimitives.Matrix3x3
-    - SwiftTUIPrimitives.MeshGradient
-    - SwiftTUICore.MeasurementCacheMetrics
-    - SwiftTUIPrimitives.MixingMethod
-    - SwiftTUIPrimitives.MonotonicInstant
     # NamedCoordinateSpace moved down from SwiftTUIViews when it became the typed
     # key for named coordinate-space frames; SwiftTUIViews still re-exports it
     # through SwiftTUICore, so the authoring surface is unchanged.
-    - SwiftTUIPrimitives.NamedCoordinateSpace
-    - SwiftTUICore.NavigationRoute
-    - SwiftTUIGraph.NodeLifecycleInfo
-    - SwiftTUIGraph.NodeSemanticInfo
-    - SwiftTUIPrimitives.OklabColor
-    - SwiftTUIPrimitives.OklchColor
-    - SwiftTUIPrimitives.ResolvedOutlineStyle
-    - SwiftTUIPrimitives.Path
-    - SwiftTUIPrimitives.Phase
-    - SwiftTUIPrimitives.PixelPoint
-    - SwiftTUIPrimitives.PixelSize
-    - SwiftTUIPrimitives.Point
-    - SwiftTUIPrimitives.PointerInputCapabilities
-    - SwiftTUIPrimitives.PointerLocation
-    - SwiftTUIPrimitives.PointerPrecision
-    - SwiftTUIPrimitives.PointerPrecisionPolicy
-    - SwiftTUIPrimitives.PointerPrecisionSource
-    - "SwiftTUIPrimitives.pow(_:_:)"
-    - SwiftTUIGraph.PreferenceKey
-    - SwiftTUICore.PreformattedTextLine
-    - SwiftTUICore.PreformattedTextRun
-    - SwiftTUIPrimitives.ProposedDimension
-    - SwiftTUIPrimitives.ProposedSize
-    - SwiftTUIPrimitives.RadialGradient
-    - SwiftTUIPrimitives.AngularGradient
-    - SwiftTUIPrimitives.RasterCell
-    - SwiftTUIPrimitives.RasterImageBackdrop
-    - SwiftTUIPrimitives.RasterImageBackdropCell
-    - SwiftTUIPrimitives.RasterImageAttachment
-    - SwiftTUIPrimitives.RasterImageCompositing
-    - SwiftTUICore.RasterStyleRun
-    - SwiftTUICore.RasterSurface
-    - SwiftTUIPrimitives.Rect
-    - SwiftTUIPrimitives.ReferenceWhite
-    - SwiftTUICore.RenderGeneration
-    - SwiftTUIPrimitives.ResolvedImageAsset
-    - SwiftTUIPrimitives.ResolvedTextStyle
-    - "SwiftTUIPrimitives.resolveStyleColorResult(style:theme:appearance:depthLimit:)"
-    - SwiftTUIPrimitives.RGBColorProfile
-    - SwiftTUIPrimitives.RGBPrimaries
-    - SwiftTUIPrimitives.RichTextPayload
-    - SwiftTUIPrimitives.RichTextRun
-    - SwiftTUIGraph.RouteID
-    - SwiftTUIGraph.RouteKind
-    - SwiftTUIGraph.RuntimeIssue
-    - SwiftTUIGraph.RuntimeIssueSeverity
-    - SwiftTUIGraph.RuntimeIssueSink
-    - SwiftTUIGraph.RuntimeRegistrationDiagnostics
-    - SwiftTUIGraph.ScheduledFrame
-    - SwiftTUIPrimitives.ScrollIndicatorVisibility
-    - SwiftTUIGraph.ScrollRole
-    - SwiftTUIGraph.ScrollRoute
-    - SwiftTUIGraph.SectionRole
-    - SwiftTUICore.SelectionRoute
-    - SwiftTUIPrimitives.SelectionTag
-    - SwiftTUIGraph.AccessibilityPopup
-    - SwiftTUIGraph.AccessibilityProperties
-    - SwiftTUIGraph.AccessibilityTextKind
-    - SwiftTUIGraph.AccessibilityTextEdit
-    - SwiftTUIGraph.AccessibilitySortDirection
-    - SwiftTUIGraph.SemanticMetadata
-    - SwiftTUIPrimitives.SemanticShapeStyle
-    - SwiftTUICore.SemanticSnapshot
-    - SwiftTUIPrimitives.SemanticStyleRole
-    - SwiftTUIPrimitives.ShapeFillMode
-    - SwiftTUIPrimitives.ShapeGeometry
-    - SwiftTUIPrimitives.ShapeOperation
-    - SwiftTUIPrimitives.ShapePayload
-    - SwiftTUIPrimitives.ShapeStyle
-    - SwiftTUIPrimitives.Size
-    - SwiftTUIPrimitives.Spacing
-    - SwiftTUIGraph.SceneStateStore
-    - SwiftTUIPrimitives.StrokeStyle
-    - SwiftTUIPrimitives.StyleEnvironmentSnapshot
-    - SwiftTUIGraph.TabItemLabel
-    - SwiftTUIPrimitives.TableBorderGlyphs
-    - SwiftTUIPrimitives.ResolvedTableStyle
-    - SwiftTUIPrimitives.TableCellAlignment
-    - SwiftTUIPrimitives.TableCellPayload
-    - SwiftTUIPrimitives.TableColumnAlignment
-    - SwiftTUIPrimitives.TableColumnPayload
-    - SwiftTUIPrimitives.TableHeaderVisibility
-    - SwiftTUIPrimitives.TablePayload
-    - SwiftTUIPrimitives.TableRowPayload
-    - SwiftTUIGraph.TaskDescriptor
-    - SwiftTUIGraph.ViewTaskPriority
-    - SwiftTUIPrimitives.TerminalAppearance
-    - SwiftTUIPrimitives.TerminalChromeStyle
-    - SwiftTUIPrimitives.TerminalEnvironmentMatch
-    - SwiftTUIPrimitives.TerminalMouseInputCompatibilityEntry
-    - SwiftTUIPrimitives.TerminalMouseInputCompatibilityEvidence
-    - SwiftTUIPrimitives.TerminalMouseInputCompatibilityMatrix
-    - SwiftTUIPrimitives.TerminalMouseInputMode
-    - SwiftTUIPrimitives.TerminalMouseInputResolution
-    - SwiftTUIPrimitives.TerminalMouseInputTrustPolicy
-    - SwiftTUIPrimitives.TerminalPalette
-    - SwiftTUIPrimitives.TerminalRenderStyle
-    - SwiftTUIPrimitives.TerminalTone
-    - SwiftTUIGraph.TerminationDisposition
-    - SwiftTUIGraph.TerminationRequest
-    - SwiftTUICore.TextCluster
-    - SwiftTUIPrimitives.TextFigureColorMode
-    - SwiftTUIPrimitives.TextFigureFont
-    - SwiftTUIPrimitives.TextFigurePayload
-    - SwiftTUICore.TextLayoutLine
-    - SwiftTUICore.TextLayoutOptions
-    - SwiftTUICore.TextLayoutResult
-    - SwiftTUIPrimitives.TextLineStyle
-    - SwiftTUIPrimitives.TextStyle
-    - SwiftTUIPrimitives.TextTruncationMode
-    - SwiftTUIPrimitives.TextWrappingStrategy
-    - SwiftTUIPrimitives.Theme
-    - SwiftTUIPrimitives.TileStyle
-    - SwiftTUIGraph.TransactionSnapshot
-    - SwiftTUIPrimitives.TransferFunction
-    - SwiftTUIPrimitives.UnitPoint
-    - SwiftTUIPrimitives.UnitRect
-    - SwiftTUIPrimitives.UnitSize
-    - SwiftTUIPrimitives.Vector
-    - SwiftTUIPrimitives.Vector3
-    - SwiftTUIPrimitives.VectorArithmetic
-    - SwiftTUIPrimitives.VerticalAlignment
-    - SwiftTUIPrimitives.VerticalEdgeSet
-    - SwiftTUIPrimitives.ViewDimensions
-    - SwiftTUIPrimitives.Visibility
-    - SwiftTUIGraph.WakeCause
-    - SwiftTUIPrimitives.XYZColor
 
     # ─── External-type extensions ─────────────────────────────────────────
     # Public API a module adds to a type it does not define (a sibling module's
     # type or the stdlib). Surfaced from the `Module@Other.symbols.json`
     # extension graphs and classified explicitly for shipped products.
-    - SwiftTUIProfiling.Scene
-    - SwiftTUITerminalCLI.TextEditingServices
-    - SwiftTUIViews.ActionScope
-    - SwiftTUIViews.Duration
-    - SwiftTUIViews.KeyPress
-    - SwiftTUIViews.LinearGradient
-    - SwiftTUIViews.Never
-    - SwiftTUIViews.RadialGradient
-    - SwiftTUIViews.ShapeStyle
-    - SwiftTUICore.ResolvedTextStyle
-    - SwiftTUIPrimitives.Double
-    - SwiftTUIPrimitives.Int
 
-  package-only-seam:
+  package-only-seam: []
     # Transitional / lowering-layer types kept package-internal but reachable
     # for narrow compatibility paths (see PUBLIC-API.md).
-    - "SwiftTUIGraph.parseDroppedPaths(_:)"
     # COW wrapper carried by ShapeGeometry.path; public only because it rides a
     # public enum case. Its members are package — authors use Shape.path(in:).
-    - SwiftTUIPrimitives.BoxedPath
 
   removed:
     # Compatibility-shim types that were retired. If any of these reappears
@@ -966,12 +123,8 @@ classifications:
     # Renamed to ScrollCellOffset in the pre-launch SwiftUI-divergence sweep
     # so SwiftUI's ScrollPosition name is no longer claimed by raw-offset
     # semantics.
-    - SwiftTUIViews.ScrollPosition
     # Folded into SwiftTUITerminalCLI.SwiftTUILauncher.
     - SwiftTUIWebHostCLI.WebHostCLIRunner
-    - SwiftTUIRuntime.FileOpenError
-    - SwiftTUIRuntime.Standard
-    - SwiftTUIViews.ErrorToastStyle
     # NOTE: the control-style A2 spinner break retired the nested
     # `Spinner.SpinnerSet` vocabulary and the declaration-scoped spinner
     # initializer. Nested declarations are not top-level names, so their
@@ -980,81 +133,19 @@ classifications:
     # ASCII outline selection moved to rasterizer fallback, and the combined
     # collection presentation split into ResolvedListStyle and
     # ResolvedTableStyle.
-    - SwiftTUIViews.ASCIIOutlineStyle
-    - SwiftTUIPrimitives.CollectionStylePresentation
     # Retired by the control-style A4 presentation-chrome break: sheet
     # chrome is selected through SheetStyle/SheetSurfaceContainer. The
     # internal representation keeps a `.menu` case until MenuStyle ships.
-    - SwiftTUIViews.PresentationChrome
     # Retired by the control-style A5 palette break: `paletteSheet` is
     # contentless and the framework renders the absorbed commands, so no
     # consumer receives the command payload. The type survives as `package`
     # for contribution transport; styles consume the public data-only
     # PaletteStyleConfiguration.Command projection.
-    - SwiftTUIViews.ActivePaletteCommand
-    - SwiftTUIViews.GroupedListStyle
-    - SwiftTUIViews.InsetListStyle
-    - SwiftTUIViews.PlainPickerStyle
-    - SwiftTUIViews.Resolver
-    - SwiftTUICore.ChildAllocation
-    - SwiftTUICore.CommitEffects
-    - SwiftTUICore.CommitEffectsBuilder
-    - SwiftTUICore.ContainerAllocationSnapshot
-    - SwiftTUICore.CustomLayoutHandle
-    - SwiftTUICore.CustomLayoutProxy
-    - SwiftTUICore.DrawExtractor
-    - SwiftTUICore.DrawNode
-    - SwiftTUICore.FrameArtifacts
-    - SwiftTUICore.FrameDropEligibility
-    - SwiftTUICore.HandlerInstallation
-    - SwiftTUICore.LayoutBehavior
-    - SwiftTUICore.LayoutEngine
-    - SwiftTUICore.LazyStackAllocationSnapshot
-    - SwiftTUICore.LifecycleCommitEntry
-    - SwiftTUICore.LifecycleCommitOperation
-    - SwiftTUICore.LifecycleOperation
-    - SwiftTUICore.MeasuredNode
-    - SwiftTUICore.MeasurementCache
-    - SwiftTUICore.PlacedNode
-    - SwiftTUICore.Rasterizer
-    - SwiftTUICore.ResolvedNode
-    - SwiftTUICore.SemanticExtractor
-    - SwiftTUICore.SemanticRole
-    - SwiftTUICore.ArtifactTextPrinter
-    - SwiftTUIViews.HotkeyBinding
-    - SwiftTUIViews.HotkeyRegistrationSnapshot
-    - SwiftTUIViews.HotkeyRegistry
-    - SwiftTUIViews.IDView
-    - SwiftTUIViews.PaddingView
-    - SwiftTUIViews.FrameView
-    - SwiftTUIViews.OverlayView
-    - SwiftTUIViews.BackgroundView
-    - SwiftTUIViews.TagValueView
-    - SwiftTUIViews.StateViewBuilder
-    - SwiftTUIViews.KeyboardShortcut
-    - SwiftTUIViews.KeyboardShortcutGroup
-    - SwiftTUIViews.KeyboardShortcutHelpView
-    - SwiftTUIViews.LocalKeyEvent
-    - SwiftTUIViews.PresentationFamilyID
-    - SwiftTUIViews.PresentationLaneID
-    - SwiftTUIViews.PresentationFamilyPolicy
-    - SwiftTUIViews.PresentationLanePolicy
-    - SwiftTUIViews.PresentationFamilySelectionPolicy
-    - SwiftTUIViews.PresentationLaneOrdering
-    - SwiftTUIViews.PresentationLaneVisibilityPolicy
-    - SwiftTUIViews.PresentationBackgroundInteraction
-    - SwiftTUIViews.PresentationCoordinatorConfiguration
-    - SwiftTUIViews.PresentationPlacementContext
 
 # Module defaults are limited to modules whose entire charter has one
 # classification. Shipped products classify every top-level symbol explicitly
 # so a new API cannot silently inherit `canonical`.
-module_defaults:
-  SwiftTUIPrimitives: package-only-seam
-  SwiftTUIGraph: package-only-seam
-  SwiftTUICore: package-only-seam
-  SwiftTUIPTYCPrimitives: package-only-seam
-  SwiftTUITestSupport: test-support
+module_defaults: {}
 
 # Global fallback for any symbol not otherwise classified.
 default: pending-review
@@ -1070,29 +161,4 @@ notes: {}
 
 # Symbols that carry a SwiftUI name with deliberately different semantics.
 # Orthogonal to the classification axis above. Each symbol must be live.
-swiftui_divergent:
-  - SwiftTUIViews.AccessibilityTraits
-  - SwiftTUIViews.Binding
-  - SwiftTUIViews.Canvas
-  - SwiftTUIViews.DragGesture
-  - SwiftTUIViews.ForEach
-  - SwiftTUIViews.Image
-  - SwiftTUIViews.List
-  - SwiftTUIViews.LongPressGesture
-  - SwiftTUIViews.Picker
-  - SwiftTUIViews.ScrollView
-  - SwiftTUIViews.ScrollViewProxy
-  - SwiftTUIViews.ScrollViewReader
-  - SwiftTUIViews.Shape
-  - SwiftTUIViews.Slider
-  - SwiftTUIViews.Spacer
-  - SwiftTUIViews.SpatialTapGesture
-  - SwiftTUIViews.State
-  - SwiftTUIViews.TabView
-  - SwiftTUIViews.Table
-  - SwiftTUIViews.Text
-  - SwiftTUIViews.TextField
-  - SwiftTUIViews.Transaction
-  - SwiftTUIViews.TransactionKey
-  - SwiftTUIViews.Transition
-  - SwiftTUIRuntime.WindowGroup
+swiftui_divergent: []

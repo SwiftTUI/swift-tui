@@ -1,6 +1,7 @@
 public import Foundation
 public import SwiftTUIArguments
-import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUITerminalHost
 
 #if canImport(Darwin)
   import Darwin
@@ -91,7 +92,7 @@ public enum RenderOnce {
     )
 
     for issue in configuration.issues { RuntimeIssueSink.runLog.report(issue) }
-    renderer.reportRuntimeIssues(of: frame, to: .runLog)
+    renderer.reportLaunchIssues(of: frame, to: .runLog)
 
     let surfaceRenderer = TerminalSurfaceRenderer(capabilityProfile: profile)
     let raw = surfaceRenderer.render(frame.rasterSurface)
@@ -141,7 +142,7 @@ public enum RenderOnce {
       // Share the interactive host's platform controller, including Win32's
       // visible srWindow viewport rather than its scrollback buffer.
       // recovery-ok: output that is not a terminal has no width.
-      return try? PlatformTerminalController.make().windowSize(of: STDOUT_FILENO).width
+      return TerminalLaunch.outputWidth()
     #else
       return nil
     #endif

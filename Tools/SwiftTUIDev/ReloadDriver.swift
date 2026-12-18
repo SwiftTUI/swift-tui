@@ -1,7 +1,7 @@
 #if os(macOS) || os(Linux)
   import Dispatch
   import Foundation
-  import SwiftTUIRuntime
+  @_spi(HotReload) import SwiftTUIRuntime
   #if canImport(Darwin)
     import Darwin
   #elseif canImport(Glibc)
@@ -107,7 +107,7 @@
       let scalarObject = spool.appendingPathComponent("Contract.o")
       try """
       @_cdecl("swifttui_hot_reload_abi")
-      public func abi() -> UInt64 { \(HotReloadABI.version) }
+      public func abi() -> UInt64 { \(hotReloadABIVersion) }
       @_cdecl("swifttui_hot_reload_toolchain")
       public func toolchain() -> UInt64 { \(token) }
       """.write(to: scalarSource, atomically: true, encoding: .utf8)
@@ -161,7 +161,7 @@
         }
       }
       let ready = try await awaitStatus { $0.first == "ready" }
-      guard ready.count == 4, UInt64(ready[2]) == HotReloadABI.version, UInt64(ready[3]) == token
+      guard ready.count == 4, UInt64(ready[2]) == hotReloadABIVersion, UInt64(ready[3]) == token
       else {
         throw DevError("Running app and driver have different ABI/toolchain contracts")
       }

@@ -103,8 +103,8 @@ test("CLI detects product and re-export drift even when the public symbol census
   for (const module of ALL_MODULES) {
     await Bun.write(join(graphs, `${module}.symbols.json`), JSON.stringify({ module: { name: module }, symbols: [] }));
   }
-  await Bun.write(join(graphs, "SwiftTUICore.symbols.json"), JSON.stringify({
-    module: { name: "SwiftTUICore" },
+  await Bun.write(join(graphs, "SwiftTUIArguments.symbols.json"), JSON.stringify({
+    module: { name: "SwiftTUIArguments" },
     symbols: [{
       identifier: { precise: "s:Core5OwnedV" }, pathComponents: ["Owned"],
       kind: { identifier: "swift.struct", displayName: "Structure" },
@@ -112,10 +112,10 @@ test("CLI detects product and re-export drift even when the public symbol census
     }],
   }));
   await Bun.write(join(root, "docs/overrides.yml"), "default: canonical\n");
-  await Bun.write(join(root, "Exports.swift"), "@_exported import SwiftTUICore\n");
+  await Bun.write(join(root, "Exports.swift"), "@_exported import SwiftTUIArguments\n");
   const manifest: PackageDescription = {
-    products: [{ name: "Authoring", targets: ["SwiftTUIViews"], type: { library: ["automatic"] } }],
-    targets: ALL_MODULES.map((name) => ({ name, type: "library", path: ".", sources: name === "SwiftTUIViews" ? ["Exports.swift"] : [] })),
+    products: [{ name: "Authoring", targets: ["SwiftTUI"], type: { library: ["automatic"] } }],
+    targets: ALL_MODULES.map((name) => ({ name, type: "library", path: ".", sources: name === "SwiftTUI" ? ["Exports.swift"] : [] })),
   };
   const manifestPath = join(root, "manifest.json");
   await Bun.write(manifestPath, JSON.stringify(manifest));
@@ -131,11 +131,11 @@ test("CLI detects product and re-export drift even when the public symbol census
   expect(run().exitCode).toBe(0);
   expect(run(true).exitCode).toBe(0);
   const baseline = await Bun.file(join(root, "docs/PUBLIC_API_BASELINE.md")).text();
-  expect(baseline).toContain("`SwiftTUITerminalCLI` is not shipped as a library product");
+  expect(baseline).toContain("SwiftTUIArguments");
   const map = await Bun.file(join(root, "docs/PUBLIC_MODULE_MAP.md")).text();
-  expect(map).toContain("| `Authoring` | `SwiftTUIViews` |");
-  expect(map).toContain("| [`SwiftTUICore`](PUBLIC_API_BASELINE.md#swifttuicore) | None (non-product support target) | 1 | 1 |");
-  expect(map).toContain("| [`SwiftTUIViews`](PUBLIC_API_BASELINE.md#swifttuiviews) | `Authoring` | 0 | 0 |");
+  expect(map).toContain("| `Authoring` | `SwiftTUI` |");
+  expect(map).toContain("| [`SwiftTUIArguments`](PUBLIC_API_BASELINE.md#swifttuiarguments) | None (non-product support target) | 1 | 1 |");
+  expect(map).toContain("| [`SwiftTUI`](PUBLIC_API_BASELINE.md#swifttui) | `Authoring` | 0 | 0 |");
 
   manifest.products[0]!.name = "RenamedAuthoring";
   await Bun.write(manifestPath, JSON.stringify(manifest));
@@ -143,9 +143,9 @@ test("CLI detects product and re-export drift even when the public symbol census
   expect(check.exitCode).toBe(1);
   expect(check.stderr.toString()).toContain("Public module map is stale");
   expect(run().exitCode).toBe(0);
-  await Bun.write(join(root, "Exports.swift"), "#if !os(Windows)\n@_exported import SwiftTUICore\n#endif\n");
+  await Bun.write(join(root, "Exports.swift"), "#if !os(Windows)\n@_exported import SwiftTUIArguments\n#endif\n");
   check = run(true);
   expect(check.exitCode).toBe(1);
   expect(check.stderr.toString()).toContain("Public module map is stale");
-  expect(await Bun.file(join(root, "docs/.public-api-baseline.txt")).text()).toBe("SwiftTUICore.Owned\n");
+  expect(await Bun.file(join(root, "docs/.public-api-baseline.txt")).text()).toBe("SwiftTUIArguments.Owned\n");
 });

@@ -15,15 +15,16 @@ let package = Package(
     )
   ],
   dependencies: [
-    .package(name: "swift-tui", path: "../..")
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.1"),
+    .package(name: "swift-tui", path: "../.."),
   ],
   targets: [
     .executableTarget(
       name: "TermUIPerf",
       dependencies: [
         .product(name: "SwiftTUI", package: "swift-tui"),
-        .product(name: "SwiftTUIProfiling", package: "swift-tui"),
-        .product(name: "SwiftTUIRuntime", package: "swift-tui"),
+        .product(name: "SwiftTUIProfiling", package: "swift-tui-core"),
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
       ]
     ),
     .testTarget(
@@ -31,7 +32,7 @@ let package = Package(
       dependencies: [
         "TermUIPerf",
         .product(name: "SwiftTUI", package: "swift-tui"),
-        .product(name: "SwiftTUIRuntime", package: "swift-tui"),
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
       ]
     ),
   ]

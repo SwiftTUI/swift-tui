@@ -18,21 +18,6 @@ struct PackageGraphIsolationTests {
     #expect(!swiftTUITargetBlock.contains("Flying" + "Fox"))
   }
 
-  @Test("SwiftTUIRuntime stays below host and terminal runner products")
-  func swiftTUIRuntimeStaysBelowHostAndTerminalRunnerProducts() throws {
-    let rootManifest = try String(
-      contentsOf: repoRoot().appendingPathComponent("Package.swift"),
-      encoding: .utf8
-    )
-    let runtimeTargetBlock = try #require(targetBlock(named: "SwiftTUIRuntime", in: rootManifest))
-
-    #expect(!runtimeTargetBlock.contains("\"SwiftTUICLI\""))
-    #expect(!runtimeTargetBlock.contains("SwiftTUI" + "WebHost"))
-    #expect(!runtimeTargetBlock.contains("Flying" + "Fox"))
-    #expect(!runtimeTargetBlock.contains("Unix" + "Signals"))
-    #expect(!runtimeTargetBlock.contains("Swift" + "Term"))
-  }
-
   @Test("argument parser depends below the convenience product")
   func argumentParserDependsBelowConvenienceProduct() throws {
     let rootManifest = try String(
@@ -45,25 +30,6 @@ struct PackageGraphIsolationTests {
 
     #expect(argumentsTargetBlock.contains("\"SwiftTUIRuntime\""))
     #expect(!argumentsTargetBlock.contains("\"SwiftTUI\""))
-  }
-
-  @Test("host products depend on runtime instead of terminal convenience")
-  func hostProductsDependOnRuntimeInsteadOfTerminalConvenience() throws {
-    let rootManifest = try String(
-      contentsOf: repoRoot().appendingPathComponent("Package.swift"),
-      encoding: .utf8
-    )
-
-    for targetName in [
-      "SwiftTUIWebHost",
-      "SwiftTUIWASI",
-      "SwiftTUIWASIHostWireBridge",
-    ] {
-      let block = try #require(targetBlock(named: targetName, in: rootManifest))
-      #expect(block.contains("\"SwiftTUIRuntime\""))
-      #expect(!block.contains("\"SwiftTUI\""))
-      #expect(!block.contains("\"SwiftTUICLI\""))
-    }
   }
 
   @Test("terminal-only target does not reference WebHost products")
@@ -82,19 +48,17 @@ struct PackageGraphIsolationTests {
     #expect(!cliSources.contains("Flying" + "Fox"))
   }
 
-  @Test("root package contains WebHost and combined CLI products")
+  @Test("WebHost product ownership")
   func rootPackageContainsWebHostAndCombinedCLIProducts() throws {
     let rootManifest = try String(
       contentsOf: repoRoot().appendingPathComponent("Package.swift"),
       encoding: .utf8
     )
-    #expect(rootManifest.contains(".library(name: \"SwiftTUIWebHost\""))
     #expect(rootManifest.contains(".library(name: \"SwiftTUIWebHostCLI\""))
     // The third-party server dependency was internalized on 2026-08-03: the
     // loopback HTTP + WebSocket host is in-tree, and no external networking
     // dependency may return.
     #expect(!rootManifest.contains("Flying" + "Fox"))
-    #expect(rootManifest.contains(".copy(\"Resources/browser\")"))
   }
 
   #if !os(Windows)

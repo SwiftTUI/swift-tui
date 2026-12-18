@@ -3,7 +3,7 @@
 **SwiftUI semantics, drawn in terminal cells.**
 
 ![Swift 6.4](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)
-![Status](https://img.shields.io/badge/status-beta-DAA520)
+![Status](https://img.shields.io/badge/status-alpha-DAA520)
 ![License](https://img.shields.io/badge/license-MIT-3DA639)
 
 SwiftTUI applies SwiftUI's declarative programming model and APIs to the terminal.
@@ -12,9 +12,10 @@ You declare views; the framework handles reactivity, layout, and the terminal de
 The framework's layers and its WebAssembly runner do not use `Foundation`. SwiftTUI apps can run in a browser with Canvas and an accessible semantic tree.
 
 > [!important]
-> **Public beta.** The framework's public APIs are stable, but deprecations and aggressive development should be expected until 1.0.0.
-> All changes are documented in the [CHANGELOG](https://github.com/SwiftTUI/swift-tui/blob/main/CHANGELOG.md).  
-> Use `.upToNextMajor` for supported dependencies; see the [compatibility policy](docs/COMPATIBILITY.md).
+> **Breaking changes are in progress for 1.0.0.** New apps and apps upgrading
+> to an alpha should use an exact version pin. The launcher resolves core automatically.
+> Existing 0.27.0 apps can keep their current requirement.
+> See the [alpha migration guide](docs/MIGRATION-1.0-alpha.md) for product ownership and supported versions.
 
 [<img width="558" height="437" alt="Three clicks on Increment take the counter from 0 to 3, each sending a ripple across the terminal." src="docs/assets/counter-ripple.gif" />](https://swifttui.sh/webexample/)
 <dl>
@@ -29,7 +30,7 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 
 ## The counter
 
-The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/0.22.2/counter).
+The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.1/counter).
 
 ```swift
 import SwiftTUI
@@ -96,8 +97,8 @@ For the terminal counter, add both packages and their products, then run `swift 
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.27.0")),
-.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", .upToNextMajor(from: "0.1.0")),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.1"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.1"),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),
 .product(name: "SwiftTUIEffects", package: "swift-tui-effects"),
@@ -121,6 +122,7 @@ on. `tail -F /tmp/swifttui/<binary>/latest.log` shows it.
 | What | Where |
 | --- | --- |
 | **Primary repo**: build a terminal app | [`SwiftTUI/swift-tui`](https://github.com/SwiftTUI/swift-tui) |
+| **Use the view and runtime libraries** | [`SwiftTUI/swift-tui-core`](https://github.com/SwiftTUI/swift-tui-core) |
 | **Run the web demo, read the intro** | <https://swifttui.sh> |
 | **Quick-start**: the Counter App demo | [`SwiftTUI/swift-tui-counter-demo`](https://github.com/SwiftTUI/swift-tui-counter-demo) |
 | **Edit a document or build a composer** | [Text editing and keyboard shortcuts](docs/TEXT-EDITING.md) |

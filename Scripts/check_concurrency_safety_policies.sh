@@ -34,7 +34,7 @@ matches=$(
     --regexp '@unchecked Sendable' \
     --regexp 'nonisolated\(unsafe\)' \
     --regexp '@safe\b' \
-    Contracts Platforms Sources Tests Tools Vendor Package.swift
+    Platforms Sources Tests Tools Package.swift
 ) || scan_status=$?
 if [ "$scan_status" -gt 1 ]; then
   >&2 echo "The scan for concurrency escape hatches did not finish."

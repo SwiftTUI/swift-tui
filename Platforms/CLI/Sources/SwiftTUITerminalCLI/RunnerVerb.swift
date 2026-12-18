@@ -1,22 +1,9 @@
 #if !canImport(WASILibc)
   internal import ArgumentParser
 
-  enum InstanceSelector: Equatable, Sendable {
-    case mostRecent
-    case pid(Int32)
-    case name(String)
-  }
+  @_spi(Launch) import SwiftTUITerminalHost
 
-  /// What the command line asks the runner to do.
-  ///
-  /// The host that shows the app is not a verb. `RuntimeConfiguration.web` selects
-  /// the web host, and `RuntimeConfiguration.output` the form of the output.
-  enum RunnerVerb: Equatable, Sendable {
-    case run(instanceName: String?)
-    case listInstances
-    case listScenes(selector: InstanceSelector)
-    case attach(sceneID: String, selector: InstanceSelector)
-
+  enum RunnerVerbParser {
     /// Parses `arguments` (typically `CommandLine.arguments`) into a `RunnerVerb`.
     ///
     /// The runner exposes four subcommands via `RunnerCLI`:
@@ -40,22 +27,22 @@
         return .run(instanceName: nil)
       }
 
-      return RunnerVerb(parsed: parsed)
+      return RunnerVerbParser.verb(parsed: parsed)
     }
 
-    init(parsed: any ParsableCommand) {
+    static func verb(parsed: any ParsableCommand) -> RunnerVerb {
       switch parsed {
       case let attach as RunnerCLI.Attach:
-        self = .attach(
+        return .attach(
           sceneID: attach.sceneID, selector: Self.selector(pid: attach.pid, name: attach.instance))
       case let scenes as RunnerCLI.Scenes:
-        self = .listScenes(selector: Self.selector(pid: scenes.pid, name: scenes.instance))
+        return .listScenes(selector: Self.selector(pid: scenes.pid, name: scenes.instance))
       case is RunnerCLI.Instances:
-        self = .listInstances
+        return .listInstances
       case let run as RunnerCLI.Run:
-        self = .run(instanceName: run.instance)
+        return .run(instanceName: run.instance)
       default:
-        self = .run(instanceName: nil)
+        return .run(instanceName: nil)
       }
     }
 

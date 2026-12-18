@@ -126,24 +126,10 @@ interface SymbolGraph {
 
 export const ALL_MODULES = [
   "SwiftTUI",
-  "SwiftTUIRuntime",
-  "SwiftTUIProfiling",
-  "SwiftTUIViews",
-  "SwiftTUIAnimatedImage",
   "SwiftTUIArguments",
-  "SwiftTUIPTYPrimitives",
   "SwiftTUITerminalCLI",
-  "SwiftTUICLIAttach",
   "SwiftTUICLI",
-  "SwiftTUIWASI",
-  "SwiftTUIWebHost",
   "SwiftTUIWebHostCLI",
-  "SwiftTUICore",
-  "SwiftTUIPrimitives",
-  "SwiftTUIGraph",
-  "SwiftTUIPTYCPrimitives",
-  "SwiftTUIPlatformIO",
-  "SwiftTUITestSupport",
 ] as const;
 const TEST_SUPPORT_MODULES = ["SwiftTUITestSupport"] as const;
 

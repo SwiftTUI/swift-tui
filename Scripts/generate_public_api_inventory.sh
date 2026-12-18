@@ -4,7 +4,7 @@
 # `docs/PUBLIC_MODULE_MAP.md` (products, ownership, re-exports),
 # `docs/PUBLIC_API_BASELINE.md` (curated grouping),
 # `docs/.public-api-baseline.txt` and `docs/.spi-api-baseline.txt` (flat sorted
-# lists) and `Contracts/1/swift/inventory.jsonl` (signatures). They are the
+# lists) and `docs/launcher-inventory.jsonl` (signatures). They are the
 # committed, diff-checkable enumeration of the package's public Swift surface.
 # PRs that add or remove a public symbol see the change show up here.
 #
@@ -94,7 +94,8 @@ run_symbol_graph_dump() {
 
 # Locate the symbolgraph directory the SwiftPM driver chose (per-arch).
 locate_symbolgraph_dir() {
-  find "${SYMBOLGRAPH_SCRATCH_DIR}" -type d -name symbolgraph -prune -print 2>/dev/null \
+  # A dependency may contain fixture symbol graphs. Only select SwiftPM output.
+  find "${SYMBOLGRAPH_SCRATCH_DIR}" -mindepth 2 -maxdepth 2 -type d -name symbolgraph -print 2>/dev/null \
     | head -n 1
 }
 
@@ -136,7 +137,7 @@ GENERATE_ARGS=(
   --baseline-flat "docs/.public-api-baseline.txt"
   --spi-symbolgraph-dir "${SPI_SYMBOLGRAPH_DIR}"
   --baseline-spi "docs/.spi-api-baseline.txt"
-  --signature-baseline "Contracts/1/swift/inventory.jsonl"
+  --signature-baseline "docs/launcher-inventory.jsonl"
 )
 if [[ "${CHECK_ONLY}" -eq 1 ]]; then
   GENERATE_ARGS+=(--check)
@@ -144,6 +145,3 @@ fi
 
 bun run "${SCRIPT_DIR}/lib/generate_public_api_inventory.ts" "${GENERATE_ARGS[@]}"
 
-if [[ "${CHECK_ONLY}" -eq 0 ]]; then
-  python3 Contracts/1/generate.py
-fi

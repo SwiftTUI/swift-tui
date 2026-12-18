@@ -39,40 +39,6 @@ let warningSwiftSettings: [PackageDescription.SwiftSetting] =
 let warningCSettings: [PackageDescription.CSetting] =
   warningsAsErrors ? [.treatAllWarnings(as: .error)] : []
 
-// The Release Soundness Lane compiles SwiftTUIRuntimeTests per file, in batches,
-// rather than as one whole module (`SWIFTTUI_RELEASE_TESTS_PER_FILE=1`, set
-// by Scripts/release_soundness_lane.sh; STUI-1539).
-//
-// A release build type-checks a whole module in ONE compiler process, and the
-// Swift 6.4.0 compiler re-sorts its source-buffer table after every macro
-// expansion (`SourceManager::findBufferContainingLocInternal`), so that
-// process's type-checking time grows with the square of the module's macro
-// uses. SwiftTUIRuntimeTests holds about 26,000 `#expect`/`#require` uses. Its one
-// process took 28 to 46 minutes on the hosted runner when it finished, and
-// the kernel killed it for memory in three of the ten release builds of 14
-// and 15 November 2026; reproduced, it held 14.6 GiB when a 15 GiB container
-// killed it. Per file, no process sees more than one batch's expansions, and
-// the whole bundle builds inside 5.0 GiB. The framework targets keep their
-// whole-module release build: the lane observes THEIR release-only arms, and
-// the test module's cross-file optimization was never part of what it
-// measures.
-//
-// Opt-in because Swift Build, the default build system, plans a release
-// target as whole-module from its own setting and fails the target when a
-// flag contradicts that. The flag is usable only with `--build-system
-// native`, which the lane passes; a plain `swift build -c release
-// --build-tests` is unaffected.
-// swift-tui-org/docs/swift-tui/KNOWN-TEST-FLAKES.md entry 26 has the record.
-let releaseTestsPerFile =
-  ProcessInfo.processInfo.environment["SWIFTTUI_RELEASE_TESTS_PER_FILE"] == "1"
-
-let perFileReleaseSwiftSettings: [PackageDescription.SwiftSetting] =
-  releaseTestsPerFile
-  ? [
-    .unsafeFlags(
-      ["-no-whole-module-optimization", "-enable-batch-mode"], .when(configuration: .release))
-  ] : []
-
 let packagePlatforms: [SupportedPlatform]? = {
   if !explicitPlatforms {
     return nil
@@ -89,39 +55,12 @@ let packageDependencies: [Package.Dependency] = [
     url: "https://github.com/swiftlang/swift-docc-plugin.git",
     from: "1.5.0"
   ),
-  .package(
-    url: "https://github.com/apple/swift-collections.git",
-    // 1.7.6 through 1.7.8 trap on empty Deque initialization
-    // in _swift_stdlib_immortalize on the Swift 6.4.3 WASI SDK.
-    "1.7.5"..<"1.7.6"
-  ),
+  .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.1"),
   .package(
     url: "https://github.com/apple/swift-argument-parser.git",
     // Re-exported by SwiftTUIArguments. The OptionsApp fixture builds at this floor.
     from: "1.7.0"
   ),
-]
-
-let swiftTUIRuntimeDependencies: [Target.Dependency] = [
-  .product(name: "DequeModule", package: "swift-collections"),
-  "SwiftTUICore",
-  "SwiftTUIViews",
-  "SwiftTUIPlatformIO",
-  "SwiftTUIVendorFigletEmbeddedFonts",
-  "SwiftTUIVendorJPEG",
-  "SwiftTUIVendorPNG",
-]
-
-let swiftTUITestDependencies: [Target.Dependency] = [
-  "SwiftTUI",
-  "SwiftTUIRuntime",
-  "SwiftTUIProfiling",
-  "SwiftTUICore",
-  "SwiftTUIViews",
-  "SwiftTUITestSupport",
-  "SwiftTUIAnimatedImage",
-  "SwiftTUIVendorJPEG",
-  "SwiftTUIVendorPNG",
 ]
 
 func swiftSettings(_ settings: PackageDescription.SwiftSetting...) -> [PackageDescription
@@ -139,26 +78,13 @@ func swiftSettings(_ settings: PackageDescription.SwiftSetting...) -> [PackageDe
   ] + warningSwiftSettings + settings
 }
 
-let packageProducts: [Product] =
-  [
-    .executable(name: "swifttui-dev", targets: ["SwiftTUIDev"]),
-    .library(name: "SwiftTUIViews", targets: ["SwiftTUIViews"]),
-    .library(name: "SwiftTUIRuntime", targets: ["SwiftTUIRuntime"]),
-    .library(name: "SwiftTUIProfiling", targets: ["SwiftTUIProfiling"]),
-    .library(name: "SwiftTUIAnimatedImage", targets: ["SwiftTUIAnimatedImage"]),
-    .library(name: "SwiftTUI", targets: ["SwiftTUI"]),
-    .library(name: "SwiftTUIArguments", targets: ["SwiftTUIArguments"]),
-    .library(name: "SwiftTUIPTYPrimitives", targets: ["SwiftTUIPTYPrimitives"]),
-    .library(name: "SwiftTUICLI", targets: ["SwiftTUICLI"]),
-    .library(name: "SwiftTUIWASI", targets: ["SwiftTUIWASI"]),
-    .library(name: "SwiftTUIWebHost", targets: ["SwiftTUIWebHost"]),
-    .library(name: "SwiftTUIWebHostCLI", targets: ["SwiftTUIWebHostCLI"]),
-    // Exported so example packages can synchronize their tests on
-    // the shared poll-free signals instead of timeout-based waiting, and so
-    // a package outside swift-tui can step the run loop on a virtual clock
-    // with RunLoopTestHarness (STUI-1571).
-    .library(name: "SwiftTUITestSupport", targets: ["SwiftTUITestSupport"]),
-  ]
+let packageProducts: [Product] = [
+  .executable(name: "swifttui-dev", targets: ["SwiftTUIDev"]),
+  .library(name: "SwiftTUI", targets: ["SwiftTUI"]),
+  .library(name: "SwiftTUIArguments", targets: ["SwiftTUIArguments"]),
+  .library(name: "SwiftTUICLI", targets: ["SwiftTUICLI"]),
+  .library(name: "SwiftTUIWebHostCLI", targets: ["SwiftTUIWebHostCLI"]),
+]
 
 let package = Package(
   name: "swift-tui",
@@ -168,72 +94,16 @@ let package = Package(
   targets: [
     .executableTarget(
       name: "SwiftTUIDev",
-      dependencies: ["SwiftTUIRuntime"],
+      dependencies: [.product(name: "SwiftTUIRuntime", package: "swift-tui-core")],
       path: "Tools/SwiftTUIDev",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUIPrimitives",
-      dependencies: [
-        "SwiftTUIPlatformIO",
-        "SwiftTUIVendorFigletEmbeddedFonts",
-      ],
-      swiftSettings: swiftSettings()
-    ),
-
-    .target(
-      name: "SwiftTUIGraph",
-      dependencies: [
-        "SwiftTUIPrimitives"
-      ],
-      swiftSettings: swiftSettings()
-    ),
-
-    .target(
-      name: "SwiftTUICore",
-      dependencies: [
-        "SwiftTUIPrimitives",
-        "SwiftTUIGraph",
-        .product(name: "DequeModule", package: "swift-collections"),
-        "SwiftTUIVendorFiglet",
-        "SwiftTUIVendorFigletEmbeddedFonts",
-      ],
-      swiftSettings: swiftSettings()
-    ),
-
-    .target(
-      name: "SwiftTUIViews",
-      dependencies: [
-        "SwiftTUICore",
-        "SwiftTUIVendorFigletEmbeddedFonts",
-      ],
-      swiftSettings: swiftSettings()
-    ),
-
-    .target(
-      name: "SwiftTUIAnimatedImage",
-      dependencies: [
-        "SwiftTUICore",
-        "SwiftTUIViews",
-        "SwiftTUIVendorGIF",
-      ],
-      swiftSettings: swiftSettings()
-    ),
-
-    .target(
-      name: "SwiftTUIRuntime",
-      dependencies: swiftTUIRuntimeDependencies,
-      path: "Sources/SwiftTUIRuntime",
-      resources: [],
       swiftSettings: swiftSettings()
     ),
     .target(
       name: "SwiftTUI",
       dependencies: [
-        "SwiftTUIAnimatedImage",
+        .product(name: "SwiftTUIAnimatedImage", package: "swift-tui-core"),
         "SwiftTUIArguments",
-        "SwiftTUIPlatformIO",
-        "SwiftTUIRuntime",
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
         "SwiftTUITerminalCLI",
         // Native app launch includes the bundled loopback browser companion.
         .target(
@@ -245,33 +115,14 @@ let package = Package(
       swiftSettings: swiftSettings()
     ),
     .target(
-      name: "SwiftTUIProfiling",
-      dependencies: [
-        "SwiftTUICore",
-        "SwiftTUIRuntime",
-      ],
-      path: "Sources/SwiftTUIProfiling",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
       name: "SwiftTUIArguments",
       dependencies: [
-        "SwiftTUIRuntime",
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
         .product(name: "ArgumentParser", package: "swift-argument-parser"),
       ],
       path: "Platforms/Arguments/Sources/SwiftTUIArguments",
       swiftSettings: swiftSettings()
     ),
-    .target(
-      name: "SwiftTUIPTYCPrimitives",
-      path: "Platforms/Embedding/Sources/SwiftTUIPTYCPrimitives",
-      cSettings: warningCSettings
-    ),
-    // C shim that exposes `dladdr` to `EntryPointLaunchTests` so the suite can
-    // resolve the loaded test-bundle path and locate sibling fixture
-    // executables. `dladdr`/`Dl_info` are GNU extensions Swift's `Glibc`
-    // overlay does not surface on Linux; the C side defines `_GNU_SOURCE` and
-    // links `dl` so the symbol resolves on every platform.
     .target(
       name: "CEntryPointImageLocator",
       path: "Tests/CEntryPointImageLocator",
@@ -281,226 +132,38 @@ let package = Package(
       ]
     ),
     .target(
-      name: "SwiftTUIPTYPrimitives",
-      dependencies: [
-        "SwiftTUICore",
-        "SwiftTUIPlatformIO",
-        .target(
-          name: "SwiftTUIPTYCPrimitives",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
-      ],
-      path: "Platforms/Embedding/Sources/SwiftTUIPTYPrimitives",
-      swiftSettings: swiftSettings()
-    ),
-    // Low-level syscall facade (Stage 2.1 of the Windows plan): free
-    // functions with identical signatures per platform, so call sites
-    // compile unchanged everywhere.
-    .target(
-      name: "SwiftTUIPlatformIO",
-      path: "Sources/SwiftTUIPlatformIO",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUITerminalCrashSupport",
-      path: "Platforms/CLI/Sources/SwiftTUITerminalCrashSupport",
-      cSettings: warningCSettings
-    ),
-    // POSIX-only attach half of the old SwiftTUICLI: PTY plumbing, Unix
-    // sockets, instance discovery, and the attach proxy.
-    .target(
-      name: "SwiftTUICLIAttach",
-      dependencies: [
-        "SwiftTUIPlatformIO",
-        "SwiftTUIPrimitives",
-        .target(
-          name: "SwiftTUIPTYPrimitives",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
-        .target(
-          name: "SwiftTUIVendorUnixSignals",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
-      ],
-      path: "Platforms/CLI/Sources/SwiftTUICLIAttach",
-      swiftSettings: swiftSettings()
-    ),
-    // Portable launch half of the old SwiftTUICLI. The attach edge is
-    // platform-conditional, so TerminalRunner compiles the attach verbs under a
-    // platform test. It does not ask `canImport(SwiftTUICLIAttach)`: the module
-    // builds empty on the other platforms, so the answer would depend on what
-    // the build directory already holds.
-    .target(
       name: "SwiftTUITerminalCLI",
       dependencies: [
-        "SwiftTUIRuntime",
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
         "SwiftTUIArguments",
-        .target(
-          name: "SwiftTUITerminalCrashSupport",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux, .windows])
-        ),
+        .product(name: "SwiftTUITerminalHost", package: "swift-tui-core"),
         .product(name: "ArgumentParser", package: "swift-argument-parser"),
-        .target(
-          name: "SwiftTUICLIAttach",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
-        .target(
-          name: "SwiftTUIVendorUnixSignals",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
       ],
       path: "Platforms/CLI/Sources/SwiftTUITerminalCLI",
-      swiftSettings: swiftSettings(),
-      linkerSettings: [.linkedLibrary("Advapi32", .when(platforms: [.windows]))]
+      swiftSettings: swiftSettings()
     ),
-    // Compatibility facade (Stage 2.5): existing `import SwiftTUICLI`
-    // consumers keep the combined launch + attach surface.
     .target(
       name: "SwiftTUICLI",
       dependencies: [
         "SwiftTUITerminalCLI",
-        .target(
-          name: "SwiftTUICLIAttach",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
+        .product(name: "SwiftTUITerminalHost", package: "swift-tui-core"),
       ],
       path: "Platforms/CLI/Sources/SwiftTUICLI",
       swiftSettings: swiftSettings()
     ),
     .target(
-      name: "SwiftTUIWASIHostWireBridge",
-      dependencies: [
-        "SwiftTUIRuntime"
-      ],
-      path: "Platforms/WASI/Sources/WASIHostWireBridge",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUIWASI",
-      dependencies: [
-        "SwiftTUIRuntime",
-        "SwiftTUIWASIHostWireBridge",
-      ],
-      path: "Platforms/WASI/Sources/SwiftTUIWASI",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUIWebHost",
-      dependencies: [
-        "SwiftTUIRuntime",
-        "SwiftTUIWASIHostWireBridge",
-      ],
-      path: "Platforms/WebHost/Sources/SwiftTUIWebHost",
-      resources: [
-        .copy("Resources/browser")
-      ],
-      swiftSettings: swiftSettings(),
-      linkerSettings: [
-        .linkedLibrary("Ws2_32", .when(platforms: [.windows])),
-        .linkedLibrary("Shell32", .when(platforms: [.windows])),
-      ]
-    ),
-    .target(
       name: "SwiftTUIWebHostCLI",
       dependencies: [
-        "SwiftTUIRuntime",
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
         // Stage 2.4 of the Windows plan: the web-host runner needs only the
         // portable launch half, not the PTY-bound attach subsystem.
         "SwiftTUITerminalCLI",
         "SwiftTUIArguments",
-        "SwiftTUIWebHost",
+        .product(name: "SwiftTUIWebHost", package: "swift-tui-core"),
       ],
       path: "Platforms/WebHost/Sources/SwiftTUIWebHostCLI",
       swiftSettings: swiftSettings()
     ),
-    .target(
-      name: "SwiftTUITestSupport",
-      dependencies: [
-        // Lets the shared poll-free harness (recording surface + keep-open
-        // input readers) drive a real RunLoop via the public/@_spi(Testing)
-        // runtime surface instead of each test target re-declaring private
-        // doubles. Runtime transitively pulls Core+Views; Core is named
-        // directly for its public IR types (RasterSurface, CellSize, KeyPress…).
-        // RunLoopTestHarness also reaches the run loop's package-level seams
-        // (the frame clock and the synchronous frame driver), which is why
-        // it lives in this package and not in a package of its own.
-        "SwiftTUICore",
-        "SwiftTUIRuntime",
-      ],
-      swiftSettings: swiftSettings()
-    ),
-
-    // -- Absorbed Vendor targets --
-    // Sources remain under Vendor/<pkg>/ on disk; the per-Vendor Package.swift
-    // files have been deleted. swift-tui now owns these modules as first-class
-    // targets, so the package has no local-path subpackage dependencies and
-    // can be consumed by external SwiftPM clients.
-    //
-    // Every absorbed target is named `SwiftTUIVendor<Upstream>`. SwiftPM
-    // requires target names to be unique across the *whole* package graph, and
-    // any target reachable from one of our products enters every consumer's
-    // graph. Under their upstream names these modules are landmines: a consumer
-    // that also depends on swift-service-lifecycle (which ships `UnixSignals`)
-    // fails resolution outright with
-    //
-    //   error: multiple packages ('swift-service-lifecycle', 'swift-tui')
-    //   declare targets with a conflicting name: 'UnixSignals'
-    //
-    // — and `GIF` / `JPEG` / `PNG` / `SwiftFiglet` are no safer. The prefix
-    // makes a collision essentially impossible and makes the vendoring
-    // decision legible at every use site: an `import SwiftTUIVendorPNG` is
-    // self-evidently our copy, not upstream swift-png.
-    //
-    // Consequence for use sites: only the `import` line carries the vendored
-    // name. `GIF`/`JPEG`/`PNG` each declare a `public enum` matching their old
-    // module name, so `PNG.Image` and friends keep resolving to the enum.
-    .target(
-      name: "SwiftTUIVendorUnixSignals",
-      dependencies: [
-        "SwiftTUITerminalCrashSupport",
-        "SwiftTUIPlatformIO",
-      ],
-      path: "Vendor/UnixSignals/Sources/UnixSignals",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUIVendorFiglet",
-      path: "Vendor/swift-figlet/Sources/SwiftFiglet",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUIVendorFigletEmbeddedFonts",
-      dependencies: ["SwiftTUIVendorFiglet"],
-      path: "Vendor/swift-figlet/Sources/EmbeddedFonts",
-      swiftSettings: swiftSettings()
-    ),
-    .executableTarget(
-      name: "SwiftTUIVendorFigletCLI",
-      dependencies: ["SwiftTUIVendorFiglet", "SwiftTUIVendorFigletEmbeddedFonts"],
-      path: "Vendor/swift-figlet/Sources/figlet",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUIVendorGIF",
-      path: "Vendor/swift-gif/Sources/GIF",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUIVendorJPEG",
-      path: "Vendor/swift-jpeg/Sources/JPEG",
-      swiftSettings: swiftSettings()
-    ),
-    .target(
-      name: "SwiftTUIVendorPNG",
-      path: "Vendor/swift-png/Sources/PNG",
-      swiftSettings: swiftSettings()
-    ),
-
-    // Launch-entry-point regression fixtures. Tiny executables that
-    // `EntryPointLaunchTests` runs under a PTY, because only a real process
-    // shows how a launch, a runner verb, a report and an exit behave. No test
-    // target depends on them: the gate builds them first, and the suite finds
-    // the binaries on disk. The target `EntryPointLaunchTests` gives the reason.
     .executableTarget(
       name: "EntryPointFixtureAtMain",
       dependencies: ["SwiftTUI"],
@@ -513,89 +176,23 @@ let package = Package(
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureBare",
       swiftSettings: swiftSettings()
     ),
-    // Verb dispatch: a root command with both a positional argument and its own
-    // subcommands. Which command runs, and which command's usage a failure is
-    // attributed to, are decisions made inside `App.main()`, so only a real
-    // process can observe them.
     .executableTarget(
       name: "EntryPointFixtureVerbDispatch",
       dependencies: ["SwiftTUI"],
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureVerbDispatch",
       swiftSettings: swiftSettings()
     ),
-    // An app that raises a runtime issue. Only a real process shows whether
-    // the report stays off the terminal that the app draws on.
     .executableTarget(
       name: "EntryPointFixtureReports",
       dependencies: ["SwiftTUI"],
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureReports",
       swiftSettings: swiftSettings()
     ),
-    // An app on the terminal product alone, which calls the runner from a
-    // `main` of its own.
     .executableTarget(
       name: "EntryPointFixtureRunner",
       dependencies: ["SwiftTUICLI"],
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureRunner",
       swiftSettings: swiftSettings()
-    ),
-
-    .testTarget(
-      // The reconciliation-engine unit suites (F108): depends on
-      // SwiftTUIGraph ONLY, so the engine's tests build and run without the
-      // render stack — the compiler-enforced proof that the Phase 2b
-      // boundary holds. Graph tests that need render types belong in
-      // SwiftTUICoreTests (e.g. RetainedFrameStructuralIndexTests).
-      name: "SwiftTUIGraphTests",
-      dependencies: [
-        "SwiftTUIGraph"
-      ],
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUICoreTests",
-      dependencies: [
-        "SwiftTUICore",
-        // A few Core suites still exercise graph-engine internals alongside
-        // render types (RetainedFrameStructuralIndexTests, the legacy
-        // source-parsing suites); depend on the module so
-        // `@testable import SwiftTUIGraph` stays available. Engine-only
-        // suites live in SwiftTUIGraphTests.
-        "SwiftTUIGraph",
-      ],
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIViewsTests",
-      dependencies: [
-        "SwiftTUICore",
-        "SwiftTUIViews",
-      ],
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIProfilingTests",
-      dependencies: [
-        "SwiftTUIProfiling",
-        "SwiftTUIRuntime",
-        "SwiftTUICore",
-      ],
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIRuntimeTests",
-      dependencies: swiftTUITestDependencies,
-      exclude: [
-        "Accessibility/README.md",
-        "Fixtures",
-      ],
-      swiftSettings: swiftSettings() + perFileReleaseSwiftSettings,
-      linkerSettings: [
-        // Debug reload images resolve against the test executable's sole
-        // framework copy, just like swifttui-dev's initial application link.
-        .unsafeFlags(
-          ["-Xlinker", "--export-dynamic"], .when(platforms: [.linux], configuration: .debug))
-      ]
     ),
     .testTarget(
       name: "SwiftTUIArgumentsTests",
@@ -620,90 +217,21 @@ let package = Package(
         "SwiftTUIArguments",
         "SwiftTUICLI",
         "SwiftTUITerminalCLI",
-        "SwiftTUITestSupport",
-        // POSIX-only edges stay conditional: an unconditional test edge
-        // builds the (whole-file-guarded) module EMPTY on Windows, and the
-        // stale swiftmodule flips every `canImport` gate on it — the Stage 5
-        // build-history trap, measured live at Stage 6 item 3.
-        .target(
-          name: "SwiftTUICLIAttach",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
-        .target(
-          name: "SwiftTUIPlatformIO",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
-        .target(
-          name: "SwiftTUIPTYPrimitives",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
+        .product(name: "SwiftTUITerminalHost", package: "swift-tui-core"),
+        .product(name: "SwiftTUITestSupport", package: "swift-tui-core"),
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
       ],
       path: "Platforms/CLI/Tests/SwiftTUICLITests",
       swiftSettings: swiftSettings()
     ),
     .testTarget(
-      name: "SwiftTUIPTYPrimitivesTests",
-      dependencies: [
-        "SwiftTUI",
-        "SwiftTUITestSupport",
-        .target(
-          name: "SwiftTUIPTYPrimitives",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        ),
-      ],
-      path: "Platforms/Embedding/Tests/SwiftTUIPTYPrimitivesTests",
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIWASIHostWireBridgeTests",
-      dependencies: [
-        "SwiftTUI",
-        "SwiftTUITestSupport",
-        "SwiftTUIWASIHostWireBridge",
-      ],
-      path: "Platforms/WASI/Tests/WASIHostWireBridgeTests",
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIWASITests",
-      dependencies: [
-        "SwiftTUI",
-        "SwiftTUIWASI",
-      ],
-      path: "Platforms/WASI/Tests/SwiftTUIWASITests",
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIWebHostTests",
-      dependencies: [
-        "SwiftTUI",
-        "SwiftTUIRuntime",
-        "SwiftTUIWASIHostWireBridge",
-        "SwiftTUICLI",
-        "SwiftTUIWebHost",
-        "SwiftTUIWebHostCLI",
-        "SwiftTUITestSupport",
-      ],
-      path: "Platforms/WebHost/Tests/SwiftTUIWebHostTests",
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIAnimatedImageTests",
-      dependencies: [
-        "SwiftTUIAnimatedImage",
-        "SwiftTUI",
-        "SwiftTUITestSupport",
-      ],
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
       name: "EntryPointLaunchTests",
       dependencies: [
-        "SwiftTUITestSupport",
+        .product(name: "SwiftTUITestSupport", package: "swift-tui-core"),
         "SwiftTUIArguments",
-        "SwiftTUICore",
-        .target(
-          name: "SwiftTUIPTYPrimitives",
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
+        .product(
+          name: "SwiftTUIPTYPrimitives", package: "swift-tui-core",
           condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
         ),
         "CEntryPointImageLocator",
@@ -720,42 +248,25 @@ let package = Package(
       path: "Tests/EntryPointLaunchTests",
       swiftSettings: swiftSettings()
     ),
-
-    // -- Absorbed Vendor test targets --
     .testTarget(
-      name: "SwiftTUIVendorUnixSignalsTests",
+      name: "SwiftTUIWebHostIntegrationTests",
       dependencies: [
-        .target(
-          name: "SwiftTUIVendorUnixSignals",
-          condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .linux])
-        )
+        "SwiftTUI",
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
+        "SwiftTUICLI",
+        .product(name: "SwiftTUIWebHost", package: "swift-tui-core"),
+        "SwiftTUIWebHostCLI",
       ],
-      path: "Vendor/UnixSignals/Tests/UnixSignalsTests",
+      path: "Platforms/WebHost/Tests/SwiftTUIWebHostTests",
       swiftSettings: swiftSettings()
     ),
     .testTarget(
-      name: "SwiftTUIVendorFigletTests",
-      dependencies: ["SwiftTUIVendorFiglet", "SwiftTUIVendorFigletEmbeddedFonts"],
-      path: "Vendor/swift-figlet/Tests/SwiftFigletTests",
-      exclude: ["Fixtures"],
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIVendorGIFTests",
-      dependencies: ["SwiftTUIVendorGIF"],
-      path: "Vendor/swift-gif/Sources/GIFTests",
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIVendorJPEGTests",
-      dependencies: ["SwiftTUIVendorJPEG"],
-      path: "Vendor/swift-jpeg/Sources/JPEGTests",
-      swiftSettings: swiftSettings()
-    ),
-    .testTarget(
-      name: "SwiftTUIVendorPNGTests",
-      dependencies: ["SwiftTUIVendorPNG"],
-      path: "Vendor/swift-png/Sources/PNGTests",
+      name: "SwiftTUIImportTests",
+      dependencies: [
+        "SwiftTUI", .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
+        .product(name: "ArgumentParser", package: "swift-argument-parser"),
+      ],
+      path: "Tests/SwiftTUIRuntimeTests",
       swiftSettings: swiftSettings()
     ),
   ]

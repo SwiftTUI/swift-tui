@@ -25,7 +25,12 @@ func app(_ name: String, products: String..., targets: String...) -> Target {
   .executableTarget(
     name: name,
     dependencies: targets.map { .target(name: $0) }
-      + products.map { .product(name: $0, package: "swift-tui") },
+      + products.map {
+        .product(
+          name: $0,
+          package: ["SwiftTUIRuntime", "SwiftTUIWASI", "SwiftTUIWebHost"].contains($0)
+            ? "swift-tui-core" : "swift-tui")
+      },
     swiftSettings: consumerSwiftSettings
   )
 }
@@ -34,6 +39,7 @@ let package = Package(
   name: "EntryPointConsumers",
   platforms: [.macOS(.v15)],
   dependencies: [
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.1"),
     .package(name: "swift-tui", path: "../../.."),
     // A consuming app can already depend on the oldest supported parser.
     .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.7.0"),
@@ -41,7 +47,7 @@ let package = Package(
   targets: [
     .target(
       name: "SharedScenes",
-      dependencies: [.product(name: "SwiftTUIRuntime", package: "swift-tui")],
+      dependencies: [.product(name: "SwiftTUIRuntime", package: "swift-tui-core")],
       swiftSettings: consumerSwiftSettings
     ),
     app("PlainApp", products: "SwiftTUI"),

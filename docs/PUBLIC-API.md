@@ -37,8 +37,8 @@ four SPI groups, one for each kind of client. All four are under the
 The inventory script generates and compares all
 three symbol files and the [product and module map](PUBLIC_MODULE_MAP.md):
 `Scripts/generate_public_api_inventory.sh`; see
-[DEVELOPMENT.md](https://github.com/SwiftTUI/swift-tui-org/blob/main/docs/swift-tui/DEVELOPMENT.md#public-api-baseline). The [native Swift profile](../Contracts/1/profiles/swift-source.md) and its
-[compiler-derived inventory](../Contracts/1/swift/inventory.jsonl) also freeze
+[DEVELOPMENT.md](https://github.com/SwiftTUI/swift-tui-org/blob/main/docs/swift-tui/DEVELOPMENT.md#public-api-baseline). The [native Swift profile](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Contracts/1/profiles/swift-source.md) and its
+[compiler-derived inventory](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Contracts/1/swift/inventory.jsonl) also freeze
 signatures, actor requirements, conformances, default witnesses and reachable
 type dispositions. Those files answer "is symbol X public?". This document explains when to use a symbol and why it has
 its current shape.

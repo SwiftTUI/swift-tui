@@ -1,6 +1,7 @@
 internal import ArgumentParser
 public import SwiftTUIArguments
-import SwiftTUIRuntime
+@_spi(Testing) @_spi(Launch) import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUITerminalHost
 import Synchronization
 
 /// The installed web-launch arm, when one is linked.
@@ -13,15 +14,6 @@ import Synchronization
 package enum SwiftTUILaunchRegistry {
   package typealias WebRunner =
     @MainActor @Sendable (any SwiftTUIRuntime.App, RuntimeConfiguration) async throws -> Void
-
-  package typealias CompanionRunner =
-    @MainActor @Sendable ([SharedSceneEndpoint], RuntimeConfiguration) async throws ->
-    SharedSceneCompanionSession
-  private static let companionStorage = Mutex<CompanionRunner?>(nil)
-  package static func installCompanionRunner(_ runner: @escaping CompanionRunner) {
-    companionStorage.withLock { $0 = runner }
-  }
-  package static var companionRunner: CompanionRunner? { companionStorage.withLock { $0 } }
 
   private static let storage = Mutex<WebRunner?>(nil)
 
@@ -37,7 +29,7 @@ package enum SwiftTUILaunchRegistry {
   /// process-global state behind.
   package static func resetWebRunnerForTesting() {
     storage.withLock { $0 = nil }
-    companionStorage.withLock { $0 = nil }
+    CompanionRegistration.resetForTesting()
   }
 }
 
@@ -93,7 +85,7 @@ public enum SwiftTUILauncher {
     var configuration = options.runtimeConfiguration()
     if let verb {
       configuration.web = nil
-      try await TerminalRunner.launch(app, configuration: configuration, verb: verb)
+      try await TerminalLaunch.launch(app, configuration: configuration, verb: verb)
       return
     }
     try await run(app, configuration: configuration)
@@ -108,7 +100,7 @@ public enum SwiftTUILauncher {
       // Keep the program's own usage and diagnostics for stray arguments.
       return (try OptionsOnlyCommand.parse(arguments).options, nil)
     }
-    let verb = try RunnerVerb(parsed: RunnerCLI.parseAsRoot(parsed.remaining))
+    let verb = try RunnerVerbParser.verb(parsed: RunnerCLI.parseAsRoot(parsed.remaining))
     return (parsed.options, verb)
   }
 

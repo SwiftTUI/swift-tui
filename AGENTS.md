@@ -10,8 +10,8 @@ repository. Keep this file concise. The architecture documentation in
 bun run test                                       # Repo gate: every test suite and policy check
 swiftly run swift build                            # Build all root-package targets
 swiftly run swift test                             # Run root-package tests
-swiftly run swift test --filter SwiftTUIRuntimeTests.SwiftUISurfaceTests             # One test suite
-swiftly run swift test --filter SwiftTUIRuntimeTests.SwiftUISurfaceTests/testName    # One test
+swiftly run swift test --filter SwiftTUICLITests.SwiftTUILauncherTests             # One test suite
+swiftly run swift test --filter SwiftTUICLITests.SwiftTUILauncherTests/testName    # One test
 swift format format -i --configuration .swift-format.json Sources/ Tests/     # Format
 ```
 
@@ -28,57 +28,16 @@ Do not run repo-local builds or tests with bare `swift` or `xcrun swift` — use
 in the `swift-tui-org` coordination repository for the full toolchain, gate, and
 release story.
 
-## Architecture (one-page summary)
+## Package boundary
 
-```
-SwiftTUIPrimitives -> SwiftTUIGraph -> SwiftTUICore -> SwiftTUIViews -> SwiftTUIRuntime
-```
-
-Each module depends on the modules to its left.
-
-- **SwiftTUIPrimitives** — leaf vocabulary: the value types that the other
-  layers share (geometry, identity, style/color values, draw/layout metadata,
-  the `Animatable` math) and the arithmetic on them. No engine, and no phase of
-  the pipeline. Builds independently. Foundation-free.
-- **SwiftTUIGraph** — the reconciliation engine (the AttributeGraph analog).
-  It owns `ViewGraph`/`ResolvedNode`, state slots, dependency tracking,
-  invalidation planning, reuse gates, checkpoints, and entity routing. It also
-  owns the runtime registries, the scheduler, and animation intent. Depends on
-  `SwiftTUIPrimitives` **only** —
-  the compiler enforces that graph code names no render type. Foundation-free.
-- **SwiftTUICore** — the render engine: measure/place/draw/raster/commit phases
-  and their typed products, extractors, style resolution, content engine. Consumes
-  the graph's `ResolvedNode` snapshots. It `@_exported`-imports Graph and
-  Primitives, so
-  its public vocabulary reaches supported product imports. `SwiftTUICore` is
-  not itself a library product or supported external direct import. Terminal-IO-free.
-- **SwiftTUIViews** — the SwiftUI-shaped authoring surface (`View`, controls,
-  layout, state, focus, gestures). `@_exported`-imports Core so the published
-  `SwiftTUIViews` product is a self-sufficient authoring surface for external
-  view libraries (SwiftTUICharts consumes exactly this).
-- **SwiftTUIRuntime** — the run loop, renderer, scenes, and host integration.
-  [docs/HOSTS-AND-PLATFORMS.md](docs/HOSTS-AND-PLATFORMS.md) lists the hosts.
-- **SwiftTUI** — the batteries-included convenience product. It re-exports the
-  combined terminal/WebHost runner and `SwiftTUIAnimatedImage`.
-- **SwiftTUICharts** — chart and graph views. It ships from the peer repository
-  [`SwiftTUI/swift-tui-charts`](https://github.com/SwiftTUI/swift-tui-charts),
-  composed on the public `SwiftTUIViews` surface.
-
-`DefaultRenderer` prepares the frame head, which resolves the tree. It then
-runs one composed runtime stage pipeline:
-
-```
-animation injection -> layout -> raster -> commit
-```
-
-A frame produces the seven typed phase products in order:
-
-```
-resolve -> measure -> place -> semantics -> draw -> raster -> commit
-```
-
-The pipeline and source layout are documented in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+This package supplies the SwiftTUI app entry point, command-line parsing,
+terminal launch, web launch and developer tools. See
+[the migration guide](docs/MIGRATION-1.0-alpha.md) for product ownership.
+The runtime, views, testing harness, native terminal session, web server,
+browser resources and client contracts are maintained in
+[swift-tui-core](https://github.com/SwiftTUI/swift-tui-core).
+Use its exact release tag. Keep the parser dependency on this side of the boundary.
+Run entry-point diagnostics in both import visibility modes after changing launch.
 
 ## Development Guidelines
 
@@ -180,21 +139,11 @@ Full policy in [docs/PUBLIC-API.md](docs/PUBLIC-API.md#anyview-policy).
 
 ## Tests
 
-Root test targets cover the following areas.
-
-- Engine and authoring — `SwiftTUIGraphTests`, `SwiftTUICoreTests`, `SwiftTUIViewsTests`.
-- Runtime and tools — `SwiftTUIRuntimeTests`, `SwiftTUIProfilingTests`, `SwiftTUIAnimatedImageTests`, `SwiftTUIArgumentsTests`, `EntryPointLaunchTests`.
-- Platform integrations — `SwiftTUICLITests`, `SwiftTUIPTYPrimitivesTests`, `SwiftTUIWASIHostWireBridgeTests`, `SwiftTUIWASITests`, `SwiftTUIWebHostTests`.
-- Vendored libraries — `SwiftTUIVendorUnixSignalsTests`, `SwiftTUIVendorFigletTests`, `SwiftTUIVendorGIFTests`, `SwiftTUIVendorJPEGTests`, `SwiftTUIVendorPNGTests`.
-
-A new test source needs a row in `Scripts/data/test-ownership.json`; see
-[`docs/TEST-OWNERSHIP.md`](docs/TEST-OWNERSHIP.md). `#expect` does not stop a
-test: before a subscript, check the count with `try #require`.
-
-Use Swift Testing (`import Testing`, `@Test`, `#expect`) for tests. For runtime
-and animation tests, use real `RunLoop` input-path coverage. Use bounded
-condition-based waits instead of fixed sleeps. See
-[DEVELOPMENT.md](https://github.com/SwiftTUI/swift-tui-org/blob/main/docs/swift-tui/DEVELOPMENT.md).
+Run `bun run test` for source policies, the API inventory, launcher and
+entry-point tests, signal restoration, external consumers and TermUIPerf.
+The core package runs the engine, rendering, PTY, WASI and WebHost suites.
+Use `Scripts/check_entry_point_consumers.sh --wasi` with the pinned Swift SDK
+to check the browser entry point.
 
 ## Documentation
 

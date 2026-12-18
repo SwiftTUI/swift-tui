@@ -3,7 +3,7 @@
 This document is the normative description of the converged host wire at
 `HEAD`. It covers record shapes, cross-frame state, capability ingress,
 transport ratchets, and current consumer obligations. The versioned
-[public contract kit](../Contracts/1/README.md) owns schemas, grammar, generated
+[public contract kit](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Contracts/1/README.md) owns schemas, grammar, generated
 leaf definitions and the offline conformance runner. `HostWireSchema` retains
 the Swift source-property mappings and checks them against those generated
 field sets. This document explains the runtime details behind the kit's profiles.
@@ -511,9 +511,9 @@ Advertise `editingInputV2` and `editingConvention` in the WebSocket declaration.
 A WASI host sets `SWIFTTUI_HOST_WIRE_EDITING_INPUT_V2=1` and
 `SWIFTTUI_HOST_WIRE_EDITING_CONVENTION` at module startup. The client waits
 for an `editingInputV2` object in a painted surface. The
-[wire profile](../Contracts/1/profiles/wire.md#negotiated-editing-input)
+[wire profile](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Contracts/1/profiles/wire.md#negotiated-editing-input)
 defines the records, limits, admission rules and acknowledgement lifecycle.
-The [host schema](../Contracts/1/schemas/host.schema.json) contains executable
+The [host schema](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Contracts/1/schemas/host.schema.json) contains executable
 definitions for the frame field and each JSON body.
 
 The active record identifies the focused control by its opaque action target
@@ -592,7 +592,7 @@ paths and parents that have yet to appear stay literal.
 The producer charges both expanded strings to its usual metadata budget.
 The browser checks the decoded IDs and parent IDs against a combined 4 MiB
 UTF-8 limit before building the expanded paths. The
-[wire profile](../Contracts/1/profiles/wire.md) specifies the rejection rules.
+[wire profile](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Contracts/1/profiles/wire.md) specifies the rejection rules.
 
 ## Captured browser geometry
 

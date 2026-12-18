@@ -46,7 +46,7 @@ files=$(
     --glob '!**/.swiftpm/**' \
     --glob '!**/.build-linux/**' \
     'Thread\.isMainThread' \
-    Contracts Platforms Sources Tests Tools Vendor Package.swift
+    Platforms Sources Tests Tools Package.swift
 ) || scan_status=$?
 if [ "$scan_status" -gt 1 ]; then
   >&2 echo "The scan for Thread.isMainThread did not finish."

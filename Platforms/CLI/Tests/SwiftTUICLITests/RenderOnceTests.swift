@@ -1,10 +1,10 @@
 import Foundation
 import SwiftTUI
 import SwiftTUIArguments
-import SwiftTUITestSupport
+import SwiftTUIRuntime
+@_spi(Testing) import SwiftTUITestSupport
 import Testing
 
-@testable import SwiftTUIRuntime
 @testable import SwiftTUITerminalCLI
 
 @MainActor
@@ -36,16 +36,13 @@ struct RenderOnceTests {
 
   @Test("a runtime issue goes to the run log, and not into the output")
   func issuesStayOutOfTheOutput() throws {
-    let capture = try TestOutputFile()
-    let log = RunLog(files: nil, standardError: capture.descriptor)
     let options = try plainOptions()
-    let output = RunLog.$substitute.withValue(log) {
+    let (output, reports) = try withRunLogCapture {
       RenderOnce.render(
         VStack { ForEach(["same", "same"], id: \.self) { Text($0) } },
         width: 20, options: options, environment: ["SWIFTTUI_COMPANION": "sometimes"],
         isStdoutTTY: false)
     }
-    let reports = try capture.text()
     #expect(reports.contains("[identity.duplicateEntity]"), "\(reports)")
     #expect(reports.contains("[configuration.unrecognizedValue]"), "\(reports)")
     #expect(output.split(separator: "\n").allSatisfy { $0.hasPrefix("same") }, "\(output)")

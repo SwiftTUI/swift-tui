@@ -1,6 +1,6 @@
 import Foundation
 import SwiftTUICLI
-import SwiftTUIRuntime
+@_spi(Launch) import SwiftTUIRuntime
 import Testing
 
 @testable import SwiftTUIWebHost
@@ -68,12 +68,12 @@ struct SwiftTUILauncherWebHostTests {
     SwiftTUILaunchRegistry.resetWebRunnerForTesting()
     defer { SwiftTUILaunchRegistry.resetWebRunnerForTesting() }
     #expect(SwiftTUILaunchRegistry.webRunner == nil)
-    #expect(SwiftTUILaunchRegistry.companionRunner == nil)
+    #expect(!CompanionRegistration.isInstalled)
 
     SwiftTUILauncher.installWebHost()
 
     #expect(SwiftTUILaunchRegistry.webRunner != nil)
-    #expect(SwiftTUILaunchRegistry.companionRunner != nil)
+    #expect(CompanionRegistration.isInstalled)
   }
 
   @Test("terminal-only runner still rejects web configuration")

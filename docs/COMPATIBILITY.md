@@ -1,5 +1,8 @@
 # Compatibility policy
 
+The 1.0.0 alpha requires exact tags. See the [migration guide](MIGRATION-1.0-alpha.md).
+The following policy covers the 0.x releases.
+
 This repository versions independently. From 0.21.0 onward, supported contracts
 remain source- and behavior-compatible until the next major version. Compatible
 fixes use patch releases; compatible features use minor releases. A breaking

@@ -6,7 +6,7 @@ repo_root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 
 usage() {
   cat <<'EOF'
-Usage: Scripts/test_gate.sh [--clean | --prebuilt] [--skip-bun-install] [--lane all|policy|unsharded|runtime:<shard>]
+Usage: Scripts/test_gate.sh [--clean | --prebuilt] [--skip-bun-install] [--lane all|policy|unsharded]
 
 Runs the repo gate (`bun run test`): every policy, root-package,
 platform-package, and tooling check in Scripts/test_all.sh, which holds the
@@ -58,4 +58,4 @@ done
 export SWIFTTUI_TEST_RUNNER_NAME=test-gate
 export SWIFTTUI_TEST_COMMAND_TEXT="$command_text"
 
-exec sh "$repo_root/Scripts/test_all.sh" "$@"
+exec bash "$repo_root/Scripts/test_all.sh" "$@"

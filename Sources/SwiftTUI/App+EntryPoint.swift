@@ -1,6 +1,5 @@
 public import SwiftTUIArguments
-import SwiftTUIPlatformIO
-public import SwiftTUIRuntime
+@_spi(Launch) public import SwiftTUIRuntime
 import SwiftTUITerminalCLI
 
 #if os(macOS) || os(iOS) || os(Linux) || os(Windows)
@@ -101,11 +100,11 @@ extension App where Self: SwiftTUICommand {
     dispatchedCommandType: inout (any ParsableCommand.Type)?
   ) async throws {
     if let script = completionScript(forParsedCommand: command) {
-      writeToStandardOutput(script)
+      writeLaunchOutput(script)
       return
     }
     if let installedPath = try installCompletionScript(forParsedCommand: command) {
-      writeToStandardOutput("Installed completion script at \(installedPath)\n")
+      writeLaunchOutput("Installed completion script at \(installedPath)\n")
       return
     }
     // Anything but the root app is a verb that the hook claimed, or
@@ -126,19 +125,4 @@ private func installWebLaunch() {
   #if os(macOS) || os(iOS) || os(Linux) || os(Windows)
     SwiftTUILauncher.installWebHost()
   #endif
-}
-
-/// Writes UTF-8 text to standard output without Foundation, keeping the
-/// batteries-included layer free of `import Foundation`. Routed through the
-/// SwiftTUIPlatformIO facade (Stage 5.4 of the Windows plan) so this layer
-/// carries no libc import ladder of its own.
-private func writeToStandardOutput(_ text: String) {
-  let standardOutputFileDescriptor: Int32 = 1
-  var text = text
-  text.withUTF8 { buffer in
-    guard let base = buffer.baseAddress, buffer.count > 0 else {
-      return
-    }
-    _ = unsafe sceneWrite(standardOutputFileDescriptor, base, buffer.count)
-  }
 }

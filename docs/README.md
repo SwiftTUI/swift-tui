@@ -1,5 +1,9 @@
 # SwiftTUI Documentation
 
+Start with [the alpha migration guide](MIGRATION-1.0-alpha.md).
+This repository owns the launcher. Engine, rendering, session and wire
+documentation describes the matching [core package](https://github.com/SwiftTUI/swift-tui-core).
+
 SwiftTUI is a SwiftUI-shaped UI framework for the terminal, written in Swift.
 You author `View` values in the same way as SwiftUI. SwiftTUI resolves,
 lays out, and renders them as terminal text, a browser canvas, or a raster
@@ -97,5 +101,5 @@ are not part of this hierarchy:
 `Scripts/generate_public_api_inventory.sh` produces and compares them. See
 [DEVELOPMENT.md](https://github.com/SwiftTUI/swift-tui-org/blob/main/docs/swift-tui/DEVELOPMENT.md#public-api-baseline).
 
-The [public client contract kit](../Contracts/1/README.md) packages the wire schema,
+The [public client contract kit](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Contracts/1/README.md) packages the wire schema,
 grammar, native ABI header, generated leaves and offline recovery conformance runner.

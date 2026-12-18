@@ -86,7 +86,7 @@ def problem(beside, codes):
 
 
 def check(root):
-    codes = set(re.findall(r'Code\(rawValue: "([^"]+)"\)', (root / CODES).read_text()))
+    codes = set(re.findall(r'Code\(rawValue: "([^"]+)"\)', (root / CODES).read_text())) if (root / CODES).is_file() else set()
     count = 0
     problems = []
     for path in library_files(root):

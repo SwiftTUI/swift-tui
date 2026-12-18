@@ -45,13 +45,14 @@ let package = Package(
     .executable(name: "transition-showcase", targets: ["TransitionShowcase"]),
   ],
   dependencies: [
-    .package(name: "swift-tui", path: "../../..")
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.1"),
+    .package(name: "swift-tui", path: "../../.."),
   ],
   targets: [
     .target(
       name: "TransitionConsumer",
       dependencies: [
-        .product(name: "SwiftTUIViews", package: "swift-tui")
+        .product(name: "SwiftTUIViews", package: "swift-tui-core")
       ],
       swiftSettings: consumerSwiftSettings
     ),
@@ -68,7 +69,7 @@ let package = Package(
       dependencies: [
         "TransitionConsumer",
         .product(name: "SwiftTUI", package: "swift-tui"),
-        .product(name: "SwiftTUITestSupport", package: "swift-tui"),
+        .product(name: "SwiftTUITestSupport", package: "swift-tui-core"),
       ],
       swiftSettings: consumerSwiftSettings
     ),

@@ -1,5 +1,5 @@
 public import ArgumentParser
-public import SwiftTUIRuntime
+@_spi(Launch) public import SwiftTUIRuntime
 
 /// The framework-owned option group flattened into every `SwiftTUICommand`.
 ///
@@ -35,14 +35,14 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Flag(
     name: .customLong("accessible"),
     help:
-      "Accessible mode: implies --reduce-motion and --cursor-follows-focus. [env: \(SwiftTUIEnvironmentVariable.accessible.rawValue)]"
+      "Accessible mode: implies --reduce-motion and --cursor-follows-focus. [env: \(LaunchEnvironment.accessible)]"
   )
   public var accessible: Bool = false
 
   @Flag(
     name: .customLong("reader"), inversion: .prefixedNo,
     help:
-      "Start the sequential terminal reader. F12 switches modes. [env: \(SwiftTUIEnvironmentVariable.reader.rawValue)]"
+      "Start the sequential terminal reader. F12 switches modes. [env: \(LaunchEnvironment.reader)]"
   )
   public var reader: Bool?
 
@@ -50,7 +50,7 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Option(
     name: .customLong("keyboard-reporting"),
     help:
-      "Keyboard negotiation: automatic, classic or kitty. Kitty also probes tmux/screen panes. [env: \(SwiftTUIEnvironmentVariable.kittyKeyboard.rawValue)=0 disables probes]",
+      "Keyboard negotiation: automatic, classic or kitty. Kitty also probes tmux/screen panes. [env: \(LaunchEnvironment.kittyKeyboard)=0 disables probes]",
     transform: { value in
       guard let reporting = RuntimeConfiguration.KeyboardReporting(rawValue: value) else {
         throw ValidationError("Expected automatic, classic or kitty for --keyboard-reporting.")
@@ -81,28 +81,28 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Flag(
     name: .customLong("ascii"),
     help:
-      "ASCII-only mode: no Unicode glyphs, box drawing, or emoji. [env: \(SwiftTUIEnvironmentVariable.ascii.rawValue)]"
+      "ASCII-only mode: no Unicode glyphs, box drawing, or emoji. [env: \(LaunchEnvironment.ascii)]"
   )
   public var ascii: Bool = false
 
   @Flag(
     name: .customLong("reduce-motion"),
     help:
-      "Suppress animations and spinners. [env: \(SwiftTUIEnvironmentVariable.reduceMotion.rawValue)]"
+      "Suppress animations and spinners. [env: \(LaunchEnvironment.reduceMotion)]"
   )
   public var reduceMotion: Bool = false
 
   @Flag(
     name: .customLong("stable-output"),
     help:
-      "Suppress built-in motion for deterministic capture. [env: \(SwiftTUIEnvironmentVariable.stableOutput.rawValue)]"
+      "Suppress built-in motion for deterministic capture. [env: \(LaunchEnvironment.stableOutput)]"
   )
   public var stableOutput: Bool = false
 
   @Flag(
     name: .customLong("cursor-follows-focus"),
     help:
-      "Move the terminal cursor to focus in TUI output. [env: \(SwiftTUIEnvironmentVariable.cursorFollowsFocus.rawValue)]"
+      "Move the terminal cursor to focus in TUI output. [env: \(LaunchEnvironment.cursorFollowsFocus)]"
   )
   public var cursorFollowsFocus: Bool = false
 
@@ -129,28 +129,28 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Option(
     name: .customLong("contrast-preference"),
     help:
-      "Increased contrast: auto, on, off. [env: \(SwiftTUIEnvironmentVariable.increaseContrast.rawValue)]"
+      "Increased contrast: auto, on, off. [env: \(LaunchEnvironment.increaseContrast)]"
   )
   public var contrastPreference: AccessibilityChoice?
 
   @Option(
     name: .customLong("differentiate-without-color"),
     help:
-      "Use cues beyond color: auto, on, off. [env: \(SwiftTUIEnvironmentVariable.differentiateWithoutColor.rawValue)]"
+      "Use cues beyond color: auto, on, off. [env: \(LaunchEnvironment.differentiateWithoutColor)]"
   )
   public var differentiateWithoutColor: AccessibilityChoice?
 
   @Option(
     name: .customLong("reduce-transparency"),
     help:
-      "Reduce transparency: auto, on, off. [env: \(SwiftTUIEnvironmentVariable.reduceTransparency.rawValue)]"
+      "Reduce transparency: auto, on, off. [env: \(LaunchEnvironment.reduceTransparency)]"
   )
   public var reduceTransparency: AccessibilityChoice?
 
   @Option(
     name: .customLong("accessibility-palette"),
     help:
-      "Palette: auto, standard, monochrome, protanopia, deuteranopia, tritanopia. [env: \(SwiftTUIEnvironmentVariable.accessibilityPalette.rawValue)]",
+      "Palette: auto, standard, monochrome, protanopia, deuteranopia, tritanopia. [env: \(LaunchEnvironment.accessibilityPalette)]",
     transform: { value in
       guard value == "auto" || AccessibilityPalette(rawValue: value) != nil else {
         throw ValidationError("Unknown accessibility palette: \(value)")
@@ -164,21 +164,21 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Flag(
     name: .customLong("json"),
     help:
-      "Output JSON instead of rendering a TUI (where supported). Ignored in web sessions. [env: \(SwiftTUIEnvironmentVariable.json.rawValue)]"
+      "Output JSON instead of rendering a TUI (where supported). Ignored in web sessions. [env: \(LaunchEnvironment.json)]"
   )
   public var json: Bool = false
 
   @Option(
     name: .customLong("companion"),
     help:
-      "Browser accessibility companion: auto (interactive TTY), on, off. [env: \(SwiftTUIEnvironmentVariable.companion.rawValue)]"
+      "Browser accessibility companion: auto (interactive TTY), on, off. [env: \(LaunchEnvironment.companion)]"
   )
   public var companion: AccessibilityChoice?
 
   @Option(
     name: .customLong("companion-port"),
     help:
-      "Loopback companion port. 0 = available port. [env: \(SwiftTUIEnvironmentVariable.companionPort.rawValue)]",
+      "Loopback companion port. 0 = available port. [env: \(LaunchEnvironment.companionPort)]",
     transform: { value in
       guard let port = Int(value), (0...65535).contains(port) else {
         throw ValidationError("--companion-port must be between 0 and 65535")
@@ -197,13 +197,13 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Flag(
     name: .customLong("web"),
     help:
-      "Serve the app over HTTP instead of a local terminal. [env: \(SwiftTUIEnvironmentVariable.web.rawValue)]"
+      "Serve the app over HTTP instead of a local terminal. [env: \(LaunchEnvironment.web)]"
   )
   public var web: Bool = false
 
   @Option(
     name: .customLong("port"),
-    help: "Port for --web. 0 = auto-assign. [env: \(SwiftTUIEnvironmentVariable.port.rawValue)]",
+    help: "Port for --web. 0 = auto-assign. [env: \(LaunchEnvironment.port)]",
     transform: { argument in
       guard let port = Int(argument), (0...65_535).contains(port) else {
         throw ValidationError("--port must be between 0 and 65535")
@@ -220,7 +220,7 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
 
   @Option(
     name: .customLong("bind"),
-    help: "Bind address for --web. [env: \(SwiftTUIEnvironmentVariable.bind.rawValue)]"
+    help: "Bind address for --web. [env: \(LaunchEnvironment.bind)]"
   )
   var parsedBind: String?
 
@@ -232,7 +232,7 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Flag(
     name: .customLong("open"), inversion: .prefixedNo,
     help:
-      "Open the browser when serving with --web. [env: \(SwiftTUIEnvironmentVariable.open.rawValue)]"
+      "Open the browser when serving with --web. [env: \(LaunchEnvironment.open)]"
   )
   var parsedOpen: Bool?
 
@@ -244,7 +244,7 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Option(
     name: .customLong("scene"),
     help:
-      "Scene identifier to launch when serving with --web. [env: \(SwiftTUIEnvironmentVariable.webScene.rawValue)]"
+      "Scene identifier to launch when serving with --web. [env: \(LaunchEnvironment.webScene)]"
   )
   public var scene: String?
 
@@ -253,7 +253,7 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Flag(
     name: .customLong("debug"),
     help:
-      "Debug instrumentation: collects a debug bundle (diagnostics TSV, frame trace, manifest) under \(SwiftTUIEnvironmentVariable.debugDir.rawValue) or a temp directory. [env: \(SwiftTUIEnvironmentVariable.debug.rawValue)]"
+      "Debug instrumentation: collects a debug bundle (diagnostics TSV, frame trace, manifest) under \(LaunchEnvironment.debugDir) or a temp directory. [env: \(LaunchEnvironment.debug)]"
   )
   public var debug: Bool = false
 
