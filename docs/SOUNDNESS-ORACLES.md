@@ -553,7 +553,7 @@ no trace kind, and no oracle-map row. Each ledger row pins a ceiling on the
 child-measure-requests-per-container-computation ratio (milli-units) that one
 `BranchingFactorOracleTests` fixture measures, split built-in vs custom
 (plan 2026-08-11-004 Stage 0). The counters live in
-`LayoutBranchingMetrics` (`Sources/SwiftTUICore/Commit/FrameMetrics.swift`)
+`LayoutBranchingMetrics` ([`Sources/SwiftTUICore/Commit/FrameMetrics.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Sources/SwiftTUICore/Commit/FrameMetrics.swift))
 and ride the frame diagnostic record into the TSV sinks.
 
 Enforcement mirrors the trace scanner's asymmetry: a measured ratio above its
