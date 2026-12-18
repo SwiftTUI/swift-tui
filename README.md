@@ -28,6 +28,13 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 </dd>
 </dl>
 
+**macOS compatibility for this alpha**
+
+Use macOS 27 with Swift 6.4.3. On macOS 26 the system Swift runtime can
+fail to load the app or its tests because it lacks
+`String.isTriviallyIdentical(to:)`. The package deployment target alone
+does not guarantee that this alpha runs on an older system.
+
 ## The counter
 
 The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.1/counter).
