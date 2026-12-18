@@ -12,8 +12,12 @@ permissions:
 jobs:
   test:
     name: macOS repo gate
-    runs-on: xcode-27
+    runs-on: macos-26
     steps:
+      - name: Verify macOS 26 runtime
+        run: |
+          sw_vers
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
       - name: Checkout
         uses: actions/checkout@v7
 
@@ -23,7 +27,7 @@ jobs:
           path: |
             ~/.swiftly
             ~/Library/Developer/Toolchains
-          key: xcode-27-swiftly-${{ runner.arch }}-${{ hashFiles('.swift-version') }}
+          key: macos-26-swiftly-${{ runner.arch }}-${{ hashFiles('.swift-version') }}
 
       - name: Install swiftly and Swift toolchain
         shell: bash

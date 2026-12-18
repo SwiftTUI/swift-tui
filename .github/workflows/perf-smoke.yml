@@ -13,10 +13,14 @@ concurrency:
 jobs:
   perf-smoke:
     name: Archive non-failing perf smoke artifacts
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 20
 
     steps:
+      - name: Verify macOS 26 runtime
+        run: |
+          sw_vers
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
 
       - name: Checkout
         uses: actions/checkout@v7

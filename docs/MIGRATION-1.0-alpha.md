@@ -1,10 +1,10 @@
-# Migrating to 1.0.0-alpha.1
+# Migrating to 1.0.0-alpha.2
 
 An app that uses only `import SwiftTUI` keeps its product, import and `@main`.
 Pin the launcher exactly. SwiftPM resolves the matching core transitively.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.1")
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.2")
 ```
 
 Libraries using any of the following products must change the provider in Package.swift.
@@ -18,15 +18,19 @@ Keep each Swift import unchanged.
 For example, a view library declares the following dependency and target product.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.2")
+.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.3")
 // In target.dependencies
 .product(name: "SwiftTUIViews", package: "swift-tui-core")
 ```
 
 Declare both packages when a target names products from both rows. Remove stale branch
-requirements and resolve the whole graph together. The minimum and latest supported core
-for launcher 1.0.0-alpha.1 are both 1.0.0-alpha.2. Core alpha.2 corrects the debug
-bundle version reported by core alpha.1. Core accepts an app-owned parser.
+requirements and resolve the whole graph together. Launcher 1.0.0-alpha.2
+requires exactly core 1.0.0-alpha.3. Update Charts, Effects, Transitions
+and Terminal View to 1.0.0-alpha.2 if your app uses them. The earlier
+versions pin an older core that requires a macOS 27 runtime symbol.
+Rebuild apps and tests with Swift 6.4.3 after updating the pins.
+
+Core accepts an app-owned parser.
 The launcher shares Swift Argument Parser 1.7.0 up to, but excluding, 2.0.0 with your app.
 Charts, Effects and Transitions keep their launchers and integration tests in separate
 `Gallery` packages. Run them with `swift run --package-path Gallery <executable>`.

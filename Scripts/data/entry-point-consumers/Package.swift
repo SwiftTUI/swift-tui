@@ -39,7 +39,7 @@ let package = Package(
   name: "EntryPointConsumers",
   platforms: [.macOS(.v15)],
   dependencies: [
-    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.2"),
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.3"),
     .package(name: "swift-tui", path: "../../.."),
     // A consuming app can already depend on the oldest supported parser.
     .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.7.0"),

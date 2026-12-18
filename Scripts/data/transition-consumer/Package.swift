@@ -45,7 +45,7 @@ let package = Package(
     .executable(name: "transition-showcase", targets: ["TransitionShowcase"]),
   ],
   dependencies: [
-    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.2"),
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.3"),
     .package(name: "swift-tui", path: "../../.."),
   ],
   targets: [

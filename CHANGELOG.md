@@ -9,6 +9,12 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+## [1.0.0-alpha.2] - 2026-12-18
+
+The launcher now selects SwiftTUI Core 1.0.0-alpha.3 so apps and test
+bundles can load on macOS 26 with Swift 6.4.3. Update companion packages
+to 1.0.0-alpha.2 at the same time. See the [migration guide](docs/MIGRATION-1.0-alpha.md).
+
 ## [1.0.0-alpha.1] - 2026-12-18
 
 The launcher now resolves a separate SwiftTUI Core package. See the

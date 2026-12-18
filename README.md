@@ -30,14 +30,14 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 
 **macOS compatibility for this alpha**
 
-Use macOS 27 with Swift 6.4.3. On macOS 26 the system Swift runtime can
-fail to load the app or its tests because it lacks
-`String.isTriviallyIdentical(to:)`. The package deployment target alone
-does not guarantee that this alpha runs on an older system.
+Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.2` resolves
+SwiftTUI Core `1.0.0-alpha.3` automatically. When upgrading, update
+any direct core and companion package pins together and rebuild the app
+and its tests. See the [migration guide](docs/MIGRATION-1.0-alpha.md).
 
 ## The counter
 
-The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.1/counter).
+The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.2/counter).
 
 ```swift
 import SwiftTUI
@@ -97,15 +97,15 @@ Click Increment or press Space with the button focused. Each increment updates t
 
 ### Run it
 
-Any Swift 6.4+ toolchain builds and runs SwiftTUI apps from the command line on
-macOS 15+, Linux, and Windows 10 1809+ ([swiftly](https://www.swift.org/swiftly/),
+Use Swift 6.4.3 to build and run this alpha from the command line on
+macOS 26 or 27, Linux, and Windows 10 1809+ ([swiftly](https://www.swift.org/swiftly/),
 a current Xcode, or the [swift.org installer](https://www.swift.org/install/windows/)).
 For the terminal counter, add both packages and their products, then run `swift run`:
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.1"),
-.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.1"),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.2"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.2"),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),
 .product(name: "SwiftTUIEffects", package: "swift-tui-effects"),
