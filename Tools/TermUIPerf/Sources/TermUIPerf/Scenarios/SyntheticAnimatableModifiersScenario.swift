@@ -23,7 +23,8 @@ public struct SyntheticAnimatableModifiersScenario: PerfScenario {
     "click start meters; observe 64 Animatable modifiers through one finite animation"
   ]
   public let visualMarkers = ["meter state 0"]
-  public let settlingDescription = "first frame in which a meter shows its target value"
+  public let settlingDescription =
+    "first frame in which all visible meters show their target values"
 
   /// The row count of `synthetic-single-tween`, so the two trees compare.
   static let rowCount = 176
@@ -50,7 +51,8 @@ public struct SyntheticAnimatableModifiersScenario: PerfScenario {
 
   @MainActor
   static func drive(_ driver: PerfScenarioDriver) async throws -> [PerfEventRecord] {
-    _ = try await driver.waitForFrame(containing: "meter state 0")
+    let initial = try await driver.waitForFrame(containing: "meter state 0")
+    let meters = VisibleMeters(initialFrame: initial.text)
     let dispatchTime = monotonicSeconds()
     let frameBeforeClick = driver.terminalHost.presentedFrames.last?.frameNumber ?? 0
     let cell = try driver.cell(containing: "start meters")
@@ -63,15 +65,15 @@ public struct SyntheticAnimatableModifiersScenario: PerfScenario {
     // wait for that frame polls a thousand times a second, and over the whole
     // animation the run would charge that CPU time to the frames it measures.
     try await Task.sleep(for: animationDuration)
-    // The frame of the click draws every meter at the value it had. The
-    // animation has ended when a meter shows exactly its target. That frame
-    // must come after the frame of the click: if the meters snapped, the two
-    // would be one frame and this wait fails, so a run that does not animate
-    // reports an error and not a measurement.
+    // Shorter meters can round to their targets a frame before longer
+    // ones. Require every visible target in the same post-click frame.
     let settled = try await driver.waitForFrame(
-      containing: meterLabel(row: 0, cells: meterLength(row: 0)),
-      afterFrame: started.frameNumber
-    )
+      afterFrame: started.frameNumber,
+      timeout: .seconds(2), hardCap: .seconds(30),
+      description: "all visible meters at their targets"
+    ) { frame in
+      meters.areSettled(in: frame.text)
+    }
     return [
       PerfEventRecord(
         eventID: "synthetic-animatable-modifiers",
@@ -84,6 +86,24 @@ public struct SyntheticAnimatableModifiersScenario: PerfScenario {
         finalSettledTimeSeconds: settled.timestampSeconds
       )
     ]
+  }
+
+  /// A short terminal clips the bottom rows. Establish the visible set
+  /// before the click so a disappearing row cannot count as settled.
+  @MainActor
+  struct VisibleMeters {
+    private let targets: [String]
+
+    init(initialFrame: String) {
+      targets = (0..<modifierCount).compactMap { row in
+        guard initialFrame.contains(meterLabel(row: row, cells: 0)) else { return nil }
+        return meterLabel(row: row, cells: meterLength(row: row))
+      }
+    }
+
+    func areSettled(in text: String) -> Bool {
+      !targets.isEmpty && targets.allSatisfy { text.contains($0) }
+    }
   }
 
   /// The length a row's meter grows to, in cells. Rows differ, so the 64

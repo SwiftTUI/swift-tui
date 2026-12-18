@@ -11,6 +11,18 @@ import Testing
 /// the frames between the two ends are missing.
 @Suite(.serialized)
 struct AnimatableScenarioTests {
+  @Test("a rounded short meter cannot settle the longer visible meters")
+  @MainActor
+  func visibleMeterTargetsMustCoincide() {
+    typealias Meters = SyntheticAnimatableModifiersScenario.VisibleMeters
+    let meters = Meters(initialFrame: "meter row 0 |0|\nmeter row 5 |0|")
+    #expect(!meters.areSettled(in: "meter row 0 |1600|\nmeter row 5 |2099|"))
+    #expect(!meters.areSettled(in: "meter row 0 |1600|"))
+    #expect(!meters.areSettled(in: "meter row 5 |2100|"))
+    #expect(meters.areSettled(in: "meter row 0 |1600|\nmeter row 5 |2100|"))
+    #expect(!Meters(initialFrame: "").areSettled(in: "meter state 1"))
+  }
+
   @Test("every meter of the Animatable modifiers scenario presents the samples between its ends")
   @MainActor
   func modifiersScenarioPresentsIntermediateSamples() async throws {
