@@ -118,6 +118,16 @@ cd swift-tui-counter-demo
 swift run --package-path counter counter
 ```
 
+### Ship a smaller macOS tool
+
+Compare `swift build -c release --product MyApp` with a separate Release build
+using `-Xswiftc -Osize`. Keep `SwiftTUI` for the standard entry point and web
+companion. A terminal-only app can use `SwiftTUICLI` and call
+`TerminalRunner.run(Self.self)` from its own `main()`.
+[Build a smaller macOS command-line app](Sources/SwiftTUI/SwiftTUI.docc/SmallerReleaseBuilds.md)
+covers SwiftPM and Xcode, preserving symbols, signing a staged copy and
+restoring the speed build.
+
 ### When something looks wrong
 
 SwiftTUI reports a mistake to a log and not to the terminal that your app draws
