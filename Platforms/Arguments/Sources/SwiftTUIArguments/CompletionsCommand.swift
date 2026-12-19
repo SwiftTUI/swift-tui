@@ -1,5 +1,10 @@
 public import ArgumentParser
-import Foundation
+
+#if os(Linux)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 /// Subcommand for managing shell completion scripts.
 ///

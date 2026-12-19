@@ -1,7 +1,12 @@
-public import Foundation
 public import SwiftTUIArguments
 @_spi(Launch) import SwiftTUIRuntime
 @_spi(Launch) import SwiftTUITerminalHost
+
+#if os(Linux)
+  public import FoundationEssentials
+#else
+  public import Foundation
+#endif
 
 #if canImport(Darwin)
   import Darwin
@@ -99,7 +104,11 @@ public enum RenderOnce {
     // TerminalSurfaceRenderer emits \r\n row separators for the interactive
     // path; non-interactive emission normalizes to \n so piping to files /
     // `less` / `tee` produces a single newline per row.
-    return raw.replacingOccurrences(of: "\r\n", with: "\n")
+    return normalizedRows(raw)
+  }
+
+  static func normalizedRows(_ raw: String) -> String {
+    raw.replacing("\r\n", with: "\n")
   }
 
   // MARK: - Width detection

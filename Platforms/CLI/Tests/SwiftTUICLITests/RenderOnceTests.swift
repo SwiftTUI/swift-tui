@@ -9,6 +9,14 @@ import Testing
 
 @MainActor
 struct RenderOnceTests {
+  @Test("only CRLF row boundaries change, including blank and trailing rows")
+  func normalizedRows() {
+    for raw in ["", "\r\n\r\n", "a\rb\nc\r\n", "雪\r\n\u{1B}[31m🌱\u{1B}[0m\r\n\r\n"] {
+      let expected = raw.replacingOccurrences(of: "\r\n", with: "\n")
+      #expect(RenderOnce.normalizedRows(raw).utf8.elementsEqual(expected.utf8))
+    }
+  }
+
   @Test("width resolution prefers the live viewport and falls back on query failure")
   func terminalWidthPrecedence() {
     #expect(RenderOnce.resolveTerminalWidth(environment: ["COLUMNS": "80"], liveWidth: 132) == 132)

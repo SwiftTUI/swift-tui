@@ -1,6 +1,11 @@
 public import ArgumentParser
-public import Foundation
 public import SwiftTUIRuntime
+
+#if os(Linux)
+  public import FoundationEssentials
+#else
+  public import Foundation
+#endif
 
 #if canImport(Darwin)
   import Darwin

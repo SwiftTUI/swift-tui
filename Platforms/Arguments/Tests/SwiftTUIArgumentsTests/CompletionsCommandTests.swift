@@ -6,6 +6,30 @@ import Testing
 
 @MainActor
 struct CompletionsCommandTests {
+  @Test(
+    "installation replaces an existing file and reports missing homes and write errors",
+    arguments: ["bash", "zsh", "fish"])
+  func installation(_ shell: String) throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let install = try CompletionsCommand.Install.parse([shell])
+    #expect(throws: ValidationError.self) {
+      try install.install(script: "script", commandName: "demo", environment: [:])
+    }
+    let home = ["HOME": root.path]
+    let first = try install.install(script: "old", commandName: "demo", environment: home)
+    let retained = root.appendingPathComponent("original")
+    try FileManager.default.linkItem(at: first, to: retained)
+    let custom = try CompletionsCommand.Install.parse([shell, "--output", first.path])
+    let output = try custom.install(script: "雪\n", commandName: "demo", environment: [:])
+    #expect(try String(contentsOf: output, encoding: .utf8) == "雪\n")
+    #expect(try String(contentsOf: retained, encoding: .utf8) == "old")
+    let bad = try CompletionsCommand.Install.parse([shell, "--output", first.path + "/file"])
+    #expect(throws: (any Error).self) {
+      try bad.install(script: "invalid", commandName: "demo", environment: home)
+    }
+  }
+
   @Test("CompletionsCommand.print parses shell argument")
   func parsesPrintWithZsh() throws {
     let command = try CompletionsCommand.Print.parse(["zsh"])

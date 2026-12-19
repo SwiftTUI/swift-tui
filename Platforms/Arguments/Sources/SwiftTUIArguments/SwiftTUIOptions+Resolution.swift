@@ -1,5 +1,10 @@
-public import Foundation
 @_spi(Launch) public import SwiftTUIRuntime
+
+#if os(Linux)
+  public import FoundationEssentials
+#else
+  public import Foundation
+#endif
 
 extension SwiftTUIOptions {
   /// Resolves parsed flags + env vars into a `RuntimeConfiguration`.

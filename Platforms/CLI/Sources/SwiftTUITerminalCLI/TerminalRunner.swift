@@ -1,8 +1,13 @@
 internal import ArgumentParser
-import Foundation
 public import SwiftTUIArguments
 @_spi(Launch) import SwiftTUIRuntime
 @_spi(Launch) import SwiftTUITerminalHost
+
+#if os(Linux)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 /// Orchestrates scene-based app launch, verb routing, and scene lifecycle.
 ///
