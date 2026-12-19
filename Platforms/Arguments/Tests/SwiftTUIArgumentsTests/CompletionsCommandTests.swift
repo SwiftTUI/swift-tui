@@ -18,16 +18,23 @@ struct CompletionsCommandTests {
     }
     let home = ["HOME": root.path]
     let first = try install.install(script: "old", commandName: "demo", environment: home)
-    let retained = root.appendingPathComponent("original")
-    try FileManager.default.linkItem(at: first, to: retained)
+    #expect(try String(contentsOf: first, encoding: .utf8) == "old")
+    #if !os(Windows)
+      // On POSIX a hard link retains the original inode across an atomic rename.
+      let retained = root.appendingPathComponent("original")
+      try FileManager.default.linkItem(at: first, to: retained)
+    #endif
     let custom = try CompletionsCommand.Install.parse([shell, "--output", first.path])
     let output = try custom.install(script: "雪\n", commandName: "demo", environment: [:])
     #expect(try String(contentsOf: output, encoding: .utf8) == "雪\n")
-    #expect(try String(contentsOf: retained, encoding: .utf8) == "old")
+    #if !os(Windows)
+      #expect(try String(contentsOf: retained, encoding: .utf8) == "old")
+    #endif
     let bad = try CompletionsCommand.Install.parse([shell, "--output", first.path + "/file"])
     #expect(throws: (any Error).self) {
       try bad.install(script: "invalid", commandName: "demo", environment: home)
     }
+    #expect(try String(contentsOf: first, encoding: .utf8) == "雪\n")
   }
 
   @Test("CompletionsCommand.print parses shell argument")
