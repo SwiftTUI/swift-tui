@@ -30,14 +30,14 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 
 **macOS compatibility for this alpha**
 
-Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.2` resolves
-SwiftTUI Core `1.0.0-alpha.3` automatically. When upgrading, update
+Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.3` resolves
+SwiftTUI Core `1.0.0-alpha.4` automatically. When upgrading, update
 any direct core and companion package pins together and rebuild the app
 and its tests. See the [migration guide](docs/MIGRATION-1.0-alpha.md).
 
 ## The counter
 
-The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.2/counter).
+The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.3/counter).
 
 ```swift
 import SwiftTUI
@@ -104,8 +104,8 @@ For the terminal counter, add both packages and their products, then run `swift 
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.2"),
-.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.2"),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.3"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.3"),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),
 .product(name: "SwiftTUIEffects", package: "swift-tui-effects"),
@@ -127,6 +127,20 @@ companion. A terminal-only app can use `SwiftTUICLI` and call
 [Build a smaller macOS command-line app](Sources/SwiftTUI/SwiftTUI.docc/SmallerReleaseBuilds.md)
 covers SwiftPM and Xcode, preserving symbols, signing a staged copy and
 restoring the speed build.
+
+### Check the Linux runtime
+
+Both `SwiftTUI` and `SwiftTUICLI` use FoundationEssentials on Linux. The
+default launcher embeds its browser assets, so a Linux package can omit
+the duplicate SwiftPM browser bundle. Keep any custom asset directory.
+
+If you ship Swift libraries with your app, check the final executable with
+`ldd` on a trusted build. A plain counter and a counter using JSON from
+`FoundationEssentials` both ran without full Foundation or ICU on arm64
+and amd64 with Swift 6.4.3. An app or dependency importing `Foundation`
+can bring those libraries back. Charts requires internationalization and
+ICU for formatting. With a shared system runtime, count only the files
+that your package installs.
 
 ### When something looks wrong
 

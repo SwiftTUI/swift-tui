@@ -9,6 +9,13 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+## [1.0.0-alpha.3] - 2026-12-19
+
+The Linux terminal and default launchers use FoundationEssentials with Core
+1.0.0-alpha.4. The default launcher embeds its browser assets on Linux.
+Apps can keep their existing entry points. Update companion packages together,
+as described in the [migration guide](docs/MIGRATION-1.0-alpha.md).
+
 ## [1.0.0-alpha.2] - 2026-12-18
 
 The launcher now selects SwiftTUI Core 1.0.0-alpha.3 so apps and test
