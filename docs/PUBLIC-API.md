@@ -314,21 +314,42 @@ previous and current frames in a shared parent and the transaction's progress.
 The stroke-style `border` accepts an isolated layer shader for its drawn stroke.
 These are supported public CPU rendering contracts.
 
-## Action scopes and commands
+## Commands, drops and presentation
 
-The full ActionScope/commands surface is public:
+Declare keyboard commands on a scene. A view can publish an action with
+`.focusedValue` for its focus path or `.focusedSceneValue` for the active scene,
+including periods with no focused control. The focused value takes precedence.
+A modal presentation has its own active context.
 
-- `ActionScope` (with `AnyID`) and `CommandRegistry`.
-- `Panel<ID, Content>` plus `.panel(id:)` and `.panel()`.
-- `.keyCommand(...)` with shallowest-wins dispatch along the focus chain.
-  Modifier-less bindings are framework-reserved.
-- `.paletteCommand(...)`, contentless `.paletteSheet(...)`, and `.paletteStyle(...)`.
-  `PaletteStyleConfiguration` supplies opaque command identities, public pointer
-  routes, guarded activation, and coordinated dismissal.
-- `.toolbar()`, `.toolbarStyle(...)`, and `.toolbarItem(...)`.
-- `Scene` and the presentation modifiers (`.alert`, `.confirmationDialog`,
-  `.sheet`, `.fullScreenCover`, `.popover`, `.popoverTip`, `.toast`) conform
-  to `ActionScope`. Boolean and optional-item presentation state is owned by
+```swift
+WindowGroup { Workspace() }
+  .keyCommands { values in
+    if let save = values.saveDocument {
+      KeyCommand("Save", key: .character("s"), modifiers: .ctrl, action: save)
+    }
+  }
+```
+
+The app publishes its save action through a custom property on `FocusedValues`.
+A reusable
+`KeyCommands` type can read `@FocusedValue` in its `body`. The builder preserves
+declaration order across groups, conditions and loops. Duplicate shortcuts
+produce a diagnostic. The first declaration wins, even when disabled. Omit
+the command to release the shortcut. Bare function keys are supported.
+
+- Apply `.dropDestination` to any view. A located drop uses placed bounds
+  and can fall through to enclosing destinations. A path paste tries the
+  focused ancestry, then a single unambiguous destination chain. A refusal
+  leaves ordinary paste available.
+- Add `.paletteCommand` to any view. The nearest `.paletteSheet` collects
+  commands even while it is closed. Use `.paletteStyle` outside the sheet.
+  `PaletteStyleConfiguration` supplies opaque command identities, public
+  pointer routes, guarded activation and coordinated dismissal.
+- Wrap content in `ToolbarView { … }` to collect `.toolbarItem` contributions.
+  Apply `.toolbarStyle` to the host. Neither toolbar nor palette creates a
+  focus group. Use `.focusScope()` to group stops and
+  `.focusScope(containment: .sealed)` to suppress all stops in a subtree.
+- Boolean and optional-item presentation state is owned by
   the presenter. `onDismiss` observes committed teardown after the entry has
   left the rendered tree.
 - `EnvironmentValues.dismiss` (`DismissAction`) and `EnvironmentValues.isPresented`.
@@ -464,7 +485,7 @@ These migration-era APIs are no longer public:
   `TaskRegistration`, `LifecycleHandlerSnapshot`, and `LocalKeyEvent`.
 - The global hotkey seam — `HotkeyRegistry`, `HotkeyBinding`, and the
   keyboard-help compatibility APIs. Global, always-on key bindings are now bound
-  through the ActionScope commands surface. This removal does **not** include the
+  through scene keyboard commands. This removal does **not** include the
   focused-key `View.onKeyPress(_:perform:)` modifier, which is a separate,
   canonical API and remains part of the public surface.
 - The old public styling shims — `EnvironmentValues.theme` and the string-based

@@ -101,7 +101,6 @@ struct PerfGalleryTabSwitchView: View {
       Tab("[T5]", value: 5) { PerfGalleryTabBody(tab: 5, contentRows: contentRows) }
     }
     .tabViewStyle(.literalTabs)
-    .panel(id: "perf-tab-switch")
   }
 }
 

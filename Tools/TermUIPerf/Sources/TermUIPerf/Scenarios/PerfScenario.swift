@@ -517,6 +517,7 @@ public enum PerfScenarioRunner {
     scenario: any PerfScenario,
     options: PerfScenarioRunOptions,
     pointerInputCapabilities: PointerInputCapabilities = .cellOnly,
+    keyCommands: (@MainActor (FocusedValues) -> KeyCommandSet)? = nil,
     @ViewBuilder content: @escaping @MainActor () -> Content,
     drive: @escaping @MainActor (PerfScenarioDriver) async throws -> [PerfEventRecord]
   ) async throws -> PerfScenarioRunResult {
@@ -554,7 +555,13 @@ public enum PerfScenarioRunner {
     let scene = WindowGroup(scenario.name.rawValue) {
       content()
     }
-    guard let selection = collectWindowSceneSelections(from: scene).first else {
+    let selections =
+      if let keyCommands {
+        collectWindowSceneSelections(from: scene.keyCommands(keyCommands))
+      } else {
+        collectWindowSceneSelections(from: scene)
+      }
+    guard let selection = selections.first else {
       throw PerfScenarioError.noWindowScene(scenario.name.rawValue)
     }
 

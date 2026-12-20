@@ -146,7 +146,6 @@ private struct PerfExampleAppShellView: View {
       }
     }
     .padding(1)
-    .panel(id: "perf-app-shell")
     .sheet("Save", isPresented: $savePresented) {
       VStack(alignment: .leading, spacing: 1) {
         Text("Save sheet body")

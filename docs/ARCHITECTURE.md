@@ -712,7 +712,7 @@ that selection into the coordinator host. No surface-kind or body-mode switch
 crosses the host boundary. Alert and confirmation share PromptStyle; cover and
 popover have independent value-style families. Boolean and item sheet
 declarations both resolve SheetStyle. Coordinators retain focus, modal policy,
-stacking, Escape, action scopes, and committed dismissal observers.
+stacking, Escape, focus isolation and committed dismissal observers.
 Painting and Escape share cross-family visible activation order, and the topmost
 modal suppresses routes in all earlier surfaces. Queued prompts retain FIFO
 admission order; promotion mints a new visible activation ordinal, checkpointed
@@ -749,7 +749,7 @@ Sources/
                        Input (text controls, key presses), Stacks, Layout,
                        State, Focus, Gestures, Collections, Modifiers,
                        NavigationViews, TabViews, Presentation, ScrollView, Shapes,
-                       Animation, Environment, GeometryReading, ActionScopes,
+                       Animation, Environment, GeometryReading, Commands,
                        Support
   SwiftTUIRuntime/     RunLoop, Rendering, Scenes, Terminal, Host, HostWire,
                        Lifecycle, Input, Accessibility, Configuration, Diagnostics,
@@ -1267,8 +1267,10 @@ uses honest isolation or `Synchronization` primitives.
 - **Host** — a terminal or browser page that shows a committed
   frame. [HOSTS-AND-PLATFORMS.md](HOSTS-AND-PLATFORMS.md) says
   which repository holds the code of each host.
-- **Action scope** — a node in the focus chain that can own key commands,
-  palette commands, and toolbar items (`ActionScope`).
+- **Scene commands** — a window evaluates `KeyCommandsBuilder` with its active
+  focused values and uses the same winning shortcuts for dispatch and browser
+  capture. The nearest toolbar or palette host consumes its own ordered view
+  preferences. Drop destinations use placed geometry and focus ancestry.
 - **Publication** — the act of committing graph-recorded runtime registrations
   to the live dispatch registries after resolve.
 - **Fingerprint** — a registration projection that supports equality. SwiftTUI

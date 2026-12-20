@@ -132,7 +132,6 @@ private struct PerfFileBrowserView: View {
         .foregroundStyle(.separator)
     }
     .padding(1)
-    .panel(id: "perf-file-browser")
   }
 
   private func columnView(_ column: Int) -> some View {

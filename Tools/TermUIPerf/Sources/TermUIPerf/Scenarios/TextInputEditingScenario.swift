@@ -144,6 +144,5 @@ private struct PerfTextEditingView: View {
       }
     }
     .padding(1)
-    .panel(id: "perf-text-editing")
   }
 }

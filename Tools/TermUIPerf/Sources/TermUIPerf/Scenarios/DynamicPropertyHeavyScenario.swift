@@ -30,7 +30,8 @@ public struct DynamicPropertyHeavyScenario: PerfScenario {
   public func run(options: PerfScenarioRunOptions) async throws -> PerfScenarioRunResult {
     try await PerfScenarioRunner.runWindow(
       scenario: self,
-      options: options
+      options: options,
+      keyCommands: dynamicPropertyCommands
     ) {
       PerfDynamicPropertyHeavyView(rowCount: Self.rowCount)
     } drive: { driver in
@@ -76,19 +77,33 @@ struct PerfDynamicPropertyHeavyView: View {
   @State private var phase = 0
 
   var body: some View {
-    Panel(id: "perf-dynamic-property-heavy") {
-      VStack(alignment: .leading, spacing: 0) {
-        Text("dynamic phase \(phase)")
-        Text("ctrl-a advances")
-        ForEach(0..<rowCount, id: \.self) { row in
-          PerfDynamicPropertyRow(index: row)
-        }
+    VStack(alignment: .leading, spacing: 0) {
+      Text("dynamic phase \(phase)")
+      Text("ctrl-a advances")
+      ForEach(0..<rowCount, id: \.self) { row in
+        PerfDynamicPropertyRow(index: row)
       }
-      .padding(1)
     }
-    .keyCommand("Advance dynamic phase", key: .character("a"), modifiers: .ctrl) {
-      phase += 1
-    }
+    .padding(1)
+    .focusedSceneValue(\.advanceDynamicPhase, { phase += 1 })
+  }
+}
+
+private enum AdvanceDynamicPhaseKey: FocusedValueKey {
+  typealias Value = @MainActor @Sendable () -> Void
+}
+
+extension FocusedValues {
+  fileprivate var advanceDynamicPhase: AdvanceDynamicPhaseKey.Value? {
+    get { self[AdvanceDynamicPhaseKey.self] }
+    set { self[AdvanceDynamicPhaseKey.self] = newValue }
+  }
+}
+
+@MainActor @KeyCommandsBuilder
+private func dynamicPropertyCommands(_ values: FocusedValues) -> KeyCommandSet {
+  if let advance = values.advanceDynamicPhase {
+    KeyCommand("Advance dynamic phase", key: .character("a"), modifiers: .ctrl, action: advance)
   }
 }
 

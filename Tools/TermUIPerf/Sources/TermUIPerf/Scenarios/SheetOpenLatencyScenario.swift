@@ -191,7 +191,6 @@ private struct PerfSheetLatencyProbeView: View {
     } else {
       background
         // A command palette: dropdown chrome (a top strip), `backdropOpacity: 0`.
-        .panel(id: "palette-host")
         // The palette is contentless since control-style A5: the
         // framework renders the absorbed commands, so this arm now
         // measures the framework's own palette body rather than the

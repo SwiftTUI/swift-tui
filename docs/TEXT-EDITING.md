@@ -161,7 +161,7 @@ Apply `.textEditingKeymap(editing)` to the control or its container.
 chord. The last definition wins. `removingOverride` restores the base
 entry. `.passThrough` lets routing continue, `.consume` handles the key
 without editing. `.empty` keeps plain committed text, paste and IME input.
-Scoped `.keyCommand` registrations and outer `.onKeyPress` handlers keep
+Scene `.keyCommands` declarations and outer `.onKeyPress` handlers keep
 their precedence. Changing the map preserves the editor's history.
 
 ### Migrating from earlier releases
