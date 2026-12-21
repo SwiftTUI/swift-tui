@@ -55,7 +55,7 @@ let packageDependencies: [Package.Dependency] = [
     url: "https://github.com/swiftlang/swift-docc-plugin.git",
     from: "1.5.0"
   ),
-  .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.5"),
+  .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.6"),
   .package(
     url: "https://github.com/apple/swift-argument-parser.git",
     // Re-exported by SwiftTUIArguments. The OptionsApp fixture builds at this floor.

@@ -1,10 +1,10 @@
-# Migrating to 1.0.0-alpha.4
+# Migrating to 1.0.0-alpha.5
 
 An app that uses only `import SwiftTUI` keeps its product, import and `@main`.
 Pin the launcher exactly. SwiftPM resolves the matching core transitively.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.4")
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.5")
 ```
 
 Libraries using any of the following products must change the provider in Package.swift.
@@ -18,18 +18,46 @@ Keep each Swift import unchanged.
 For example, a view library declares the following dependency and target product.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.5")
+.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.6")
 // In target.dependencies
 .product(name: "SwiftTUIViews", package: "swift-tui-core")
 ```
 
 Declare both packages when a target names products from both rows. Remove stale branch
-requirements and resolve the whole graph together. Launcher 1.0.0-alpha.4
-requires exactly core 1.0.0-alpha.5. Update Charts, Effects, Transitions
-and Terminal View to 1.0.0-alpha.4 if your app uses them. Launcher alpha.3 selects
-Core alpha.4 and launcher alpha.2 selects Core alpha.3. Both support macOS 26.
-Launcher alpha.1 needs macOS 27.
+requirements and resolve the whole graph together. Launcher 1.0.0-alpha.5
+requires exactly core 1.0.0-alpha.6. Update Charts, Effects, Transitions
+and Terminal View to 1.0.0-alpha.5 if your app uses them. Launchers alpha.4,
+alpha.3 and alpha.2 select Core alpha.5, alpha.4 and alpha.3 respectively.
+All three support macOS 26. Launcher alpha.1 needs macOS 27.
 Rebuild apps and tests with Swift 6.4.3 after updating the pins.
+
+## Moving from launcher alpha.4
+
+Existing sheets, popovers, alerts and confirmation dialogs need no source changes.
+Launcher alpha.5 brings in Core alpha.6, which adds `.presentation` for custom
+surfaces. For example, this inspector leaves the editor available and closes
+on Escape or a press outside the panel.
+
+```swift
+struct EditorTools: View {
+  @State private var inspecting = false
+
+  var body: some View {
+    Button("Inspect") { inspecting = true }
+      .presentation(
+        "Inspector", isPresented: $inspecting,
+        layout: .container(pinned: [.trailing, .vertical], width: .cells(28)),
+        interaction: .modeless, dismissOn: [.escape, .outsidePress]
+      ) {
+        Button("Close inspector") { inspecting = false }
+      }
+  }
+}
+```
+
+Choose `.modal` to keep focus inside the panel or `.passive` for a status
+message that lets input pass through. Use the `item:` overload when the
+presented content depends on a selection.
 
 ## Moving from launcher alpha.3
 

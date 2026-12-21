@@ -9,6 +9,15 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+## [1.0.0-alpha.5] - 2026-12-21
+
+The launcher and TermUIPerf now use Core 1.0.0-alpha.6. Its new
+`.presentation` modifier lets you position a custom surface and choose modal,
+modeless or passive interaction. Existing sheets, popovers, alerts and
+confirmation dialogs keep their APIs. See the
+[migration guide](docs/MIGRATION-1.0-alpha.md) for an inspector example and
+matching package versions.
+
 ## [1.0.0-alpha.4] - 2026-12-21
 
 The launcher and performance tools now use Core 1.0.0-alpha.5. Move keyboard
