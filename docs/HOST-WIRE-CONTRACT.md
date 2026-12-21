@@ -860,20 +860,21 @@ that host policy.
 
 ## Source anchors
 
-The principal Swift sources for this contract are:
+The principal Swift sources for this contract live in the
+[core package](https://github.com/SwiftTUI/swift-tui-core/tree/1.0.0-alpha.1):
 
-- `Sources/SwiftTUIRuntime/HostWire/HostWireSchema.swift`
-- `Sources/SwiftTUIRuntime/HostWire/HostWireCapabilities.swift`
-- `Sources/SwiftTUIRuntime/HostWire/HostWireFrameModel.swift`
-- `Sources/SwiftTUIRuntime/HostWire/HostWireStyleTable.swift`
-- `Sources/SwiftTUIRuntime/HostWire/HostWireBudget.swift`
-- `Sources/SwiftTUIRuntime/HostWire/HostWireFrameEncoder.swift`
-- `Sources/SwiftTUIRuntime/HostWire/HostWireImageEncoder.swift`
-- `Platforms/WASI/Sources/WASIHostWireBridge/HostWireInputParser.swift`
-- `Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift`
-- `Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketHostWireTransport.swift`
-- `Platforms/WebHost/Sources/SwiftTUIWebHost/WebHostServer.swift`
-- `Sources/SwiftTUICore/Commit/HostDamage.swift`
+- [`Sources/SwiftTUIRuntime/HostWire/HostWireSchema.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Sources/SwiftTUIRuntime/HostWire/HostWireSchema.swift)
+- [`Sources/SwiftTUIRuntime/HostWire/HostWireCapabilities.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Sources/SwiftTUIRuntime/HostWire/HostWireCapabilities.swift)
+- [`Sources/SwiftTUIRuntime/HostWire/HostWireFrameModel.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Sources/SwiftTUIRuntime/HostWire/HostWireFrameModel.swift)
+- [`Sources/SwiftTUIRuntime/HostWire/HostWireStyleTable.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Sources/SwiftTUIRuntime/HostWire/HostWireStyleTable.swift)
+- [`Sources/SwiftTUIRuntime/HostWire/HostWireBudget.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Sources/SwiftTUIRuntime/HostWire/HostWireBudget.swift)
+- [`Sources/SwiftTUIRuntime/HostWire/HostWireFrameEncoder.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Sources/SwiftTUIRuntime/HostWire/HostWireFrameEncoder.swift)
+- [`Sources/SwiftTUIRuntime/HostWire/HostWireImageEncoder.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Sources/SwiftTUIRuntime/HostWire/HostWireImageEncoder.swift)
+- [`Platforms/WASI/Sources/WASIHostWireBridge/HostWireInputParser.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Platforms/WASI/Sources/WASIHostWireBridge/HostWireInputParser.swift)
+- [`Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Platforms/WASI/Sources/WASIHostWireBridge/HostWireTransport.swift)
+- [`Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketHostWireTransport.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Platforms/WebHost/Sources/SwiftTUIWebHost/WebSocketHostWireTransport.swift)
+- [`Platforms/WebHost/Sources/SwiftTUIWebHost/WebHostServer.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Platforms/WebHost/Sources/SwiftTUIWebHost/WebHostServer.swift)
+- [`Sources/SwiftTUICore/Commit/HostDamage.swift`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.1/Sources/SwiftTUICore/Commit/HostDamage.swift)
 
 The web package owns the browser decoder in
 `swift-tui-web/packages/web/src/HostWireTransport.ts`. Its
