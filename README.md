@@ -30,14 +30,14 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 
 **macOS compatibility for this alpha**
 
-Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.3` resolves
-SwiftTUI Core `1.0.0-alpha.4` automatically. When upgrading, update
+Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.4` resolves
+SwiftTUI Core `1.0.0-alpha.5` automatically. When upgrading, update
 any direct core and companion package pins together and rebuild the app
 and its tests. See the [migration guide](docs/MIGRATION-1.0-alpha.md).
 
 ## The counter
 
-The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.3/counter).
+The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.4/counter).
 
 ```swift
 import SwiftTUI
@@ -104,8 +104,8 @@ For the terminal counter, add both packages and their products, then run `swift 
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.3"),
-.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.3"),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.4"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.4"),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),
 .product(name: "SwiftTUIEffects", package: "swift-tui-effects"),

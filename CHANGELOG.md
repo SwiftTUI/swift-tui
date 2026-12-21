@@ -9,6 +9,13 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+## [1.0.0-alpha.4] - 2026-12-21
+
+The launcher and performance tools now use Core 1.0.0-alpha.5. Move keyboard
+commands to the scene and use dedicated toolbar and palette hosts. The
+[migration guide](docs/MIGRATION-1.0-alpha.md) covers focus and drop handling
+and the matching companion versions.
+
 ## [1.0.0-alpha.3] - 2026-12-19
 
 The Linux terminal and default launchers use FoundationEssentials with Core
