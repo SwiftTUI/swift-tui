@@ -9,6 +9,15 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+## [1.0.0-alpha.6] - 2026-12-23
+
+The launcher and TermUIPerf select Core 1.0.0-alpha.7. Apps can persist
+preferences with `@AppStorage`, keep per-scene values with `@SceneStorage`
+and animate paging and wheel input with `.scrollInputAnimation(_:)`.
+WebHost now respects an explicit request for port 9123. See the
+[migration guide](docs/MIGRATION-1.0-alpha.md) for port selection and
+matching companion versions.
+
 ## [1.0.0-alpha.5] - 2026-12-21
 
 The launcher and TermUIPerf now use Core 1.0.0-alpha.6. Its new
