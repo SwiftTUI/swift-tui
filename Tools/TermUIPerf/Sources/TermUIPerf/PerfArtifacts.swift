@@ -184,11 +184,13 @@ public struct PerfCPUSample: Codable, Equatable, Sendable {
     case estimatedCPUPercent = "estimated_cpu_percent"
   }
 
+  /// Rebase only the timestamp. Preserve CPU and wall deltas as measured by
+  /// the sampler, even when a warm process has already run earlier scenarios.
   /// Maps a sample from the shared `SwiftTUIProfiling.CPUSampler` into the
   /// perf artifact DTO (dropping the resident-size field the artifacts omit).
-  public init(from sample: CPUSample) {
+  public init(from sample: CPUSample, uptimeOffset: Double) {
     self.init(
-      timestampSeconds: sample.timestampSeconds,
+      timestampSeconds: sample.timestampSeconds + uptimeOffset,
       userCPUSeconds: sample.userCPUSeconds,
       systemCPUSeconds: sample.systemCPUSeconds,
       totalCPUSeconds: sample.totalCPUSeconds,

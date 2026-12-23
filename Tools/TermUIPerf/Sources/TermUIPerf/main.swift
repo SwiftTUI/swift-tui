@@ -11,7 +11,7 @@ import Foundation
 do {
   try await run(arguments: Array(CommandLine.arguments.dropFirst()))
 } catch {
-  FileHandle.standardError.writeLine("error: \(error)")
+  FileHandle.standardError.writeLine("error: \(terminalField(String(describing: error)))")
   exit(64)
 }
 
@@ -40,14 +40,14 @@ private func run(arguments: [String]) async throws {
   case .bench(let config):
     let outcome = try await BenchCommand.run(config)
     print(BenchCommand.format(outcome.report))
-    print("report: \(outcome.reportURL.path)")
+    print("report: \(terminalField(outcome.reportURL.path))")
     if !outcome.report.ratchetPassed {
       exit(1)
     }
   case .run(let config):
     let outcome = try await RunCommand.run(config)
     for result in outcome.perIteration {
-      print(result.runDirectory.path)
+      print(terminalField(result.runDirectory.path))
     }
     for aggregate in outcome.aggregates {
       print(AggregateReducer.format(aggregate))

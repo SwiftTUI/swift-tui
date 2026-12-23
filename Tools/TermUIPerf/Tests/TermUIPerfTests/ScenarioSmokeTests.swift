@@ -89,6 +89,34 @@ struct ScenarioSmokeTests {
     #expect(fileExists("summary.json", in: result.runDirectory))
   }
 
+  @Test("CPU samples share the dispatch and presentation clock across runs")
+  @MainActor
+  func cpuSampleClock() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    // No post-drive idle period. One sample interval covers startup and shutdown.
+    for _ in 0..<2 {
+      let result = try await GalleryAnimationClickScenario().run(
+        options: .init(
+          renderMode: .sync, iterations: 1, artifactRoot: root,
+          cpuSampleInterval: .milliseconds(250), memoryIdleWindow: .zero))
+      let event = try #require(result.events.first)
+      let end = try #require(event.finalSettledTimeSeconds)
+      let cpu = try String(
+        contentsOf: result.runDirectory.appendingPathComponent("cpu.tsv"),
+        encoding: .utf8)
+      let rows = cpu.split(separator: "\n").dropFirst()
+      try #require(!rows.isEmpty)
+      #expect(rows.count == result.cpuSamples.count)
+      for row in rows {
+        let field = try #require(row.split(separator: "\t").first)
+        let timestamp = try #require(Double(field))
+        #expect(timestamp >= event.dispatchTimeSeconds - 0.250)
+        #expect(timestamp <= end + 0.250)
+      }
+    }
+  }
+
   @Test("app-shell closes its menu and sheet before toggling the inspector")
   @MainActor
   func appShellCompletesEveryInteraction() async throws {

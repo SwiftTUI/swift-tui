@@ -173,8 +173,13 @@ public enum BenchCommand {
       ?? PerfBenchBaseline.defaultLocation()
     // A missing baseline file is an empty baseline: every ratcheted counter
     // reads `new` and the run fails until `--update-baseline` seeds it.
-    var baseline =
-      (try? PerfBenchBaseline.load(from: baselineURL)) ?? PerfBenchBaseline()
+    var baseline: PerfBenchBaseline
+    do {
+      baseline = try PerfBenchBaseline.load(from: baselineURL)
+    } catch CocoaError.fileReadNoSuchFile {
+      // recovery-ok: a first run can seed a missing baseline. Invalid files must fail.
+      baseline = PerfBenchBaseline()
+    }
 
     var memberReports: [PerfBenchMemberReport] = []
     var provenance: PerfRunMetadata?
@@ -321,7 +326,7 @@ public enum BenchCommand {
       if !report.ratchetPassed {
         for row in report.ratchet where !row.passed {
           lines.append(
-            "  - \(row.scenario)/\(row.lane)/\(row.counter): \(row.verdict.rawValue)"
+            "  - \(row.terminalName): \(row.verdict.rawValue)"
           )
         }
         lines.append(

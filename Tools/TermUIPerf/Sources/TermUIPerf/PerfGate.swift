@@ -148,7 +148,7 @@ extension CompareCommand {
     }
     var lines = ["gate: FAIL"]
     for failure in outcome.failures {
-      lines.append("  - \(failure.metric): \(failure.reason)")
+      lines.append("  - \(terminalField(failure.metric)): \(terminalField(failure.reason))")
     }
     return lines.joined(separator: "\n")
   }

@@ -581,6 +581,10 @@ public enum PerfScenarioRunner {
     let startedAt = timestampString()
     let memorySampler = PerfMemorySampler()
     var events: [PerfEventRecord] = []
+    // The sampler measures seconds from its own epoch. Pair a fresh reading
+    // with the event and presentation clock just before this run starts.
+    let cpuAnchor = try CPUSampler.readCurrentUsage()
+    let uptimeOffset = monotonicSeconds() - cpuAnchor.timestampSeconds
     let cpuReadings = try await CPUSampler.collect(interval: options.cpuSampleInterval) {
       @MainActor in
       let runTask = Task { @MainActor in
@@ -620,7 +624,7 @@ public enum PerfScenarioRunner {
         throw error
       }
     }
-    let cpuSamples = cpuReadings.map(PerfCPUSample.init(from:))
+    let cpuSamples = cpuReadings.map { PerfCPUSample(from: $0, uptimeOffset: uptimeOffset) }
 
     let metadata = PerfRunMetadata(
       gitSHA: gitSHA(),

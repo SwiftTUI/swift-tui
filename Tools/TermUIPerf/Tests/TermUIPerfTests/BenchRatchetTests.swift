@@ -29,6 +29,27 @@ struct BenchRatchetTests {
     #expect(decoded.platformOverrides.isEmpty)
   }
 
+  @Test("an unrepresentable ratchet difference fails before the benchmark runs")
+  @MainActor
+  func invalidBaseline() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let url = root.appendingPathComponent("invalid.json")
+    for tolerance in [0, 1] {
+      var baseline = PerfBenchBaseline()
+      baseline.setEntries(
+        ["work": .init(value: .min, tolerance: tolerance)],
+        configuration: "debug", scenario: "s", lane: "cold")
+      try baseline.write(to: url)
+      let config = PerfBenchConfig(
+        artifactsRoot: root.path, coldIterations: 4,
+        members: [.benchDeepGrid], skipWarm: true, baselinePath: url.path)
+      await #expect(throws: InvalidPerfCount(name: "work", value: .min)) {
+        try await BenchCommand.run(config)
+      }
+    }
+  }
+
   @Test("ratchet verdicts: ok, tolerance, regressed, improved, new, stale")
   func ratchetVerdicts() {
     let baseline: [String: PerfBenchBaselineEntry] = [

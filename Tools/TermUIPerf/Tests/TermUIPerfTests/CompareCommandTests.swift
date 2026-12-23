@@ -127,6 +127,75 @@ struct CompareCommandTests {
     #expect(comparison.classification == .latencyWinWithCPUCost)
   }
 
+  @Test("summary files reject negative frame counts and work counters before differencing")
+  func invalidCounts() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let base = root.appendingPathComponent("base")
+    let candidate = root.appendingPathComponent("candidate")
+    try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    try FileManager.default.createDirectory(at: candidate, withIntermediateDirectories: true)
+    var record = summary(latencyValues: [], cpuSeconds: 0, mode: "sync")
+    record.diagnosticFrameCount = .max
+    record.deterministicCounters = .init(answeredInputs: .max)
+    try write(record, to: candidate)
+    record.diagnosticFrameCount = -1
+    try write(record, to: base)
+    #expect(throws: InvalidPerfCount(name: "diagnostic_frame_count", value: -1)) {
+      try CompareCommand.compare(baseRunDirectory: base, candidateRunDirectory: candidate)
+    }
+    record.diagnosticFrameCount = 0
+    record.deterministicCounters?.answeredInputs = -1
+    try write(record, to: base)
+    #expect(throws: InvalidPerfCount(name: "answered_inputs", value: -1)) {
+      try CompareCommand.compare(baseRunDirectory: base, candidateRunDirectory: candidate)
+    }
+    record.deterministicCounters?.answeredInputs = 0
+    try write(record, to: base)
+    let result = try CompareCommand.compare(
+      baseRunDirectory: base, candidateRunDirectory: candidate)
+    #expect(result.diagnosticFrameCountDelta == Int.max)
+    #expect(
+      result.deterministicCounterDeltas.first { $0.name == "answered_inputs" }?.delta == Int.max)
+  }
+
+  @Test("artifact text cannot issue terminal commands or inject extra log lines")
+  func terminalControls() throws {
+    let name = "雪🌻\u{1b}]0;x\u{7}\r\n\t\u{9b}\u{7f}\u{2028}"
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    var record = summary(latencyValues: [], cpuSeconds: 0, mode: name)
+    record.scenario = name
+    try write(record, to: root)
+    let result = try CompareCommand.compare(baseRunDirectory: root, candidateRunDirectory: root)
+    #expect(result.base.scenario == name)
+    let aggregate = AggregateComparison(
+      scenario: name,
+      metrics: [
+        .init(
+          metric: name, baseMedian: 0, candidateMedian: 1, delta: 1, noiseBand: 0,
+          verdict: .real)
+      ])
+    let failed = CompareCommand.evaluateGate(aggregate, requireImprovement: [name])
+    #expect(!failed.passed)
+    let ratchet = BenchRatchet.evaluate(
+      current: [:], baseline: [name: .init(value: 1)],
+      scenario: "test", lane: "cold")
+    let escaped = #"雪🌻\u{1b}]0;x\u{7}\u{d}\u{a}\u{9}\u{9b}\u{7f}\u{2028}"#
+    for output in [
+      CompareCommand.format(result), CompareCommand.format(aggregate),
+      CompareCommand.formatGate(failed), BenchRatchet.format(ratchet),
+      PerfCompareError.mixedBuildConfiguration(base: name, candidate: "release").description,
+    ] {
+      #expect(output.contains(escaped))
+      #expect(
+        !output.unicodeScalars.contains {
+          $0.value != 10 && ($0.value < 32 || (127...159).contains($0.value))
+        })
+    }
+  }
+
   private func summary(
     latencyValues: [Double],
     cpuSeconds: Double,

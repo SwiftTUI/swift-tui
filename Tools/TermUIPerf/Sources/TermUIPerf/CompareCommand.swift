@@ -1,5 +1,31 @@
 import Foundation
 
+/// Render a single artifact field on one terminal line. Keep the raw string
+/// for matching, gate decisions and JSON, including ordinary Unicode.
+func terminalField(_ value: String) -> String {
+  var result = ""
+  for scalar in value.unicodeScalars {
+    switch scalar.value {
+    case 0...31, 127...159, 0x2028, 0x2029:
+      result += "\\u{\(String(scalar.value, radix: 16))}"
+    default:
+      result.unicodeScalars.append(scalar)
+    }
+  }
+  return result
+}
+
+/// Counts are nonnegative. For any two such Int values, both the difference
+/// and its magnitude fit in Int, including at the two ends of the range.
+struct InvalidPerfCount: Error, Equatable, CustomStringConvertible {
+  let name: String
+  let value: Int
+
+  var description: String {
+    "expected a nonnegative count for \(terminalField(name)), got \(value)."
+  }
+}
+
 public enum CompareClassification: String, Codable, Equatable, Sendable {
   case clearWin = "clear win"
   case latencyWinWithCPUCost = "latency win with CPU cost"
@@ -77,8 +103,8 @@ public enum PerfCompareError: Error, Equatable, CustomStringConvertible {
         + "SWIFTTUI_PERF_EMISSION setting."
     case .mixedBuildConfiguration(let base, let candidate):
       return
-        "cannot compare across build configurations (base \(base), candidate "
-        + "\(candidate)). Optimization decides what is specialized and "
+        "cannot compare across build configurations (base \(terminalField(base)), candidate "
+        + "\(terminalField(candidate))). Optimization decides what is specialized and "
         + "inlined; rerun both sides with the same `swift run -c` setting."
     }
   }
@@ -224,16 +250,17 @@ public enum CompareCommand {
     let base = counter.base.map(String.init) ?? "-"
     let candidate = counter.candidate.map(String.init) ?? "-"
     guard let delta = counter.delta else {
-      return "\(counter.name): \(base) -> \(candidate) (one-sided: counter missing on one run)"
+      return
+        "\(terminalField(counter.name)): \(base) -> \(candidate) (one-sided: counter missing on one run)"
     }
-    return "\(counter.name): \(base) -> \(candidate) (\(formatSigned(delta)))"
+    return "\(terminalField(counter.name)): \(base) -> \(candidate) (\(formatSigned(delta)))"
   }
 
   private static func formatHeadline(_ comparison: SummaryComparison) -> String {
     """
-    scenario: \(comparison.base.scenario)
-    base mode: \(comparison.base.renderMode)
-    candidate mode: \(comparison.candidate.renderMode)
+    scenario: \(terminalField(comparison.base.scenario))
+    base mode: \(terminalField(comparison.base.renderMode))
+    candidate mode: \(terminalField(comparison.candidate.renderMode))
     classification: \(comparison.classification.rawValue)
     input latency p50 ms: \(format(comparison.base.inputToPresentLatencyMs.p50)) -> \(format(comparison.candidate.inputToPresentLatencyMs.p50)) (\(formatDelta(comparison.inputLatencyP50Delta)))
     input latency p95 ms: \(format(comparison.base.inputToPresentLatencyMs.p95)) -> \(format(comparison.candidate.inputToPresentLatencyMs.p95)) (\(formatDelta(comparison.inputLatencyP95Delta)))
@@ -258,7 +285,20 @@ public enum CompareCommand {
       ? runDirectory
       : runDirectory.appendingPathComponent("summary.json")
     let data = try Data(contentsOf: summaryURL)
-    return try JSONDecoder().decode(PerfSummary.self, from: data)
+    let summary = try JSONDecoder().decode(PerfSummary.self, from: data)
+    let counts = [
+      ("diagnostic_frame_count", summary.diagnosticFrameCount),
+      ("elided_frame_count", summary.elidedFrameCount),
+      ("cancelled_frame_count", summary.cancelledFrameCount),
+      ("completed_drop_count", summary.completedDropCount),
+      ("custom_layout_fallback_count", summary.customLayoutFallbackCount),
+      ("layout_dependent_main_actor_fallback_count", summary.layoutDependentMainActorFallbackCount),
+    ]
+    for (name, value) in counts + (summary.deterministicCounters?.orderedEntries ?? [])
+    where value < 0 {
+      throw InvalidPerfCount(name: name, value: value)
+    }
+    return summary
   }
 
   private static func classify(

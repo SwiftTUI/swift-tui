@@ -20,13 +20,16 @@ public struct PerfBenchBaselineEntry: Codable, Equatable, Sendable {
   public init(from decoder: Decoder) throws {
     if let bare = try? decoder.singleValueContainer().decode(Int.self) {
       self.init(value: bare)
-      return
+    } else {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+      self.init(
+        value: try container.decode(Int.self, forKey: .value),
+        tolerance: try container.decodeIfPresent(Int.self, forKey: .tolerance) ?? 0
+      )
     }
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-    self.init(
-      value: try container.decode(Int.self, forKey: .value),
-      tolerance: try container.decodeIfPresent(Int.self, forKey: .tolerance) ?? 0
-    )
+    let counter = decoder.codingPath.last?.stringValue ?? "baseline"
+    guard value >= 0 else { throw InvalidPerfCount(name: counter, value: value) }
+    guard tolerance >= 0 else { throw InvalidPerfCount(name: "tolerance", value: tolerance) }
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -170,6 +173,10 @@ public struct PerfBenchRatchetRow: Codable, Equatable, Sendable {
     self.verdict = verdict
   }
 
+  var terminalName: String {
+    "\(terminalField(scenario))/\(terminalField(lane))/\(terminalField(counter))"
+  }
+
   public var passed: Bool {
     verdict == .ok
   }
@@ -309,7 +316,7 @@ public enum BenchRatchet {
       }
       let tolerance = row.tolerance > 0 ? " (tolerance \(row.tolerance))" : ""
       lines.append(
-        "  \(row.scenario)/\(row.lane)/\(row.counter): "
+        "  \(row.terminalName): "
           + "\(baseline) | \(current) | \(delta) | \(row.verdict.rawValue)\(tolerance)"
       )
     }

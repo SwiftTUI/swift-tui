@@ -129,53 +129,54 @@ extension CompareCommand {
     sigma: Double = defaultNoiseSigma,
     aaEnvelope: PerfAAEnvelope? = nil
   ) -> AggregateComparison {
-    let metrics = [
-      metricComparison(
-        "total CPU seconds", base.totalCPUSeconds, candidate.totalCPUSeconds, sigma),
-      metricComparison(
-        "committed frames", base.committedFrameCount, candidate.committedFrameCount, sigma),
-      metricComparison(
-        "diagnostic frames", base.diagnosticFrameCount, candidate.diagnosticFrameCount, sigma),
-      metricComparison(
-        "elided frames", base.elidedFrameCount, candidate.elidedFrameCount, sigma),
-      metricComparison(
-        "cancelled frames", base.cancelledFrameCount, candidate.cancelledFrameCount, sigma),
-      metricComparison(
-        "completed drops", base.completedDropCount, candidate.completedDropCount, sigma),
-      metricComparison(
-        "CPU seconds/frame", base.cpuSecondsPerCommittedFrame,
-        candidate.cpuSecondsPerCommittedFrame, sigma),
-      metricComparison(
-        "CPU seconds/diagnostic frame", base.cpuSecondsPerDiagnosticFrame,
-        candidate.cpuSecondsPerDiagnosticFrame, sigma),
-      metricComparison(
-        "input latency p95 ms", base.inputToPresentLatencyP95Ms,
-        candidate.inputToPresentLatencyP95Ms, sigma),
-      metricComparison(
-        "frame interval p50 ms", base.frameIntervalP50Ms, candidate.frameIntervalP50Ms, sigma),
-      metricComparison(
-        "input to commit p50 ms", base.inputToCommitP50Ms, candidate.inputToCommitP50Ms, sigma),
-      metricComparison(
-        "input to commit p95 ms", base.inputToCommitP95Ms, candidate.inputToCommitP95Ms, sigma),
-      metricComparison(
-        "input to commit p99 ms", base.inputToCommitP99Ms, candidate.inputToCommitP99Ms, sigma),
-      metricComparison(
-        "present bytes/moving frame", base.presentBytesPerMovingFrameMedian,
-        candidate.presentBytesPerMovingFrameMedian, sigma),
-      // Explanatory, not a target: these two say whether a milliseconds delta
-      // came from doing more work or from the same work costing more. A run
-      // that armed the probes on only one side surfaces as `oneSided`, which
-      // is the honest reading — not a regression.
-      metricComparison(
-        "realized rows/moving frame", base.realizedRowsPerMovingFrameMedian,
-        candidate.realizedRowsPerMovingFrameMedian, sigma),
-      metricComparison(
-        "list layout derivations/moving frame",
-        base.listLayoutDerivationsPerMovingFrameMedian,
-        candidate.listLayoutDerivationsPerMovingFrameMedian, sigma),
-      metricComparison(
-        "pipeline p50 ms", base.pipelineP50Ms, candidate.pipelineP50Ms, sigma),
-    ]
+    let metrics =
+      [
+        metricComparison(
+          "total CPU seconds", base.totalCPUSeconds, candidate.totalCPUSeconds, sigma),
+        metricComparison(
+          "committed frames", base.committedFrameCount, candidate.committedFrameCount, sigma),
+        metricComparison(
+          "diagnostic frames", base.diagnosticFrameCount, candidate.diagnosticFrameCount, sigma),
+        metricComparison(
+          "elided frames", base.elidedFrameCount, candidate.elidedFrameCount, sigma),
+        metricComparison(
+          "cancelled frames", base.cancelledFrameCount, candidate.cancelledFrameCount, sigma),
+        metricComparison(
+          "completed drops", base.completedDropCount, candidate.completedDropCount, sigma),
+        metricComparison(
+          "CPU seconds/frame", base.cpuSecondsPerCommittedFrame,
+          candidate.cpuSecondsPerCommittedFrame, sigma),
+        metricComparison(
+          "CPU seconds/diagnostic frame", base.cpuSecondsPerDiagnosticFrame,
+          candidate.cpuSecondsPerDiagnosticFrame, sigma),
+        metricComparison(
+          "input latency p95 ms", base.inputToPresentLatencyP95Ms,
+          candidate.inputToPresentLatencyP95Ms, sigma),
+        metricComparison(
+          "frame interval p50 ms", base.frameIntervalP50Ms, candidate.frameIntervalP50Ms, sigma),
+        metricComparison(
+          "input to commit p50 ms", base.inputToCommitP50Ms, candidate.inputToCommitP50Ms, sigma),
+        metricComparison(
+          "input to commit p95 ms", base.inputToCommitP95Ms, candidate.inputToCommitP95Ms, sigma),
+        metricComparison(
+          "input to commit p99 ms", base.inputToCommitP99Ms, candidate.inputToCommitP99Ms, sigma),
+        metricComparison(
+          "present bytes/moving frame", base.presentBytesPerMovingFrameMedian,
+          candidate.presentBytesPerMovingFrameMedian, sigma),
+        // Explanatory, not a target: these two say whether a milliseconds delta
+        // came from doing more work or from the same work costing more. A run
+        // that armed the probes on only one side surfaces as `oneSided`, which
+        // is the honest reading — not a regression.
+        metricComparison(
+          "realized rows/moving frame", base.realizedRowsPerMovingFrameMedian,
+          candidate.realizedRowsPerMovingFrameMedian, sigma),
+        metricComparison(
+          "list layout derivations/moving frame",
+          base.listLayoutDerivationsPerMovingFrameMedian,
+          candidate.listLayoutDerivationsPerMovingFrameMedian, sigma),
+        metricComparison(
+          "pipeline p50 ms", base.pipelineP50Ms, candidate.pipelineP50Ms, sigma),
+      ]
       + deterministicCounterMetricComparisons(
         base: base,
         candidate: candidate,
@@ -196,7 +197,7 @@ extension CompareCommand {
   }
 
   public static func format(_ comparison: AggregateComparison) -> String {
-    var lines = ["scenario: \(comparison.scenario)"]
+    var lines = ["scenario: \(terminalField(comparison.scenario))"]
     for metric in comparison.metrics {
       let base = String(format: "%.4f", metric.baseMedian)
       let candidate = String(format: "%.4f", metric.candidateMedian)
@@ -204,7 +205,7 @@ extension CompareCommand {
       let band = String(format: "%.4f", metric.noiseBand)
       let annotation = metric.oneSided ? " [one-sided: metric missing on one run]" : ""
       lines.append(
-        "\(metric.metric): \(base) -> \(candidate) (\(delta), band \(band)) "
+        "\(terminalField(metric.metric)): \(base) -> \(candidate) (\(delta), band \(band)) "
           + "[\(metric.verdict.rawValue)]\(annotation)\(aaAnnotation(metric))")
     }
     return lines.joined(separator: "\n")
