@@ -9,6 +9,13 @@ require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## [Unreleased]
 
+## [1.0.0-alpha.7] - 2026-12-24
+
+The launcher and TermUIPerf now select Core 1.0.0-alpha.8. On Windows,
+WebHost could hang when stopping with a client connected. This release
+fixes that hang. See the [migration guide](docs/MIGRATION-1.0-alpha.md)
+for the matching package versions.
+
 ## [1.0.0-alpha.6] - 2026-12-23
 
 The launcher and TermUIPerf select Core 1.0.0-alpha.7. Apps can persist

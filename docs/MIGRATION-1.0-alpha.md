@@ -1,10 +1,10 @@
-# Migrating to 1.0.0-alpha.6
+# Migrating to 1.0.0-alpha.7
 
 An app that uses only `import SwiftTUI` keeps its product, import and `@main`.
 Pin the launcher exactly. SwiftPM resolves the matching core transitively.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.6")
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.7")
 ```
 
 Libraries using any of the following products must change the provider in Package.swift.
@@ -18,18 +18,26 @@ Keep each Swift import unchanged.
 For example, a view library declares the following dependency and target product.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.7")
+.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.8")
 // In target.dependencies
 .product(name: "SwiftTUIViews", package: "swift-tui-core")
 ```
 
 Declare both packages when a target names products from both rows. Remove stale branch
-requirements and resolve the whole graph together. Launcher 1.0.0-alpha.6
-requires exactly core 1.0.0-alpha.7. Update Charts, Effects, Transitions
-and Terminal View to 1.0.0-alpha.6 if your app uses them. Launchers alpha.5,
-alpha.4, alpha.3 and alpha.2 select Core alpha.6, alpha.5, alpha.4 and
-alpha.3 respectively. All four support macOS 26. Launcher alpha.1 needs macOS 27.
+requirements and resolve the whole graph together. Launcher 1.0.0-alpha.7
+requires exactly core 1.0.0-alpha.8. Update Charts, Effects, Transitions
+and Terminal View to 1.0.0-alpha.7 if your app uses them. Launchers alpha.2
+through alpha.6 select Core alpha.3 through alpha.7 respectively. All five
+support macOS 26. Launcher alpha.1 needs macOS 27.
 Rebuild apps and tests with Swift 6.4.3 after updating the pins.
+
+## Moving from launcher alpha.6
+
+Update the exact versions together and run `swift package resolve`. No app
+source changes are required. Core alpha.8 fixes a Windows shutdown hang
+that could leave WebHost waiting for a socket reader when a client was
+still connected. Apps that depend only on the launcher get this fix by
+selecting launcher alpha.7.
 
 ## Moving from launcher alpha.5
 
@@ -42,7 +50,7 @@ If you pass port `9123` explicitly to `WebHostConfig`, the server now tries
 only that port. Omit `port` to try ports 9123 through 9132, or pass `0` to
 let the system choose a free port.
 
-Use [`@AppStorage` and `@SceneStorage`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.7/docs/PUBLIC-API.md#app-and-scene-storage)
+Use [`@AppStorage` and `@SceneStorage`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.8/docs/PUBLIC-API.md#app-and-scene-storage)
 for preferences and per-scene values. A scroll view can animate wheel and
 page commands with `.scrollInputAnimation(.easeOut(duration: .milliseconds(180)))`.
 The default remains immediate.
