@@ -31,6 +31,12 @@ through alpha.7 select Core alpha.3 through alpha.8 respectively. All six
 support macOS 26. Launcher alpha.1 needs macOS 27.
 Rebuild apps and tests with Swift 6.4.3 after updating the pins.
 
+If an incremental build crashes at startup after an alpha upgrade, run
+`swift package clean` in the app package and rebuild the executable and its
+tests. SwiftPM can link an app object compiled against the previous Core
+layout with the new runtime. A successful link can still leave a crash
+when the runtime first reads the app’s scene.
+
 ## Moving from launcher alpha.7
 
 Update the exact package versions above and run `swift package resolve`.
@@ -157,9 +163,6 @@ directly to alpha.8, also apply the changes above.
 ## Moving from launcher alpha.5
 
 Product ownership and imports stay the same. Update the exact pins together.
-If an incremental build crashes at launch after the upgrade, run
-`swift package clean` in the app package and rebuild. SwiftPM can reuse
-objects compiled against the previous Core layout.
 
 If you pass port `9123` explicitly to `WebHostConfig`, the server now tries
 only that port. Omit `port` to try ports 9123 through 9132, or pass `0` to
