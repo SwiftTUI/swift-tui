@@ -19,8 +19,11 @@ extension SwiftTUIOptions {
   ) -> RuntimeConfiguration {
     // Apply the explicit color choice before resolving the reader fallback.
     let color: RuntimeConfiguration.ColorMode? = noColor ? .never : forceColor ? .always : nil
+    // Select the browser host before applying locale-dependent terminal defaults.
+    var hostEnvironment = environment
+    if web { hostEnvironment["SWIFTTUI_WEB"] = "1" }
     let baseline = RuntimeConfiguration.detect(
-      environment: environment, isStdoutTTY: isStdoutTTY, colorOverride: color)
+      environment: hostEnvironment, isStdoutTTY: isStdoutTTY, colorOverride: color)
 
     // Apply the remaining CLI choices over the environment baseline.
     // Optional parsed values preserve presence even for explicit defaults.

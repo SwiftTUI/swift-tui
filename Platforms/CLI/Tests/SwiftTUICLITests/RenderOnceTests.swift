@@ -9,6 +9,47 @@ import Testing
 
 @MainActor
 struct RenderOnceTests {
+  @Test func asciiUserOverride() throws {
+    let options = try SwiftTUIOptions.parse(["--ascii", "--no-color"])
+    let output = RenderOnce.render(
+      VStack(alignment: .leading, spacing: 0) {
+        Toggle("Wi-Fi", isOn: .constant(true))
+        Toggle("Sound", isOn: .constant(true)).toggleStyle(.checkbox)
+      },
+      width: 11, options: options,
+      environment: ["LANG": "en_US.UTF-8", "SWIFTTUI_GLYPHS": "legacy"], isStdoutTTY: false)
+    #expect(output.contains("(*) Wi-Fi"), "\(output)")
+    #expect(output.contains("[x] Sound"), "\(output)")
+    let allASCII = output.allSatisfy(\.isASCII)
+    #expect(allASCII)
+  }
+  @Test func basicUserOverride() throws {
+    let output = RenderOnce.render(
+      Toggle("Sound", isOn: .constant(true)).toggleStyle(.checkbox),
+      width: 11, options: try SwiftTUIOptions.parse(["--no-color"]),
+      environment: ["LANG": "C", "SWIFTTUI_GLYPHS": "basic"], isStdoutTTY: false)
+    #expect(output.contains("[x] Sound"), "\(output)")
+  }
+  @Test func browserIgnoresTerminalLocale() throws {
+    let browser = try SwiftTUIOptions.parse(["--web"])
+    let automatic = browser.runtimeConfiguration(environment: ["LANG": "C"], isStdoutTTY: false)
+    let fromEnvironment = try SwiftTUIOptions.parse([]).runtimeConfiguration(
+      environment: ["LANG": "C", "SWIFTTUI_WEB": "1"], isStdoutTTY: false)
+    #expect(automatic.glyphs == fromEnvironment.glyphs)
+    #expect(automatic.glyphs == .unicode)
+    #expect(
+      browser.runtimeConfiguration(environment: ["SWIFTTUI_ASCII": "1"], isStdoutTTY: false).glyphs
+        == .ascii)
+    #expect(
+      browser.runtimeConfiguration(environment: ["SWIFTTUI_GLYPHS": "basic"], isStdoutTTY: false)
+        .glyphs == .basic)
+    let forcedASCII = try SwiftTUIOptions.parse(["--web", "--ascii"])
+    #expect(
+      forcedASCII.runtimeConfiguration(
+        environment: ["SWIFTTUI_GLYPHS": "legacy"], isStdoutTTY: false
+      ).glyphs == .ascii)
+  }
+
   @Test("only CRLF row boundaries change, including blank and trailing rows")
   func normalizedRows() {
     for raw in ["", "\r\n\r\n", "a\rb\nc\r\n", "雪\r\n\u{1B}[31m🌱\u{1B}[0m\r\n\r\n"] {

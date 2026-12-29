@@ -91,10 +91,13 @@ public enum RenderOnce {
     let profile = baseProfile.applying(configuration)
 
     let renderer = DefaultRenderer()
-    let frame = renderer.render(
-      view,
-      proposal: .init(width: resolvedWidth, height: nil)
-    )
+    let frame = profile.withTextMeasurement {
+      renderer.render(
+        view.environment(\.glyphTier, profile.layoutGlyphTier)
+          .environment(\.colorLevel, profile.colorLevel),
+        proposal: .init(width: resolvedWidth, height: nil)
+      )
+    }
 
     for issue in configuration.issues { RuntimeIssueSink.runLog.report(issue) }
     renderer.reportLaunchIssues(of: frame, to: .runLog)
