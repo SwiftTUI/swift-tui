@@ -21,7 +21,7 @@ extension SwiftTUIOptions {
     let color: RuntimeConfiguration.ColorMode? = noColor ? .never : forceColor ? .always : nil
     // Select the browser host before applying locale-dependent terminal defaults.
     var hostEnvironment = environment
-    if web { hostEnvironment["SWIFTTUI_WEB"] = "1" }
+    if web { hostEnvironment[LaunchEnvironment.web] = "1" }
     let baseline = RuntimeConfiguration.detect(
       environment: hostEnvironment, isStdoutTTY: isStdoutTTY, colorOverride: color)
 
