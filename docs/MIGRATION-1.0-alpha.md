@@ -1,10 +1,10 @@
-# Migrating to 1.0.0-alpha.7
+# Migrating to 1.0.0-alpha.8
 
 An app that uses only `import SwiftTUI` keeps its product, import and `@main`.
 Pin the launcher exactly. SwiftPM resolves the matching core transitively.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.7")
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.8")
 ```
 
 Libraries using any of the following products must change the provider in Package.swift.
@@ -18,26 +18,126 @@ Keep each Swift import unchanged.
 For example, a view library declares the following dependency and target product.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.8")
+.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.9")
 // In target.dependencies
 .product(name: "SwiftTUIViews", package: "swift-tui-core")
 ```
 
 Declare both packages when a target names products from both rows. Remove stale branch
-requirements and resolve the whole graph together. Launcher 1.0.0-alpha.7
-requires exactly core 1.0.0-alpha.8. Update Charts, Effects, Transitions
-and Terminal View to 1.0.0-alpha.7 if your app uses them. Launchers alpha.2
-through alpha.6 select Core alpha.3 through alpha.7 respectively. All five
+requirements and resolve the whole graph together. Launcher 1.0.0-alpha.8
+requires exactly Core 1.0.0-alpha.9. Update Charts, Effects, Transitions
+and Terminal View to 1.0.0-alpha.8 if your app uses them. Launchers alpha.2
+through alpha.7 select Core alpha.3 through alpha.8 respectively. All six
 support macOS 26. Launcher alpha.1 needs macOS 27.
 Rebuild apps and tests with Swift 6.4.3 after updating the pins.
 
+## Moving from launcher alpha.7
+
+Update the exact package versions above and run `swift package resolve`.
+Rebuild all targets, including tests. This alpha removes deprecated APIs
+and changes several layout defaults. If you ship a browser client separately,
+update it alongside the server.
+
+### Borders and tables
+
+The default table draws a rounded frame and a rule under its header. Body
+rows no longer have a rule between them. Use `.tableStyle(.grid)` for the
+previous rounded grid or `.tableStyle(.bordered)` for a square grid. Check
+fixed heights, scroll offsets and snapshots that assumed a two-line row.
+For example, a grid of ten one-line rows with a header needs 23 lines.
+The default table needs 14. Both counts include the frame.
+
+For a custom table, replace the fifteen junction strings in `TableBorderGlyphs`
+with stroke palettes. The renderer joins the strokes where they meet.
+
+```swift
+let rules = TableBorderGlyphs(
+  outline: .rounded, columns: .single, headerRule: .heavy, rowRule: .none)
+```
+
+Use `headerFrame` to override the top of the frame. For built-in alternatives
+try `.heavyHeader`, `.doubleHeader`, `.heavyOutline`, `.headerRule` or `.minimal`.
+
+| Previous API | Replacement |
+| --- | --- |
+| `.border(.blue, set: .rounded)` | `.border(.blue, style: .rounded)` |
+| `StrokeStyle.Placement` and `StrokeStyle.placement` | Pass a `BorderPlacement` to `.border`. Use `.outset` to reserve space. |
+| `StrokeStyle.lineWidth` | Strokes occupy one cell. For a wider frame, layer two filled shapes and inset the inner shape. |
+| `BorderSet` edge and corner strings | Supply one `Character` for each of the eight slots. Remove the five middle junction arguments. Use `StrokeStyle(dash:)` for repeating gaps. |
+| `BorderEdgeStyle` | Stack `.border(.red, sides: .top)` and `.border(.blue, sides: .leading)` on the same view. |
+| `BorderBlend` | Pass an `AngularGradient` as the border paint and animate its angle. |
+| `BorderBackgroundStyle` and stroke overloads with `background:` | Put a fill or background under the stroke. |
+
+The `.dashed` and `.dashedHeavy` presets now use two short strokes per cell.
+For alternating painted cells and gaps, pass `StrokeStyle(dash: [1, 1])`.
+See the [frame examples](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.9/docs/GLYPHS.md#frames-and-rails)
+for other presets.
+
+Use `.borderLabel` immediately after a border to reserve space in its stroke.
+`.groupBoxStyle(.titledBorder)` puts the title there too. The automatic
+group box keeps its separate title row.
+
+```swift
+ScrollView {
+  Text("First line")
+}
+.border(.blue, style: .rounded, placement: .outset)
+.borderLabel { Text("Log") }
+.scrollViewStyle(.inBorder)
+```
+
+### Host capabilities and snapshots
+
+Controls choose glyphs before layout, including in one-shot renders.
+Read `@Environment(\.glyphTier)` and `@Environment(\.colorLevel)` to make
+the same decision in custom controls. Terminal profiles normally use
+`.standard` or `.ascii`, browser surfaces use `.legacy` and in-memory
+renders use `.standard`. A longer fallback can change a control's width.
+The [glyph reference](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.9/docs/GLYPH-REFERENCE.md)
+shows the choices for each tier.
+
+- Set `SWIFTTUI_GLYPHS` to `ascii`, `basic`, `standard` or `legacy` to
+  force a tier. The launcher flag `--ascii` and `SWIFTTUI_ASCII=1` take
+  precedence. In `RuntimeConfiguration.GlyphMode`, `.unicode` allows host
+  detection. Add `.basic`, `.standard` and `.legacy` to exhaustive switches.
+- The terminal measures East Asian Ambiguous characters at startup.
+  `SWIFTTUI_AMBIGUOUS_WIDTH=probe` is the default and falls back to one
+  column. Choose `narrow` or `wide` for a known host. On a wide host,
+  controls use ASCII so their marks still fit in one cell.
+- Add `.terminalFocusChanged(Bool)` and `.terminalThemeChanged` to
+  exhaustive `InputEvent` switches. Views can read `\.controlActiveState`
+  to distinguish the active window from an inactive one.
+- Handle `.quadrant`, `.sextant` and `.octant` in `CanvasPixelGridMode`
+  switches. Use `cellWidth(for:)` and `cellHeight(for:)` to size packed
+  grids. `TextFigure.Font` now names `TextFigureFont`, including the new
+  `.digits` face. A missing glyph makes the entire figure fall back to
+  `.standard`, then to plain text if necessary.
+
+Alerts, confirmation dialogs and standard sheets use a double frame and
+dim the background by 35 percent. Set `borderStroke` to `.single` and
+`backdropOpacity` to zero in a custom style to remove those effects.
+Review snapshots for fractional progress and scroll thumbs, bold
+`.borderedProminent` buttons, and disabled control contrast.
+
+Read `\.motionLevel` for custom animations. Stable output uses `.none`.
+Reduce Motion uses `.reduced`, with a static working mark and up to 100 ms
+of value feedback. Use `.full` for repeating effects. To report progress in
+a supporting terminal's tab or taskbar, opt in one `ProgressView` with
+`.terminalProgress()`.
+
+### Custom identities and animations
+
+Replace `identity.child(name)` for a string with
+`identity.child(IdentityComponent(rawValue: name))`. Replace string keys
+in `AnimationState` with an `AnimationStateKey` type that supplies a
+`defaultValue`, then read and write `state[MyKey.self]`.
+
 ## Moving from launcher alpha.6
 
-Update the exact versions together and run `swift package resolve`. No app
-source changes are required. Core alpha.8 fixes a Windows shutdown hang
-that could leave WebHost waiting for a socket reader when a client was
-still connected. Apps that depend only on the launcher get this fix by
-selecting launcher alpha.7.
+The step from launcher alpha.6 to alpha.7 requires no app source changes.
+Core alpha.8 fixes a Windows shutdown hang that could leave WebHost waiting
+for a socket reader when a client was still connected. When upgrading
+directly to alpha.8, also apply the changes above.
 
 ## Moving from launcher alpha.5
 
@@ -50,7 +150,7 @@ If you pass port `9123` explicitly to `WebHostConfig`, the server now tries
 only that port. Omit `port` to try ports 9123 through 9132, or pass `0` to
 let the system choose a free port.
 
-Use [`@AppStorage` and `@SceneStorage`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.8/docs/PUBLIC-API.md#app-and-scene-storage)
+Use [`@AppStorage` and `@SceneStorage`](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.9/docs/PUBLIC-API.md#app-and-scene-storage)
 for preferences and per-scene values. A scroll view can animate wheel and
 page commands with `.scrollInputAnimation(.easeOut(duration: .milliseconds(180)))`.
 The default remains immediate.

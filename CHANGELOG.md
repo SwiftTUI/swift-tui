@@ -3,11 +3,22 @@
 All notable changes to SwiftTUI are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-From 0.21.0 onward, supported public APIs and ratified SPI remain compatible
-until the next major release. Use `.upToNextMajor`; incompatible changes
-require 1.0.0. See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
+Pin 1.0.0 alpha releases exactly. Source compatibility can change between
+alphas. The [compatibility policy](docs/COMPATIBILITY.md) describes the
+guarantees for the 0.x line.
 
 ## [Unreleased]
+
+## [1.0.0-alpha.8] - 2026-12-29
+
+The launcher and TermUIPerf select Core 1.0.0-alpha.9. One-shot rendering
+now measures controls using the host's glyph tier, character widths and
+color capability. Tables default to a rule below the header. Use
+`.tableStyle(.grid)` to keep rules between rows.
+
+This release removes deprecated border and animation APIs. See the
+[migration guide](docs/MIGRATION-1.0-alpha.md#moving-from-launcher-alpha7)
+for replacements, new enum cases, terminal settings and changes to snapshots.
 
 ## [1.0.0-alpha.7] - 2026-12-24
 
