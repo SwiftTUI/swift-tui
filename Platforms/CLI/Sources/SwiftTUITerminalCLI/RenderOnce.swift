@@ -27,9 +27,11 @@ public import SwiftTUIArguments
 /// Width defaults to the live terminal viewport width, then `$COLUMNS`,
 /// then 80. The output keeps the content's natural extent, up to 65,536 cells
 /// on either axis and 1,048,576 cells in all; content beyond that bound is
-/// clipped. Color and glyph policy honors `SwiftTUIOptions` plus the standard
-/// env-var precedence (`NO_COLOR`, `CLICOLOR`, `FORCE_COLOR`, `CLICOLOR_FORCE`,
-/// `TERM=dumb`, `LANG`/`LC_*` for Unicode).
+/// clipped. The view receives the resolved accessibility preferences and
+/// motion level. Stable output suppresses motion independently of the user's
+/// Reduce Motion preference. Color and glyph selection honor `SwiftTUIOptions`
+/// and the standard environment precedence (`NO_COLOR`, `CLICOLOR`,
+/// `FORCE_COLOR`, `CLICOLOR_FORCE`, `TERM=dumb`, `LANG`/`LC_*` for Unicode).
 ///
 /// A runtime issue of the rendered tree or of the environment goes to the run
 /// log and to standard error. The output never holds one.
@@ -93,8 +95,7 @@ public enum RenderOnce {
     let renderer = DefaultRenderer()
     let frame = profile.withTextMeasurement {
       renderer.render(
-        view.environment(\.glyphTier, profile.layoutGlyphTier)
-          .environment(\.colorLevel, profile.colorLevel),
+        view, context: configuration.oneShotContext(for: profile),
         proposal: .init(width: resolvedWidth, height: nil)
       )
     }

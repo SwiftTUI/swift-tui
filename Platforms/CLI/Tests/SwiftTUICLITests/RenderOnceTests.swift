@@ -30,6 +30,41 @@ struct RenderOnceTests {
       environment: ["LANG": "C", "SWIFTTUI_GLYPHS": "basic"], isStdoutTTY: false)
     #expect(output.contains("[x] Sound"), "\(output)")
   }
+
+  @Test("one-shot motion distinguishes deterministic capture from an accessibility preference")
+  func motionPolicy() throws {
+    func render(
+      _ flags: [String] = [], environment: [String: String] = [:], tty: Bool = true
+    ) throws -> String {
+      RenderOnce.render(
+        LaunchPreferencesProbe(), width: 48,
+        options: try SwiftTUIOptions.parse(["--no-color"] + flags),
+        environment: environment, isStdoutTTY: tty)
+    }
+
+    #expect(try render().contains("full reduce=false"))
+    #expect(try render(tty: false).contains("none reduce=false"))
+    #expect(try render(environment: ["CI": "1"]).contains("none reduce=false"))
+    #expect(try render(["--stable-output"]).contains("none reduce=false"))
+    let interactive = try render(environment: ["SWIFTTUI_STABLE_OUTPUT": "0"], tty: false)
+    #expect(interactive.contains("full reduce=false"))
+    #expect(try render(["--reduce-motion"]).contains("reduced reduce=true"))
+    #expect(try render(["--accessible"]).contains("reduced reduce=true"))
+    #expect(try render(["--stable-output", "--reduce-motion"]).contains("none reduce=true"))
+    let overridden = try render(
+      ["--motion-preference", "off", "--differentiate-without-color", "on"],
+      environment: ["SWIFTTUI_REDUCE_MOTION": "1"])
+    #expect(overridden.contains("full reduce=false cues=true"))
+  }
+
+  @Test("a reduced-motion terminal frame uses the static ASCII working mark")
+  func reducedSpinner() throws {
+    let options = try SwiftTUIOptions.parse(["--ascii", "--no-color", "--reduce-motion"])
+    let output = RenderOnce.render(
+      Spinner(), width: 8, options: options, environment: [:], isStdoutTTY: true)
+    #expect(output.contains("*"))
+  }
+
   @Test func browserIgnoresTerminalLocale() throws {
     let browser = try SwiftTUIOptions.parse(["--web"])
     let automatic = browser.runtimeConfiguration(environment: ["LANG": "C"], isStdoutTTY: false)
@@ -152,5 +187,15 @@ struct RenderOnceTests {
 
   private func plainOptions() throws -> SwiftTUIOptions {
     try SwiftTUIOptions.parse(["--no-color", "--ascii"])
+  }
+}
+
+private struct LaunchPreferencesProbe: View {
+  @Environment(\.motionLevel) private var level
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @Environment(\.accessibilityDifferentiateWithoutColor) private var cues
+
+  var body: some View {
+    Text(verbatim: "\(level.rawValue) reduce=\(reduced) cues=\(cues)")
   }
 }

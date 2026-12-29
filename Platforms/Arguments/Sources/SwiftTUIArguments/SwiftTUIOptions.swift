@@ -88,7 +88,7 @@ public struct SwiftTUIOptions: ParsableArguments, Sendable {
   @Flag(
     name: .customLong("reduce-motion"),
     help:
-      "Suppress animations and spinners. [env: \(LaunchEnvironment.reduceMotion)]"
+      "Stop repeating animations and transitions, keeping brief value feedback. [env: \(LaunchEnvironment.reduceMotion)]"
   )
   public var reduceMotion: Bool = false
 
