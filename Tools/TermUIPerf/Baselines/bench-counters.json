@@ -222,8 +222,8 @@
           "lifetime_anchor_replace_noop" : 1923,
           "lifetime_anchor_walked" : 2020,
           "measured_computed" : 491,
-          "present_cells" : 2606,
-          "resolved_computed" : 335,
+          "present_cells" : 522,
+          "resolved_computed" : 341,
           "resolved_reused" : 0
         }
       },
@@ -266,7 +266,7 @@
           "lifetime_anchor_replace_noop" : 1857,
           "lifetime_anchor_walked" : 2028,
           "measured_computed" : 1210,
-          "present_cells" : 652,
+          "present_cells" : 940,
           "resolved_computed" : 322,
           "resolved_reused" : 0
         }
@@ -539,8 +539,8 @@
           "lifetime_anchor_replace_noop" : 1923,
           "lifetime_anchor_walked" : 2020,
           "measured_computed" : 491,
-          "present_cells" : 2606,
-          "resolved_computed" : 335,
+          "present_cells" : 522,
+          "resolved_computed" : 341,
           "resolved_reused" : 0
         }
       },
@@ -583,7 +583,7 @@
           "lifetime_anchor_replace_noop" : 1857,
           "lifetime_anchor_walked" : 2028,
           "measured_computed" : 1210,
-          "present_cells" : 652,
+          "present_cells" : 940,
           "resolved_computed" : 322,
           "resolved_reused" : 0
         }
