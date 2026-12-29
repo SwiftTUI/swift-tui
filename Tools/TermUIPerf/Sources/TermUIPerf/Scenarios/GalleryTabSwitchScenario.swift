@@ -119,7 +119,7 @@ private struct PerfGalleryTabBody: View {
           Text("v\(tab * 1000 + row)")
             .foregroundStyle(.separator)
         }
-        .border(.separator)
+        .border(.separator, placement: .outset, sides: [.leading, .trailing])
       }
     }
   }

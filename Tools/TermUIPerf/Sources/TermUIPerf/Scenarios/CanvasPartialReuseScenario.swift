@@ -86,7 +86,7 @@ public struct CanvasPartialReuseScenario: PerfScenario {
   }
 }
 
-private struct PerfCanvasReuseProbeView: View {
+struct PerfCanvasReuseProbeView: View {
   let rowCount: Int
   let columnCount: Int
 
@@ -108,7 +108,8 @@ private struct PerfCanvasReuseProbeView: View {
       ForEach(Array(0..<rowCount), id: \.self) { row in
         HStack(spacing: 1) {
           ForEach(Array(0..<columnCount), id: \.self) { column in
-            Text("r\(row)c\(column)").border(.separator)
+            Text("r\(row)c\(column)")
+              .border(.separator, placement: .outset, sides: [.leading, .trailing])
           }
         }
       }

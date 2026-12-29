@@ -113,7 +113,7 @@ public struct TextInputEditingScenario: PerfScenario {
   }
 }
 
-private struct PerfTextEditingView: View {
+struct PerfTextEditingView: View {
   let treeRows: Int
 
   @State private var text = ""
@@ -128,10 +128,10 @@ private struct PerfTextEditingView: View {
       TextField("perf-input", text: $text)
         .textFieldStyle(.plain)
         .padding(1)
-        .frame(maxWidth: 40, alignment: .leading)
+        .frame(maxWidth: 40, minHeight: 3, alignment: .leading)
         .border(.separator)
       Divider()
-      // Large static sibling form: reuse-eligible across keystrokes.
+      // Keep each static row one line tall so the default form fits below the field.
       ForEach(0..<treeRows, id: \.self) { row in
         HStack(spacing: 1) {
           Text("form field \(row)")
@@ -139,8 +139,8 @@ private struct PerfTextEditingView: View {
           Text("value \(row * 7)")
             .foregroundStyle(.separator)
         }
-        .padding(1)
-        .border(.separator)
+        .padding(.horizontal, 1)
+        .border(.separator, sides: [.leading, .trailing])
       }
     }
     .padding(1)

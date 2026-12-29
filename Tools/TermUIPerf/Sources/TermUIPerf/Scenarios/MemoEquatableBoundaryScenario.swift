@@ -171,7 +171,8 @@ private struct GridBody: View {
       ForEach(Array(0..<rows), id: \.self) { row in
         HStack(spacing: 1) {
           ForEach(Array(0..<columns), id: \.self) { column in
-            Text("r\(row)c\(column)").border(.separator)
+            Text("r\(row)c\(column)")
+              .border(.separator, placement: .outset, sides: [.leading, .trailing])
           }
         }
       }
