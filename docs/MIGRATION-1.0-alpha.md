@@ -47,16 +47,22 @@ fixed heights, scroll offsets and snapshots that assumed a two-line row.
 For example, a grid of ten one-line rows with a header needs 23 lines.
 The default table needs 14. Both counts include the frame.
 
-For a custom table, replace the fifteen junction strings in `TableBorderGlyphs`
-with stroke palettes. The renderer joins the strokes where they meet.
+For a custom table, replace the fifteen string arguments and properties of
+`TableBorderGlyphs` with [stroke palettes](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.9/docs/GLYPHS.md#table-borders).
+Use `outline` for the frame and `columns` for the vertical dividers. Split
+the old middle rule into `headerRule` and `rowRule`. The renderer joins the
+strokes where they meet.
 
 ```swift
 let rules = TableBorderGlyphs(
   outline: .rounded, columns: .single, headerRule: .heavy, rowRule: .none)
 ```
 
-Use `headerFrame` to override the top of the frame. For built-in alternatives
-try `.heavyHeader`, `.doubleHeader`, `.heavyOutline`, `.headerRule` or `.minimal`.
+The initializer defaults to `rowRule: .none`. Use `.single` to keep rules
+between body rows. The `TableBorderGlyphs.plain` and `.grid` presets include
+them. Use `headerFrame` to override the top edge and the verticals above the
+header rule. Other presets include `.heavyHeader`, `.doubleHeader`,
+`.heavyOutline`, `.headerRule` and `.minimal`.
 
 | Previous API | Replacement |
 | --- | --- |
@@ -67,6 +73,12 @@ try `.heavyHeader`, `.doubleHeader`, `.heavyOutline`, `.headerRule` or `.minimal
 | `BorderEdgeStyle` | Stack `.border(.red, sides: .top)` and `.border(.blue, sides: .leading)` on the same view. |
 | `BorderBlend` | Pass an `AngularGradient` as the border paint and animate its angle. |
 | `BorderBackgroundStyle` and stroke overloads with `background:` | Put a fill or background under the stroke. |
+| `ControlChrome.borderBackgroundStyle` | Remove the property or initializer argument and paint the background separately. |
+
+In switches over `DrawCommand` or `ShapeOperation`, remove the background
+value from `.stroke` patterns. In `DrawCommand.border`, remove the background,
+blend and phase values. See the [Core migration notes](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.9/CHANGELOG.md#migrating-alpha-clients)
+for the related API changes.
 
 The `.dashed` and `.dashedHeavy` presets now use two short strokes per cell.
 For alternating painted cells and gaps, pass `StrokeStyle(dash: [1, 1])`.
@@ -107,10 +119,13 @@ shows the choices for each tier.
 - Add `.terminalFocusChanged(Bool)` and `.terminalThemeChanged` to
   exhaustive `InputEvent` switches. Views can read `\.controlActiveState`
   to distinguish the active window from an inactive one.
+- Remove `.multipleScenesUnsupported` from `WebHostRunnerError` switches.
+  WebHost retains all scenes. A missing selection still throws
+  `.sceneNotFound(_:available:)`.
 - Handle `.quadrant`, `.sextant` and `.octant` in `CanvasPixelGridMode`
   switches. Use `cellWidth(for:)` and `cellHeight(for:)` to size packed
-  grids. `TextFigure.Font` now names `TextFigureFont`, including the new
-  `.digits` face. A missing glyph makes the entire figure fall back to
+  grids. `TextFigure.Font` now names `TextFigureFont`. Add the new `.digits`
+  face to exhaustive switches. A missing glyph makes the entire figure fall back to
   `.standard`, then to plain text if necessary.
 
 Alerts, confirmation dialogs and standard sheets use a double frame and
