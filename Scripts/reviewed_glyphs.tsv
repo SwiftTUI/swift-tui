@@ -1,0 +1,8 @@
+# Unicode 18.0.0. Review new literal scalars against https://www.unicode.org/Public/18.0.0/ucd/
+# EastAsianWidth.txt and emoji/emoji-data.txt give the three properties. Use basic, standard,
+# legacy, opt-in (explicit choice) or content (data outside automatic chrome).
+# Code point	EAW	Emoji	Emoji_Presentation	Tier	Reason
+U+00B1	A	no	no	content	Launcher sample, diagnostic or width-test input.
+U+0301	A	no	no	content	Launcher sample, diagnostic or width-test input.
+U+2014	A	no	no	content	Launcher sample, diagnostic or width-test input.
+U+754C	W	no	no	content	Launcher sample, diagnostic or width-test input.

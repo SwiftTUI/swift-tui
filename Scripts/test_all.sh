@@ -20,6 +20,7 @@ if [[ "$lane" == policy || "$lane" == all ]]; then
     "Scripts/check_${policy}.sh"
   done
   python3 Scripts/check_environment_variables.py
+  python3 Scripts/check_glyphs.py
   python3 Scripts/check_recovery_markers.py
   python3 Scripts/check_trap_sites.py
   python3 Scripts/source_inventory.py --check-ownership
