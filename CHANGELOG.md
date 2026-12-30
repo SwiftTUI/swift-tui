@@ -9,6 +9,15 @@ guarantees for the 0.x line.
 
 ## [Unreleased]
 
+## [1.0.0-alpha.9] - 2026-12-30
+
+The launcher selects Core 1.0.0-alpha.10. Use
+`.terminalPlacement(.bottom(rows: 6))` on the primary window for an
+interactive prompt on macOS and Linux. This alpha also includes button
+hover feedback and terminal capability negotiation. See the
+[migration guide](docs/MIGRATION-1.0-alpha.md#moving-from-launcher-alpha8)
+for the matching pins and resize behavior.
+
 ## [1.0.0-alpha.8] - 2026-12-29
 
 The launcher and TermUIPerf select Core 1.0.0-alpha.9. One-shot rendering

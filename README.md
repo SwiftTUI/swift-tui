@@ -30,14 +30,44 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 
 **macOS compatibility for this alpha**
 
-Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.8` resolves
-SwiftTUI Core `1.0.0-alpha.9` automatically. When upgrading, update
+Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.9` resolves
+SwiftTUI Core `1.0.0-alpha.10` automatically. When upgrading, update
 any direct core and companion package pins together and rebuild the app
 and its tests. See the [migration guide](docs/MIGRATION-1.0-alpha.md).
 
+## Interactive terminal prompts
+
+The primary window can reserve a few rows at the bottom of a macOS or
+Linux terminal. Press Return to increment the counter and Escape to exit.
+Full screen remains the default.
+
+```swift
+import SwiftTUI
+
+@main
+struct PromptApp: App {
+  var body: some Scene {
+    WindowGroup(id: "prompt") { CounterPrompt() }
+      .terminalPlacement(.bottom(rows: 6))
+      .exitOnKey(.escape)
+  }
+}
+
+struct CounterPrompt: View {
+  @State private var count = 0
+
+  var body: some View {
+    Button("Count \(count)") { count += 1 }
+  }
+}
+```
+
+[Bottom terminal rows](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.10/docs/HOSTS-AND-PLATFORMS.md#bottom-terminal-rows)
+explains how resizing protects shell output and can leave earlier frames visible.
+
 ## The counter
 
-The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.8/counter).
+The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.9/counter).
 
 ```swift
 import SwiftTUI
@@ -104,8 +134,8 @@ For the terminal counter, add both packages and their products, then run `swift 
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.8"),
-.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.8"),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.9"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.9"),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),
 .product(name: "SwiftTUIEffects", package: "swift-tui-effects"),
