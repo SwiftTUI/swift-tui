@@ -26,9 +26,9 @@
       "bench-storm" : {
         "cold" : {
           "answered_inputs" : 0,
-          "builtin_child_measure_requests" : 233,
-          "builtin_child_measure_requests_probe" : 128,
-          "builtin_container_measures" : 43,
+          "builtin_child_measure_requests" : 209,
+          "builtin_child_measure_requests_probe" : 104,
+          "builtin_container_measures" : 39,
           "committed_frames" : 1,
           "custom_child_measure_requests" : 0,
           "custom_child_measure_requests_probe" : 0,
@@ -39,7 +39,7 @@
           "lifetime_anchor_replace" : 93,
           "lifetime_anchor_replace_noop" : 84,
           "lifetime_anchor_walked" : 93,
-          "measured_computed" : 263,
+          "measured_computed" : 268,
           "present_cells" : 3187,
           "resolved_computed" : 169,
           "resolved_reused" : 0
@@ -243,7 +243,7 @@
           "lifetime_anchor_replace" : 40,
           "lifetime_anchor_replace_noop" : 33,
           "lifetime_anchor_walked" : 40,
-          "measured_computed" : 262,
+          "measured_computed" : 269,
           "present_cells" : 515,
           "resolved_computed" : 140,
           "resolved_reused" : 0
@@ -343,9 +343,9 @@
       "bench-storm" : {
         "cold" : {
           "answered_inputs" : 0,
-          "builtin_child_measure_requests" : 233,
-          "builtin_child_measure_requests_probe" : 128,
-          "builtin_container_measures" : 43,
+          "builtin_child_measure_requests" : 209,
+          "builtin_child_measure_requests_probe" : 104,
+          "builtin_container_measures" : 39,
           "committed_frames" : 1,
           "custom_child_measure_requests" : 0,
           "custom_child_measure_requests_probe" : 0,
@@ -356,7 +356,7 @@
           "lifetime_anchor_replace" : 93,
           "lifetime_anchor_replace_noop" : 84,
           "lifetime_anchor_walked" : 93,
-          "measured_computed" : 263,
+          "measured_computed" : 268,
           "present_cells" : 3187,
           "resolved_computed" : 169,
           "resolved_reused" : 0
@@ -560,7 +560,7 @@
           "lifetime_anchor_replace" : 40,
           "lifetime_anchor_replace_noop" : 33,
           "lifetime_anchor_walked" : 40,
-          "measured_computed" : 262,
+          "measured_computed" : 269,
           "present_cells" : 515,
           "resolved_computed" : 140,
           "resolved_reused" : 0
