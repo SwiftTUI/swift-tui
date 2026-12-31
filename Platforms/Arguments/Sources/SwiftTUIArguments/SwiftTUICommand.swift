@@ -57,7 +57,11 @@ public func standardOutputIsATTY() -> Bool {
 /// The `SwiftTUI` module supplies the launch: `main()` for `@main`, and the `run()` that
 /// starts the app. An app on one host product, such as `SwiftTUICLI`, implements `run()` and
 /// calls that product's runner.
-@MainActor
+///
+/// The protocol is nonisolated, like `App`: a conforming app type is not
+/// inferred `@MainActor`, so its `body` satisfies `App`'s nonisolated
+/// requirement. The launch entry points, `main()` and `run()`, are explicitly
+/// `@MainActor`.
 public protocol SwiftTUICommand: AsyncParsableCommand {
   /// The framework option group. Conformers must declare:
   /// `@OptionGroup public var swiftTUIOptions: SwiftTUIOptions`.
@@ -108,8 +112,9 @@ public protocol SwiftTUICommand: AsyncParsableCommand {
   /// decodes a command through the compiler-synthesized `init(from:)`, and that
   /// synthesized initializer is the witness here too.
   ///
-  /// The restatement exists for concurrency inference. `SwiftTUICommand` is
-  /// `@MainActor`, so a conforming type is main-actor-isolated. Under the
+  /// The restatement exists for concurrency inference. A conforming type that
+  /// is itself `@MainActor`, because the app declares it so or its module
+  /// defaults to the main actor, is main-actor-isolated. Under the
   /// `InferIsolatedConformances` upcoming feature (part of
   /// `ApproachableConcurrency`, which `swift package init` enables by default
   /// from Swift 6.4) the synthesized `init(from:)` would be inferred

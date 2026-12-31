@@ -188,6 +188,24 @@ let package = Package(
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureReports",
       swiftSettings: swiftSettings()
     ),
+    // Both isolation fixtures keep the settings of the app they stand for, so
+    // they do not take `swiftSettings()`.
+    .executableTarget(
+      name: "EntryPointFixtureMainActorIsolation",
+      dependencies: ["SwiftTUI"],
+      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureMainActorIsolation",
+      swiftSettings: [.swiftLanguageMode(.v6)] + warningSwiftSettings
+    ),
+    .executableTarget(
+      name: "EntryPointFixtureMainActorDefault",
+      dependencies: ["SwiftTUI"],
+      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureMainActorDefault",
+      swiftSettings: [
+        .swiftLanguageMode(.v6),
+        .defaultIsolation(MainActor.self),
+        .enableUpcomingFeature("ApproachableConcurrency"),
+      ] + warningSwiftSettings
+    ),
     .executableTarget(
       name: "EntryPointFixtureRunner",
       dependencies: ["SwiftTUICLI"],

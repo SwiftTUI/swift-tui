@@ -209,7 +209,8 @@ private final class Switchboard {
 /// `TransitionHost` with state of its own: a header, and below it the panel
 /// under a transition while `isShown`. The header takes the focus, and its
 /// `t` key flips the state. The host also hands its binding to the test.
-private struct LiveTransitionHost: View {
+@MainActor
+private struct LiveTransitionHost: @MainActor View {
   @State private var isShown = false
   let transition: AnyTransition
   let switchboard: Switchboard

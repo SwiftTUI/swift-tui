@@ -91,6 +91,19 @@
       )
     }
 
+    @Test(
+      "an app stays on the main actor without naming it",
+      arguments: [
+        ("EntryPointFixtureMainActorIsolation", "ISOLATIONOK"),
+        ("EntryPointFixtureMainActorDefault", "DEFAULTISOLATIONOK"),
+      ])
+    func appRunsOnMainActor(fixture: String, marker: String) async throws {
+      // `App` names no isolation; the `@MainActor` entry point supplies it.
+      // The first fixture traps when its app, scene or view runs elsewhere.
+      let result = try await runFixture(fixture, stoppingAt: marker, watchdog: .seconds(20))
+      #expect(result.output.contains(marker), "expected a rendered frame; got:\n\(result.output)")
+    }
+
     @Test("an app without SwiftTUICommand rejects the completions subcommand")
     func appWithoutCommandRejectsCompletions() async throws {
       let result = try await runFixture(

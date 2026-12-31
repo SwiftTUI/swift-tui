@@ -25,6 +25,7 @@ extension App {
   /// An app that declares arguments or subcommands, or that offers the
   /// `completions` subcommand, also conforms to `SwiftTUICommand`. `@main` then
   /// parses the command line into the app before it launches.
+  @MainActor
   public static func main() async {
     installWebLaunch()
     let app = Self.init()
@@ -40,6 +41,7 @@ extension App where Self: SwiftTUICommand {
   /// that the arguments name.
   ///
   /// Mark the app with `@main` to use it.
+  @MainActor
   public static func main() async {
     installWebLaunch()
     var dispatchedCommandType: (any ParsableCommand.Type)?

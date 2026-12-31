@@ -36,7 +36,7 @@ struct TerminalRunnerConfigurationTests {
 }
 
 @MainActor
-private struct NeverApp: App {
+private struct NeverApp: @MainActor App {
   var body: some Scene {
     // Tests never construct or run this app; the references inside `if false`
     // exist purely to make the overload's signature a compile-time anchor.
