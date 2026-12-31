@@ -9,6 +9,14 @@ guarantees for the 0.x line.
 
 ## [Unreleased]
 
+## [1.0.0-alpha.11] - 2026-12-31
+
+The launcher selects Core 1.0.0-alpha.12. Bottom and inline prompts wait
+until resizing has paused for 200 ms before repainting. This reduces the
+copies left in the terminal during a drag. See the
+[migration guide](docs/MIGRATION-1.0-alpha.md#moving-from-launcher-alpha10)
+for the matching package versions and what to expect during a resize.
+
 ## [1.0.0-alpha.10] - 2026-12-30
 
 The launcher selects Core 1.0.0-alpha.11. Use

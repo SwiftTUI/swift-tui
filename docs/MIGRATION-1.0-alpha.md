@@ -1,10 +1,10 @@
-# Migrating to 1.0.0-alpha.10
+# Migrating to 1.0.0-alpha.11
 
 An app that uses only `import SwiftTUI` keeps its product, import and `@main`.
 Pin the launcher exactly. SwiftPM resolves the matching core transitively.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.10")
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.11")
 ```
 
 Libraries using any of the following products must change the provider in Package.swift.
@@ -18,16 +18,16 @@ Keep each Swift import unchanged.
 For example, a view library declares the following dependency and target product.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.11")
+.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.12")
 // In target.dependencies
 .product(name: "SwiftTUIViews", package: "swift-tui-core")
 ```
 
 Declare both packages when a target names products from both rows. Remove stale branch
-requirements and resolve the whole graph together. Launcher 1.0.0-alpha.10
-requires exactly Core 1.0.0-alpha.11. Update Charts, Effects, Transitions
-and Terminal View to 1.0.0-alpha.10 if your app uses them. Launchers alpha.2
-through alpha.9 select Core alpha.3 through alpha.10 respectively. All eight
+requirements and resolve the whole graph together. Launcher 1.0.0-alpha.11
+requires exactly Core 1.0.0-alpha.12. Update Charts, Effects, Transitions
+and Terminal View to 1.0.0-alpha.11 if your app uses them. Launchers alpha.2
+through alpha.10 select Core alpha.3 through alpha.11 respectively. All nine
 support macOS 26. Launcher alpha.1 needs macOS 27.
 Rebuild apps and tests with Swift 6.4.3 after updating the pins.
 
@@ -36,6 +36,19 @@ If an incremental build crashes at startup after an alpha upgrade, run
 tests. SwiftPM can link an app object compiled against the previous Core
 layout with the new runtime. A successful link can still leave a crash
 when the runtime first reads the app’s scene.
+
+## Moving from launcher alpha.10
+
+Update the exact pins together and rebuild. Existing placement calls
+keep working. On macOS and Linux, bottom and inline prompts wait for
+200 ms without another resize before repainting. During a long drag the
+terminal can appear paused. Keyboard edits and browser updates continue.
+The terminal accepts pointer input again when the new frame appears.
+
+The host uses fresh rows because reflow can put shell text under the
+previous prompt. Each pause long enough for a repaint can still leave
+an earlier frame visible or in scrollback. See
+[terminal placement](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.12/docs/HOSTS-AND-PLATFORMS.md#terminal-placement).
 
 ## Moving from launcher alpha.9
 
