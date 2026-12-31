@@ -13,8 +13,8 @@ guarantees for the 0.x line.
   app can also run off the main actor with Core's `App.run(on:configuration:)`,
   and a server can run many `TerminalSession`s at the same time. `App.main()`
   and the runners stay on the main actor, and a plain app needs no change.
-- In a target with `.defaultIsolation(MainActor.self)`, one type can no longer
-  conform to both `App` and `SwiftTUICommand`. Use separate types. See
+- An app that conforms to `SwiftTUICommand` and shows main-actor views writes
+  `@MainActor App` and marks its `body` `@MainActor`. See
   [Migrating to caller-chosen session isolation](docs/MIGRATION-SESSION-ISOLATION.md).
 - A reference to an environment action's method, such as
   `dismiss.callAsFunction`, becomes a closure: `{ dismiss() }`. Calls need no
