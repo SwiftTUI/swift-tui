@@ -45,6 +45,24 @@ cannot be isolated. Leave `Animatable` unmarked beside a marked `View`:
 animatableData`. A `Shape` or a `Transition` is nonisolated, and so is every
 modifier that a transition applies.
 
+### View libraries
+
+Keep a library of views nonisolated, so that its views work in every session.
+Remove `@MainActor` from its helper functions and its view closures instead of
+setting `.defaultIsolation(MainActor.self)`, which binds its views to the main
+actor. A view that conforms to `Animatable` is `Sendable`, so a closure that it
+stores is `@Sendable`. Capture the values that the closure needs, not `self`:
+`{ [value, total] sample in ... }`.
+
+In a target that does set main-actor default isolation, mark model types and
+custom `EnvironmentValues` keys and properties `nonisolated`. Otherwise
+`@Environment(\.customValue)` reports that its key path is not `Sendable`.
+
+### Types named `TerminalSession`
+
+Core now exports `TerminalSession`. If a module also imports another type with
+that name, such as the terminal view package, write the module name before it.
+
 ### Apps that conform to `SwiftTUICommand`
 
 `SwiftTUICommand` refines the protocols of swift-argument-parser, which require
