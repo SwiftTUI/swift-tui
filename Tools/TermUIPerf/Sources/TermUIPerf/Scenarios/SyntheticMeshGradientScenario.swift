@@ -86,7 +86,8 @@ public struct SyntheticMeshGradientScenario: PerfScenario {
   }
 }
 
-private struct PerfMeshGradientProbeView: View {
+@MainActor
+private struct PerfMeshGradientProbeView: @MainActor View {
   @State private var retainedPass = 0
   @State private var animated = false
   @State private var animationSettled = false

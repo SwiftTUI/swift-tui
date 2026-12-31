@@ -91,6 +91,33 @@
       )
     }
 
+    @Test(
+      "an app stays on the main actor without naming it",
+      arguments: [
+        ("EntryPointFixtureMainActorIsolation", "ISOLATIONOK"),
+        ("EntryPointFixtureMainActorDefault", "DEFAULTISOLATIONOK"),
+      ])
+    func appRunsOnMainActor(fixture: String, marker: String) async throws {
+      // `App` names no isolation; the `@MainActor` entry point supplies it.
+      // The first fixture traps when its app, scene or view runs elsewhere.
+      let result = try await runFixture(fixture, stoppingAt: marker, watchdog: .seconds(20))
+      #expect(result.output.contains(marker), "expected a rendered frame; got:\n\(result.output)")
+    }
+
+    @Test("a main-actor app that is also a command launches and parses its arguments")
+    func mainActorCommandLaunches() async throws {
+      let fixture = "EntryPointFixtureMainActorCommand"
+      let marker = "COMMANDISOLATIONOK label=parsed"
+      let launch = try await runFixture(
+        fixture, arguments: ["--label", "parsed"], stoppingAt: marker, watchdog: .seconds(20))
+      #expect(launch.output.contains(marker), "expected a rendered frame; got:\n\(launch.output)")
+
+      let completions = try await runFixture(
+        fixture, arguments: ["completions", "print", "zsh"], stoppingAt: nil,
+        watchdog: .seconds(20))
+      #expect(completions.output.contains("#compdef"), "\(completions.output)")
+    }
+
     @Test("an app without SwiftTUICommand rejects the completions subcommand")
     func appWithoutCommandRejectsCompletions() async throws {
       let result = try await runFixture(

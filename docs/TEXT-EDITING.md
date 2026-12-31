@@ -51,7 +51,7 @@ import SwiftTUIViews
 struct Composer: View {
   @State private var draft = ""
   @State private var selection: TextEditorSelection? = nil
-  let send: @MainActor @Sendable (String) -> Void
+  let send: (String) -> Void
 
   var body: some View {
     TextEditorReader { actions in

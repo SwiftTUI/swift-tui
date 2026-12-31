@@ -100,11 +100,21 @@ extension SwiftTUICommand {
 /// Runs a parsed command, the root app or a dispatched subcommand, honoring an
 /// async conformance the same way swift-argument-parser's
 /// `AsyncParsableCommand.main()` does.
+///
+/// `launch` receives a command that has no `run()` of its own.
 package func runDispatchedRootSubcommand(
-  _ command: sending any ParsableCommand
+  _ command: sending any ParsableCommand,
+  launch: (
+    @MainActor (sending any AsyncParsableCommand, MissingLaunchError) async throws -> Void
+  )? = nil
 ) async throws {
   if var asyncCommand = command as? any AsyncParsableCommand {
-    try await asyncCommand.run()
+    do {
+      try await asyncCommand.run()
+    } catch let error as MissingLaunchError {
+      guard let launch else { throw error }
+      try await launch(asyncCommand, error)
+    }
   } else {
     var command = command
     try command.run()

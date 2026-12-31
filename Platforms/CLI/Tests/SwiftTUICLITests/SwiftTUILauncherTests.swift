@@ -83,7 +83,7 @@ struct SwiftTUILauncherTests {
 }
 
 @MainActor
-private struct LauncherProbeApp: App {
+private struct LauncherProbeApp: @MainActor App {
   var body: some Scene {
     WindowGroup { EmptyView() }
   }

@@ -98,7 +98,8 @@ public struct SyntheticMeshTextScenario: PerfScenario {
   }
 }
 
-private struct PerfMeshTextProbeView: View {
+@MainActor
+private struct PerfMeshTextProbeView: @MainActor View {
   @State private var retainedPass = 0
   @State private var animated = false
   @State private var animationSettled = false

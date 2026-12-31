@@ -122,7 +122,7 @@ struct SwiftTUILauncherWebHostTests {
 }
 
 @MainActor
-private struct SingleSceneApp: App {
+private struct SingleSceneApp: @MainActor App {
   var body: some Scene {
     WindowGroup("Primary", id: WindowIdentifier("primary")) {
       Text("Primary")

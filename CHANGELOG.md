@@ -9,6 +9,17 @@ guarantees for the 0.x line.
 
 ## [Unreleased]
 
+- `View`, `Scene`, `App` and `SwiftTUICommand` are nonisolated protocols, so an
+  app can also run off the main actor with Core's `App.run(on:configuration:)`,
+  and a server can run many `TerminalSession`s at the same time. `App.main()`
+  and the runners stay on the main actor, and a plain app needs no change.
+- An app that conforms to `SwiftTUICommand` and shows main-actor views writes
+  `@MainActor App` and marks its `body` `@MainActor`. See
+  [Migrating to caller-chosen session isolation](docs/MIGRATION-SESSION-ISOLATION.md).
+- A reference to an environment action's method, such as
+  `dismiss.callAsFunction`, becomes a closure: `{ dismiss() }`. Calls need no
+  change.
+
 ## [1.0.0-alpha.10] - 2026-12-30
 
 The launcher selects Core 1.0.0-alpha.11. Use

@@ -25,6 +25,10 @@ extension App {
   /// An app that declares arguments or subcommands, or that offers the
   /// `completions` subcommand, also conforms to `SwiftTUICommand`. `@main` then
   /// parses the command line into the app before it launches.
+  // Disfavored, so that `main()` on `SwiftTUICommand` wins for an app that
+  // conforms to both protocols.
+  @_disfavoredOverload
+  @MainActor
   public static func main() async {
     installWebLaunch()
     let app = Self.init()
@@ -35,11 +39,15 @@ extension App {
   }
 }
 
-extension App where Self: SwiftTUICommand {
+// These are on `SwiftTUICommand` and not on `App where Self: SwiftTUICommand`.
+// `SwiftTUICommand` implies `SendableMetatype`, so a `@MainActor App`
+// conformance cannot satisfy that constraint.
+extension SwiftTUICommand {
   /// Parses the command line, then launches the app or runs the subcommand
   /// that the arguments name.
   ///
   /// Mark the app with `@main` to use it.
+  @MainActor
   public static func main() async {
     installWebLaunch()
     var dispatchedCommandType: (any ParsableCommand.Type)?
@@ -76,19 +84,6 @@ extension App where Self: SwiftTUICommand {
     failSynchronousLaunch(commandType: self)
   }
 
-  /// Launches the app with the configuration that its parsed options and the
-  /// environment resolve to.
-  ///
-  /// `main()` calls this after it parses the command line. A root command that
-  /// registers the app as a subcommand calls it too. Implement it to do other
-  /// work for some arguments, and call `SwiftTUILauncher.run(_:configuration:)`
-  /// to launch. `main()` has installed the web host by then; a root command
-  /// that is not the app calls `SwiftTUILauncher.installWebHost()` first.
-  @MainActor public func run() async throws {
-    installWebLaunch()
-    try await SwiftTUILauncher.run(self, configuration: runtimeConfiguration())
-  }
-
   /// Runs the parsed command.
   ///
   /// Reports a dispatched subcommand through `dispatchedCommandType` *before*
@@ -113,7 +108,29 @@ extension App where Self: SwiftTUICommand {
     if !(command is Self) {
       dispatchedCommandType = type(of: command)
     }
-    try await runDispatchedRootSubcommand(command)
+    try await runDispatchedRootSubcommand(command) { command, error in
+      // The command has no `run()` of its own. An app whose `App` conformance
+      // is isolated to the main actor gets here, because the `run()` below
+      // cannot apply to it. The conformance is visible to a cast made here, on
+      // the main actor.
+      guard let root = command as? Self, let app = root as? any App else { throw error }
+      try await SwiftTUILauncher.run(app, configuration: root.runtimeConfiguration())
+    }
+  }
+}
+
+extension App where Self: SwiftTUICommand {
+  /// Launches the app with the configuration that its parsed options and the
+  /// environment resolve to.
+  ///
+  /// `main()` calls this after it parses the command line. A root command that
+  /// registers the app as a subcommand calls it too. Implement it to do other
+  /// work for some arguments, and call `SwiftTUILauncher.run(_:configuration:)`
+  /// to launch. `main()` has installed the web host by then; a root command
+  /// that is not the app calls `SwiftTUILauncher.installWebHost()` first.
+  @MainActor public func run() async throws {
+    installWebLaunch()
+    try await SwiftTUILauncher.run(self, configuration: runtimeConfiguration())
   }
 }
 

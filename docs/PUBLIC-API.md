@@ -155,10 +155,14 @@ dismiss action is not one of these omissions. See
 
 The authoring surface is honestly isolated. The package does not suppress the
 concurrency checker, and it forbids `@unchecked Sendable` and
-`nonisolated(unsafe)`: shared mutable state uses explicit isolation,
-`Sendable` constraints, or `Synchronization` primitives. In new public API, authoring protocols and `body` evaluation are
-`@MainActor`, and callback-bearing APIs declare their isolation explicitly
-rather than inheriting it accidentally.
+`nonisolated(unsafe)`: shared mutable state uses explicit
+isolation, `Sendable` constraints, or `Synchronization` primitives.
+
+In new public API, authoring protocols are nonisolated and a session runs
+`body` on the isolation of its caller. A callback that the session calls is a
+plain closure, which inherits the isolation of the `body` that passes it. A
+callback that anything else calls is `@Sendable`. Entry points that must run on
+the main actor say so.
 
 ## AnyView Policy
 

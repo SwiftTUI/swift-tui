@@ -28,7 +28,6 @@ enum Demonstration: String, CaseIterable, ExpressibleByArgument {
   case opacity
 
   /// The transition for a panel that is `size` cells.
-  @MainActor
   func transition(for size: CellSize) -> AnyTransition {
     switch self {
     case .wipe:

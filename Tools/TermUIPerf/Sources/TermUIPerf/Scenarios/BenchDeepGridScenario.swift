@@ -61,13 +61,15 @@ public struct BenchDeepGridScenario: PerfScenario {
   }
 }
 
-extension BenchDeepGridScenario: BenchColdRenderable {
+@MainActor
+extension BenchDeepGridScenario: @MainActor BenchColdRenderable {
   func makeColdRoot() -> PerfDeepGridView {
     PerfDeepGridView()
   }
 }
 
-struct PerfDeepGridView: View {
+@MainActor
+struct PerfDeepGridView: @MainActor View {
   @State private var count = 0
 
   var body: some View {
@@ -84,7 +86,7 @@ private struct DeepGridLeaf: View {
   let row: Int
   let column: Int
   let counterValue: Int
-  let increment: (@MainActor @Sendable () -> Void)?
+  let increment: (() -> Void)?
 
   var body: some View {
     if let increment {
@@ -142,7 +144,7 @@ private enum DeepGridBuilder {
     var columns: Int
   }
 
-  static func root(counterValue: Int, increment: @escaping @MainActor @Sendable () -> Void) -> L8 {
+  static func root(counterValue: Int, increment: @escaping () -> Void) -> L8 {
     l8(
       Region(rowBase: 0, columnBase: 0, rows: 16, columns: 16),
       counterValue: counterValue,
@@ -178,7 +180,7 @@ private enum DeepGridBuilder {
   private static func leaf(
     _ region: Region,
     counterValue: Int,
-    increment: @escaping @MainActor @Sendable () -> Void
+    increment: @escaping () -> Void
   ) -> DeepGridLeaf {
     DeepGridLeaf(
       row: region.rowBase,
@@ -189,49 +191,49 @@ private enum DeepGridBuilder {
   }
 
   private static func l1(
-    _ region: Region, counterValue: Int, increment: @escaping @MainActor @Sendable () -> Void
+    _ region: Region, counterValue: Int, increment: @escaping () -> Void
   ) -> L1 {
     split(depth: 1, region) { leaf($0, counterValue: counterValue, increment: increment) }
   }
 
   private static func l2(
-    _ region: Region, counterValue: Int, increment: @escaping @MainActor @Sendable () -> Void
+    _ region: Region, counterValue: Int, increment: @escaping () -> Void
   ) -> L2 {
     split(depth: 2, region) { l1($0, counterValue: counterValue, increment: increment) }
   }
 
   private static func l3(
-    _ region: Region, counterValue: Int, increment: @escaping @MainActor @Sendable () -> Void
+    _ region: Region, counterValue: Int, increment: @escaping () -> Void
   ) -> L3 {
     split(depth: 3, region) { l2($0, counterValue: counterValue, increment: increment) }
   }
 
   private static func l4(
-    _ region: Region, counterValue: Int, increment: @escaping @MainActor @Sendable () -> Void
+    _ region: Region, counterValue: Int, increment: @escaping () -> Void
   ) -> L4 {
     split(depth: 4, region) { l3($0, counterValue: counterValue, increment: increment) }
   }
 
   private static func l5(
-    _ region: Region, counterValue: Int, increment: @escaping @MainActor @Sendable () -> Void
+    _ region: Region, counterValue: Int, increment: @escaping () -> Void
   ) -> L5 {
     split(depth: 5, region) { l4($0, counterValue: counterValue, increment: increment) }
   }
 
   private static func l6(
-    _ region: Region, counterValue: Int, increment: @escaping @MainActor @Sendable () -> Void
+    _ region: Region, counterValue: Int, increment: @escaping () -> Void
   ) -> L6 {
     split(depth: 6, region) { l5($0, counterValue: counterValue, increment: increment) }
   }
 
   private static func l7(
-    _ region: Region, counterValue: Int, increment: @escaping @MainActor @Sendable () -> Void
+    _ region: Region, counterValue: Int, increment: @escaping () -> Void
   ) -> L7 {
     split(depth: 7, region) { l6($0, counterValue: counterValue, increment: increment) }
   }
 
   private static func l8(
-    _ region: Region, counterValue: Int, increment: @escaping @MainActor @Sendable () -> Void
+    _ region: Region, counterValue: Int, increment: @escaping () -> Void
   ) -> L8 {
     split(depth: 8, region) { l7($0, counterValue: counterValue, increment: increment) }
   }

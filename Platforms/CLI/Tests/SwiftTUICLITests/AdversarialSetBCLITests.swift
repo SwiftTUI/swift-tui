@@ -117,7 +117,7 @@
   }
 
   @MainActor
-  private struct SetBVerbApp: App {
+  private struct SetBVerbApp: @MainActor App {
     var body: some Scene {
       WindowGroup { EmptyView() }
     }

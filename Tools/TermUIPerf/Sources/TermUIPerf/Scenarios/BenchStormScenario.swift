@@ -224,7 +224,8 @@ struct StormFrameCompletion {
   }
 }
 
-extension BenchStormScenario: BenchColdRenderable {
+@MainActor
+extension BenchStormScenario: @MainActor BenchColdRenderable {
   /// Cold-renders the full storm scene at rest: model at tick 0, no writer,
   /// no notches — construction + first layout of the same tree the warm
   /// storm churns.
@@ -251,7 +252,8 @@ final class PerfStormModel {
   }
 }
 
-struct PerfStormView: View {
+@MainActor
+struct PerfStormView: @MainActor View {
   let model: PerfStormModel
   let rowCount: Int
 

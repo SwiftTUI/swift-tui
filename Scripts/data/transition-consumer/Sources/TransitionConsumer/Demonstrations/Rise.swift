@@ -58,7 +58,6 @@ public struct Rise: ViewModifier, Animatable {
 
 extension AnyTransition {
   /// The view rises `rows` rows into place and fades in.
-  @MainActor
   public static func rise(rows: Int = 2) -> AnyTransition {
     .modifier(active: Rise(progress: 0, rows: rows), identity: Rise(progress: 1, rows: rows))
   }

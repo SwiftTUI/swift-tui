@@ -31,7 +31,7 @@ if [[ "$lane" == policy || "$lane" == all ]]; then
 fi
 if [[ "$lane" == unsharded || "$lane" == all ]]; then
   swiftly run swift build --build-system native --build-tests
-  for fixture in AtMain Bare Reports Runner VerbDispatch; do
+  for fixture in AtMain Bare MainActorCommand MainActorDefault MainActorIsolation Reports Runner VerbDispatch; do
     swiftly run swift build --build-system native --product "EntryPointFixture$fixture"
   done
   swiftly run swift test --build-system native --skip-build --no-parallel

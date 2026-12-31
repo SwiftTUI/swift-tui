@@ -206,7 +206,9 @@ enum BenchColdLane {
       answeredInputs: 0,
       resolvedComputed: work.resolvedNodesComputed,
       resolvedReused: work.resolvedNodesReused,
-      measuredComputed: work.measuredNodesComputed,
+      // A frame discards the layout passes that reach unrealized content.
+      // Their measurement is work too.
+      measuredComputed: work.measuredNodesComputed + work.discardedMeasuredNodes,
       drawNodes: counts.drawNodes,
       // Preserve absence for non-image scenarios. The still-image baseline's
       // value 1 becomes `stale` if image resolution ever silently disappears.

@@ -53,9 +53,9 @@ patched retained-frame index byte-for-byte against a full rebuild and traps with
 `preconditionFailure` on divergence. It is DEBUG-only and, until 2026-08-27,
 consulted no probe at all — a raw `#if DEBUG`, so every shape-stable frame in
 every debug build paid for the full rebuild the patch path exists to avoid.
-It now takes the sampling decision as a parameter, threaded down from the main
-actor by the frame tail (the index is built on the frame-tail worker, and the
-probe is main-actor state — the same hop
+It now takes the sampling decision as a parameter, threaded down from the
+session by the frame tail (the index can be built on a pool thread, and the
+decision belongs to the session's graph — the same hop
 `Rasterizer.rasterizeCollectingVisibleIdentities(verifyIncrementalRasterDamage:)`
 makes). Direct callers, which are tests, keep it on by default.
 
@@ -568,7 +568,7 @@ computation counters report separately.
 ## Known blind spots and scoping debt
 
 Each graph has its own sampling decision (`ViewGraph.frameSampling`). The rest of
-the probe state is process-global `@MainActor` storage: concurrent graphs
+the probe state is process-global storage behind locks and atomics: concurrent graphs
 interleave their counters, details, and trace lines. Snapshot deltas are
 therefore safe for attribution only in serialized suites. The trace scan is the
 cross-suite verdict, not a claim of per-test ownership. We defer a scope for each
