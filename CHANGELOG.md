@@ -20,6 +20,26 @@ guarantees for the 0.x line.
   `dismiss.callAsFunction`, becomes a closure: `{ dismiss() }`. Calls need no
   change.
 
+## [1.0.0-alpha.10] - 2026-12-30
+
+The launcher selects Core 1.0.0-alpha.11. Use
+`.terminalPlacement(.inline(rows: 3))` for a short interaction at the shell
+cursor on macOS or Linux. Both inline and bottom windows keep processing
+edits while the terminal resizes. Older frames can remain in scrollback.
+When upgrading from alpha.9, run `swift package clean` in your app package
+and rebuild the app and tests together to avoid stale scene layouts.
+See the [migration guide](docs/MIGRATION-1.0-alpha.md#moving-from-launcher-alpha9)
+for matching pins and shell integration.
+
+## [1.0.0-alpha.9] - 2026-12-30
+
+The launcher selects Core 1.0.0-alpha.10. Use
+`.terminalPlacement(.bottom(rows: 6))` on the primary window for an
+interactive prompt on macOS and Linux. This alpha also includes button
+hover feedback and terminal capability negotiation. See the
+[migration guide](docs/MIGRATION-1.0-alpha.md#moving-from-launcher-alpha8)
+for the matching pins and resize behavior.
+
 ## [1.0.0-alpha.8] - 2026-12-29
 
 The launcher and TermUIPerf select Core 1.0.0-alpha.9. One-shot rendering

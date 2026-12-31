@@ -39,7 +39,7 @@ let package = Package(
   name: "EntryPointConsumers",
   platforms: [.macOS(.v15)],
   dependencies: [
-    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.9"),
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.11"),
     .package(name: "swift-tui", path: "../../.."),
     // A consuming app can already depend on the oldest supported parser.
     .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.7.0"),
@@ -51,6 +51,7 @@ let package = Package(
       swiftSettings: consumerSwiftSettings
     ),
     app("PlainApp", products: "SwiftTUI"),
+    app("PromptApp", products: "SwiftTUI"),
     .executableTarget(
       name: "OptionsApp",
       dependencies: [

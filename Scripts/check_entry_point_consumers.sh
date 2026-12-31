@@ -109,6 +109,7 @@ for member_import_visibility in 0 1; do
 
   # `SwiftTUI` supplies the entry point, whatever else the file imports.
   accept PlainApp
+  accept PromptApp
   accept OptionsApp
   accept PlainAppBesideHostProducts
   accept OptionsAppBesideHostProducts

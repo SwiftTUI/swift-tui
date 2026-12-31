@@ -9,5 +9,6 @@ struct OptionsApp: App, SwiftTUICommand {
 
   var body: some Scene {
     WindowGroup { Text("widgets: \(widgets)") }
+      .terminalPlacement(.fullScreen)
   }
 }

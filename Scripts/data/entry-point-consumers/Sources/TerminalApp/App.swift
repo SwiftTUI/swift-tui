@@ -5,7 +5,8 @@ import SwiftTUICLI
 @main
 struct TerminalApp: App {
   var body: some Scene {
-    WindowGroup { Text("TerminalApp") }
+    WindowGroup { Text("Ready") }
+      .terminalPlacement(.bottom(rows: 6))
   }
 
   static func main() async {
