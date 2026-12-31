@@ -1,10 +1,10 @@
-# Migrating to 1.0.0-alpha.9
+# Migrating to 1.0.0-alpha.10
 
 An app that uses only `import SwiftTUI` keeps its product, import and `@main`.
 Pin the launcher exactly. SwiftPM resolves the matching core transitively.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.9")
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.10")
 ```
 
 Libraries using any of the following products must change the provider in Package.swift.
@@ -18,16 +18,16 @@ Keep each Swift import unchanged.
 For example, a view library declares the following dependency and target product.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.10")
+.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.11")
 // In target.dependencies
 .product(name: "SwiftTUIViews", package: "swift-tui-core")
 ```
 
 Declare both packages when a target names products from both rows. Remove stale branch
-requirements and resolve the whole graph together. Launcher 1.0.0-alpha.9
-requires exactly Core 1.0.0-alpha.10. Update Charts, Effects, Transitions
-and Terminal View to 1.0.0-alpha.9 if your app uses them. Launchers alpha.2
-through alpha.8 select Core alpha.3 through alpha.9 respectively. All seven
+requirements and resolve the whole graph together. Launcher 1.0.0-alpha.10
+requires exactly Core 1.0.0-alpha.11. Update Charts, Effects, Transitions
+and Terminal View to 1.0.0-alpha.10 if your app uses them. Launchers alpha.2
+through alpha.9 select Core alpha.3 through alpha.10 respectively. All eight
 support macOS 26. Launcher alpha.1 needs macOS 27.
 Rebuild apps and tests with Swift 6.4.3 after updating the pins.
 
@@ -36,6 +36,36 @@ If an incremental build crashes at startup after an alpha upgrade, run
 tests. SwiftPM can link an app object compiled against the previous Core
 layout with the new runtime. A successful link can still leave a crash
 when the runtime first reads the app’s scene.
+
+## Moving from launcher alpha.9
+
+Update the pins together. Run `swift package clean` in each app package
+before rebuilding the app and tests. This release changes the stored
+layout of `TerminalPlacement`. Existing full-screen and bottom windows
+keep their placement. To start a prompt at the shell cursor, choose
+inline placement on the primary window.
+
+```swift
+WindowGroup(id: "prompt") { CounterPrompt() }
+  .terminalPlacement(.inline(rows: 3))
+  .exitOnKey(.escape)
+```
+
+The last placement wins. Apply it before scene modifiers such as
+`.keyCommands`. Both bounded placements require a positive row count.
+For a visual launch, connect stdin and stdout to an interactive macOS or
+Linux terminal with a recognized `TERM` and a measurable size. A launch
+error identifies the window and the unmet requirement. For a shell widget,
+save stdout for the result and redirect the app's visual output to an
+interactive stderr. Keep other writers off that terminal.
+
+Start inline at the end of output with free space below. If you moved to
+column one over existing text, advance to a new line first. A missing or
+ambiguous cursor report and a physical resize both require fresh rows at
+the bottom. Old frames can stay on screen or in finite scrollback. Keep
+text above an editing caret short to reduce wrapping, and avoid secrets.
+See [terminal placement](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.11/docs/HOSTS-AND-PLATFORMS.md#terminal-placement)
+for layout, input and exit behavior.
 
 ## Moving from launcher alpha.8
 

@@ -9,6 +9,17 @@ guarantees for the 0.x line.
 
 ## [Unreleased]
 
+## [1.0.0-alpha.10] - 2026-12-30
+
+The launcher selects Core 1.0.0-alpha.11. Use
+`.terminalPlacement(.inline(rows: 3))` for a short interaction at the shell
+cursor on macOS or Linux. Both inline and bottom windows keep processing
+edits while the terminal resizes. Older frames can remain in scrollback.
+When upgrading from alpha.9, run `swift package clean` in your app package
+and rebuild the app and tests together to avoid stale scene layouts.
+See the [migration guide](docs/MIGRATION-1.0-alpha.md#moving-from-launcher-alpha9)
+for matching pins and shell integration.
+
 ## [1.0.0-alpha.9] - 2026-12-30
 
 The launcher selects Core 1.0.0-alpha.10. Use

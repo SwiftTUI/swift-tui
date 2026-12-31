@@ -30,16 +30,17 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 
 **macOS compatibility for this alpha**
 
-Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.9` resolves
-SwiftTUI Core `1.0.0-alpha.10` automatically. When upgrading, update
+Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.10` resolves
+SwiftTUI Core `1.0.0-alpha.11` automatically. When upgrading, update
 any direct core and companion package pins together and rebuild the app
 and its tests. See the [migration guide](docs/MIGRATION-1.0-alpha.md).
 
 ## Interactive terminal prompts
 
-The primary window can reserve a few rows at the bottom of a macOS or
-Linux terminal. Press Return to increment the counter and Escape to exit.
-Full screen remains the default.
+Use an inline window for a short interaction at the shell cursor. In a
+SwiftPM executable that depends on the `SwiftTUI` product, put this in
+`PromptApp.swift`. Run it in an interactive macOS or Linux terminal.
+Press Return to increment the counter and Escape to exit.
 
 ```swift
 import SwiftTUI
@@ -48,7 +49,7 @@ import SwiftTUI
 struct PromptApp: App {
   var body: some Scene {
     WindowGroup(id: "prompt") { CounterPrompt() }
-      .terminalPlacement(.bottom(rows: 6))
+      .terminalPlacement(.inline(rows: 3))
       .exitOnKey(.escape)
   }
 }
@@ -62,12 +63,29 @@ struct CounterPrompt: View {
 }
 ```
 
-[Bottom terminal rows](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.10/docs/HOSTS-AND-PLATFORMS.md#bottom-terminal-rows)
-explains how resizing protects shell output and can leave earlier frames visible.
+Choose one placement for the primary window per launch.
+
+| Window modifier | Where the app draws |
+| --- | --- |
+| Omit it or use `.terminalPlacement(.fullScreen)` | The entire alternate screen. This is the default. |
+| `.terminalPlacement(.bottom(rows: 6))` | The last six rows of the normal screen. |
+| `.terminalPlacement(.inline(rows: 3))` | Three rows starting at the shell's insertion point. |
+
+On an empty 80×24 terminal that reports its cursor, the inline prompt uses
+rows 1–3. After a partial line it starts on the next line. Near the bottom
+it scrolls to fit. On exit the shell gets the first reserved row back.
+If the position is uncertain or the terminal resizes, the host takes fresh
+rows at the bottom to protect shell text. A short terminal limits the row
+count. Earlier frames can stay visible or in scrollback, so avoid secrets.
+
+Try [inline-confirm](https://github.com/SwiftTUI/swift-tui-examples/tree/1.0.0-alpha.10/inline-confirm)
+or the bottom-aligned [history picker](https://github.com/SwiftTUI/swift-tui-examples/tree/1.0.0-alpha.10/history-search).
+The [terminal placement guide](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.11/docs/HOSTS-AND-PLATFORMS.md#terminal-placement)
+covers exclusive output, shell integration, reader mode and browser companions.
 
 ## The counter
 
-The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.9/counter).
+The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.10/counter).
 
 ```swift
 import SwiftTUI
@@ -134,8 +152,8 @@ For the terminal counter, add both packages and their products, then run `swift 
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.9"),
-.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.9"),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.10"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.10"),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),
 .product(name: "SwiftTUIEffects", package: "swift-tui-effects"),
