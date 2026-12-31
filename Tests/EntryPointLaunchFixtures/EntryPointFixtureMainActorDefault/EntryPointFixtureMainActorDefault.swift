@@ -11,9 +11,9 @@ import SwiftTUI
 //
 // The app does not conform to `SwiftTUICommand`. That protocol refines
 // swift-argument-parser's, which require `SendableMetatype`, so the compiler
-// makes such a type nonisolated in this module and its `body` cannot use
-// main-actor views. An app here that parses arguments keeps a separate command
-// type, whose `run()` launches the app.
+// makes such a type nonisolated in this module. An app here that parses
+// arguments writes `@MainActor App` and marks its `body` `@MainActor`, as
+// `EntryPointFixtureMainActorCommand` does.
 @main
 struct EntryPointFixtureMainActorDefault: App {
   var body: some Scene {

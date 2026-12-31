@@ -207,6 +207,12 @@ let package = Package(
       ] + warningSwiftSettings
     ),
     .executableTarget(
+      name: "EntryPointFixtureMainActorCommand",
+      dependencies: ["SwiftTUI"],
+      path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureMainActorCommand",
+      swiftSettings: [.swiftLanguageMode(.v6)] + warningSwiftSettings
+    ),
+    .executableTarget(
       name: "EntryPointFixtureRunner",
       dependencies: ["SwiftTUICLI"],
       path: "Tests/EntryPointLaunchFixtures/EntryPointFixtureRunner",

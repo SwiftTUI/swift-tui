@@ -27,7 +27,9 @@ WASI products. The app, its scenes and its views still run on the main actor.
 ## Apps and views
 
 A plain `struct MyApp: App` needs no change, with or without a default
-isolation in its module.
+isolation in its module. If its module has no default isolation and its views
+are marked `@MainActor View`, mark the app the same way:
+`struct MyApp: @MainActor App` with a `@MainActor var body`.
 
 Choose one of these for a view that reads or writes `@MainActor` state:
 
@@ -66,24 +68,16 @@ that name, such as the terminal view package, write the module name before it.
 ### Apps that conform to `SwiftTUICommand`
 
 `SwiftTUICommand` refines the protocols of swift-argument-parser, which require
-`SendableMetatype`. In a module with `.defaultIsolation(MainActor.self)` the
-compiler therefore makes a type that conforms to both `App` and
-`SwiftTUICommand` nonisolated, and its `body` cannot use the main-actor views of
-the module. Separate the two types:
+`SendableMetatype`. The compiler therefore never infers a main-actor `App`
+conformance for such a type, not even with `.defaultIsolation(MainActor.self)`.
+If its `body` uses main-actor views, write the isolation:
 
 ```swift
 @main
-struct Launch: SwiftTUICommand {
+struct MyApp: @MainActor App, SwiftTUICommand {
   @OptionGroup var swiftTUIOptions: SwiftTUIOptions
 
-  @MainActor func run() async throws {
-    SwiftTUILauncher.installWebHost()
-    try await SwiftTUILauncher.run(MyApp(), configuration: runtimeConfiguration())
-  }
-}
-
-struct MyApp: App {
-  var body: some Scene { WindowGroup { RootView() } }
+  @MainActor var body: some Scene { WindowGroup { RootView() } }
 }
 ```
 
@@ -96,6 +90,9 @@ compile unchanged. Edit these:
 
 - Remove `@MainActor in` from a `task` closure of a nonisolated view. The body
   of the task already runs on the session.
+  If the task calls a `@MainActor` method of the view, mark the view as above.
+- Mark a helper in a `View` extension, or a type that conforms to
+  `KeyCommands`, `@MainActor` if it uses main-actor state.
 - Declare the value of a custom `FocusedValueKey` as `() -> Void` instead of
   `@MainActor @Sendable () -> Void`.
 - Mark a sink passed to `RuntimeIssueSink` for the isolation it needs. Its

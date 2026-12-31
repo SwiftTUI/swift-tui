@@ -209,10 +209,10 @@ extension SwiftTUICommand {
 }
 
 /// The failure of a command that was parsed and has nothing to launch it.
-struct MissingLaunchError: Error, CustomStringConvertible {
-  var commandTypeName: String
+package struct MissingLaunchError: Error, CustomStringConvertible {
+  package var commandTypeName: String
 
-  var description: String {
+  package var description: String {
     """
     `\(commandTypeName)` has no `run()` that launches it. `SwiftTUI` supplies one to an app \
     whose file imports it. An app on one host product calls that product's runner:
