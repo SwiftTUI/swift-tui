@@ -66,7 +66,7 @@ path, so the state stays in the app's data.
 - The SwiftUI-shaped authoring surface: containers, controls, layout, state,
   focus, gestures, animation, navigation, and presentation surfaces.
 - A typed seven-phase render pipeline. Its layout and raster stages can run off
-  the main actor.
+  the session, and a session can run off the main actor.
 - The shipped host presentations and packaging boundaries recorded in the
   [platform notes](HOSTS-AND-PLATFORMS.md).
 - A semantic accessibility substrate that feeds each consumer.

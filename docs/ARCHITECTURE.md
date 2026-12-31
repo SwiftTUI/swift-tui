@@ -258,7 +258,7 @@ the owning module remains unchanged.
   snapshot in `scheduledFrame`, and TSV exports `merged_invalidations`,
   `pace_ewma`/`pace_gap` (milliseconds), and `pace_engaged` (whether the frame
   was held by the gate). Async cost includes suspension, so it is a latency
-  signal rather than a direct measure of main-actor CPU occupancy.
+  signal rather than a direct measure of the session's CPU occupancy.
 - **`SwiftTUICore`** — the render engine. Consumes the graph's immutable
   `ResolvedNode` snapshots. It runs measure, place, the semantic and draw
   extractors, the rasterizer, and the commit effects builder. It also runs the text/image
@@ -274,7 +274,8 @@ the owning module remains unchanged.
   profiling consume its snapshot without a dependency from Graph to Core.
 - **`SwiftTUIViews`** — the authoring surface. The `View` protocol, view
   builders, containers, controls, layout, state, focus, gestures, modifiers,
-  and shapes. `View` is body-only and `@MainActor`-isolated, and its
+  and shapes. `View` is body-only and nonisolated: a view runs on the
+  isolation of its session. Its
   conformers — like those of `ViewModifier`, the style protocols, and
   `DynamicProperty` — are value types: each protocol carries a defaulted
   witness whose `Self: AnyObject` overload is unavailable, so a class
@@ -817,12 +818,12 @@ Each phase produces a distinct package-owned product (`ResolvedNode`, `MeasuredN
 The public one-shot renderer returns a `RenderResult`. It exposes the
 committed raster, semantic snapshot, host damage, and diagnostics. The
 intermediate phase IR remains package-only.
-The runtime prepares the frame head on the main actor: it resolves the tree.
+The runtime prepares the frame head on the session's isolation: it resolves the tree.
 It then drives the other phases through a small **stage pipeline**
 (`animationInjection → layout → raster → commit`). The `layout` stage runs
 measure and place, the `raster` stage runs semantics, draw and raster, and the
 `commit` stage runs commit. [Where the frame tail runs](#where-the-frame-tail-runs)
-says which of these stages can leave the main actor.
+says which of these stages can leave the session's isolation.
 
 The first frame takes two render passes when the tree has a region that can
 take focus. Focus regions come from the placed tree
@@ -849,7 +850,7 @@ dependencies in displayed coordinates. The placed overlay walk composes nested
 offsets, and frozen removal snapshots retain each descendant's absolute adoption
 displacement while the layout reuse baseline stays unchanged.
 
-The same main-actor seam after layout enrolls numeric text and tint from realized
+The same seam after layout, on the session's isolation, enrolls numeric text and tint from realized
 collection rows in the frame's `AnimationController` and reprojects the head's
 current samples onto eager rows. `PlacedNodeResolvedMetadata.realizedAnimationTransaction`
 carries text transitions' and tinted painting nodes' authored intent through
@@ -907,7 +908,7 @@ as an ordinary property animation. On a removal that plays,
 tree around a stand-in for the content and pairs it with the frozen subtree.
 The removal entry keeps that tree and owns the property animations of its
 views: their samples go to the entry, not to the live tree. Each frame, on
-the main actor before the frame tail, the same file lays the tree out at the
+the session's isolation before the frame tail, the same file lays the tree out at the
 frozen rect and puts the frozen placed content under each stand-in, so the
 tail receives a finished placed overlay. One removal is planned for each
 departing subtree: the views with a transition that left on a frame are
@@ -928,7 +929,7 @@ invalidation set, so only that body runs again. A shape that conforms to
 `Animatable` does not go through resolve: its modifier records the shape's
 data beside the geometry (`SwiftTUIPrimitives/Animation/AnimatableShapeValue.swift`),
 the data is an animated slot of the node, and each sample is turned back into
-geometry by the shape, on the main actor, when the controller takes it.
+geometry by the shape, on the session's isolation, when the controller takes it.
 
 When two samples contain different numbers of elements in an `AnimatableArray`,
 the controller presents the whole target immediately, including the other
@@ -1027,7 +1028,7 @@ evaluates only that part. Two pairs of cases are easy to confuse.
 A state write marks the graph at once. The setter stores the value in its slot
 (`ViewNode.setStateSlot`), puts the readers of the slot into the dirty ledger
 (`ViewGraph.scheduleEvaluationForStateChange`), and then asks the scheduler for
-a frame. All of this happens inside the write, on the main actor.
+a frame. All of this happens inside the write, on the session's isolation.
 
 A change of an `@Observable` value wakes first and marks later. Observation
 calls back on the executor that changes the value, which may not be the main
@@ -1150,7 +1151,7 @@ content as layout, rather than a previous inner snapshot retained by the outer
 reader.
 
 Custom layouts are `Sendable` values with `Sendable` caches. `Layout` requires
-both, so no custom layout by itself keeps a frame's layout on the main actor.
+both, so no custom layout by itself keeps a frame's layout on the session's isolation.
 Its tree still can: see [Where the frame tail runs](#where-the-frame-tail-runs).
 Layouts can also publish stable
 measurement/placement reuse signatures to opt into cross-frame reuse.
@@ -1167,7 +1168,7 @@ stack of a worker thread, which is much smaller than the stack of a main
 thread. It is also on for a Windows process whose main thread has less than
 8 MiB (`fullEngineStackReserveFloor`).
 `SWIFTTUI_STACK_LEAN_PROFILE` switches it on or off on any platform. Under it
-the resolve pass keeps its ambient values in main-actor slots and not in task
+the resolve pass keeps its ambient values in thread-scoped slots and not in task
 locals, memo reuse is off, and selective evaluation is off, so every frame
 evaluates from the root. Retained reuse is off too, unless
 `SWIFTTUI_LEAN_RETAINED_REUSE=1`.
@@ -1198,25 +1199,34 @@ profile or the colours of the terminal must go to the innermost host. With the
 
 ### Where the frame tail runs
 
-The frame head and the commit stage always run on the main actor. The frame
-tail is the work that `FrameTailRenderer` does: the `layout` and `raster`
-stages. It is called the tail because it follows the head, and not because it
-runs on another thread.
+The frame head and the commit stage always run on the session's isolation: the
+main actor for `App.main()`, or the actor or executor that runs the
+`TerminalSession`. The frame tail is the work that `FrameTailRenderer` does: the
+`layout` and `raster` stages. It is called the tail because it follows the head,
+and not because it runs on another thread.
+
+`FrameTailPolicy` says where the tail of an asynchronous frame runs. The policy
+is part of `SessionConfiguration`.
 
 | Case | The `layout` stage | The `raster` stage |
 | --- | --- | --- |
-| An asynchronous render mode, or `DefaultRenderer.renderAsync` | On the layout worker when the tree permits it. If not, on the main actor. | On the frame-tail queue, while the main actor is free. |
-| The `sync` render mode, or `DefaultRenderer.render` | On the main actor. | On the frame-tail queue, while the main actor waits. |
-| A platform without Dispatch, such as WASI | On the main actor. | On the main actor. |
+| `.pool(executor)`, the default with `FrameTailPolicy.sharedPool` | On the executor when the tree permits it. If not, on the session. | On the executor, while the session is free. |
+| `.adaptive(inlineBelow:)` | On the session for a smaller tree, else as `.pool`. | The same. |
+| `.inline`, the default on WASI | On the session. | On the session. |
+| The `sync` render mode, or `DefaultRenderer.render` | On the session. | On the session. |
+
+`FrameTailExecutor` runs the work as `@concurrent` calls that the session awaits.
+It owns no thread and no queue. One lane for layout and one for raster keep the
+jobs of a renderer in order.
 
 `FrameTailRenderer.canOffloadLayout` decides whether the tree permits the
 worker. It refuses a tree that has one of these:
 
 - content that is made during layout, as a `GeometryReader` has. The content
-  needs the placed size, and it resolves views into the graph. So the main
-  actor lays out every frame of such a tree. The worker then lays out the tree
+  needs the placed size, and it resolves views into the graph. So the
+  session lays out every frame of such a tree. The worker then lays out the tree
   again with that content in place, if nothing else refuses it;
-- a live collection source that only the main actor can read. The frame first
+- a live collection source that only the session can read. The frame first
   copies a source that has no more elements than about one screen, and then the
   worker can lay it out;
 - more than two nested levels that call the engine again
@@ -1227,14 +1237,27 @@ worker. It refuses a tree that has one of these:
 
 The package builds in Swift 6 language mode with `.defaultIsolation(.none)`.
 Code states isolation explicitly. It does not rely on inferred isolation.
-`View`, `Scene`, and `App` are
-`@MainActor` authoring protocols, and the public APIs that evaluate authored
-`body` trees (`DefaultRenderer.render` and `DefaultRenderer.renderAsync`) are
-`@MainActor`. The package-only `Resolver.resolve` entry point is also
-`@MainActor`. The frame tail can leave the main actor; see
-[Where the frame tail runs](#where-the-frame-tail-runs). The repo
-forbids `@unchecked Sendable` and `nonisolated(unsafe)`. Shared mutable state
-uses honest isolation or `Synchronization` primitives.
+`View`, `Scene`, and `App` are nonisolated authoring protocols. The engine
+(`RunLoop`, `DefaultRenderer`, `ViewGraph`, `TerminalSession`) is nonisolated and
+not `Sendable`: it is confined to the isolation that creates the session.
+`App.main()` and the runners of the host products are `@MainActor`.
+`App.run(on:configuration:)` runs on an executor that the caller supplies, and
+`TerminalSession.run(on:)` runs on the isolation of its caller.
+
+A run binds the `LiveViewGraphRegistry` of its session to its task tree with a
+task-local value, so a `task` body and code after an `await` find their own
+session on any thread. The value travels in `ExecutorConfined`, which checks the
+executor on each read. Work that the frame tail runs elsewhere clears the
+binding. Values that an authored closure captures are not `Sendable`; a
+`Sendable` carrier holds them by a handle into the session's
+`ConfinedValueTable`.
+
+`RunLoop.run()` runs its input, signal and deadline loops and all `task` bodies
+as child tasks. The end of the run cancels them and waits for them.
+
+The repo forbids `@unchecked Sendable` and `nonisolated(unsafe)`, with one
+exception: `ExecutorConfined.swift`. Shared mutable state uses honest isolation
+or `Synchronization` primitives.
 [RULES.md](RULES.md) gives the rules of this repository with their reasons.
 
 ## Glossary
@@ -1248,10 +1271,10 @@ uses honest isolation or `Synchronization` primitives.
   with the resolved identity projection, structural position, entity identity,
   and state owner attached.
 - **Frame tail** — the work that `FrameTailRenderer` does: the `layout` and
-  `raster` stages, which are measure through raster. It can run on the main
-  actor or on a worker. See [Where the frame tail runs](#where-the-frame-tail-runs).
+  `raster` stages, which are measure through raster. It can run on the session
+  or on a pool. See [Where the frame tail runs](#where-the-frame-tail-runs).
 - **Frame head** — the part of a frame that resolves the tree and stages
-  side effects before the tail runs. It always runs on the main actor.
+  side effects before the tail runs. It always runs on the session's isolation.
 - **Commit** — the renderer's last stage. It commits the frame to the graph and
   builds the frame's `CommitEffects`: the lifecycle and handler-installation
   work that the run loop applies, with the semantic snapshot. It writes nothing
