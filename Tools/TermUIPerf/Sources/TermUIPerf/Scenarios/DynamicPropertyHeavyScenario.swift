@@ -65,13 +65,15 @@ public struct DynamicPropertyHeavyScenario: PerfScenario {
   }
 }
 
-extension DynamicPropertyHeavyScenario: BenchColdRenderable {
+@MainActor
+extension DynamicPropertyHeavyScenario: @MainActor BenchColdRenderable {
   func makeColdRoot() -> PerfDynamicPropertyHeavyView {
     PerfDynamicPropertyHeavyView(rowCount: Self.rowCount)
   }
 }
 
-struct PerfDynamicPropertyHeavyView: View {
+@MainActor
+struct PerfDynamicPropertyHeavyView: @MainActor View {
   let rowCount: Int
 
   @State private var phase = 0
@@ -90,7 +92,7 @@ struct PerfDynamicPropertyHeavyView: View {
 }
 
 private enum AdvanceDynamicPhaseKey: FocusedValueKey {
-  typealias Value = @MainActor @Sendable () -> Void
+  typealias Value = () -> Void
 }
 
 extension FocusedValues {
@@ -107,7 +109,8 @@ private func dynamicPropertyCommands(_ values: FocusedValues) -> KeyCommandSet {
   }
 }
 
-private struct PerfDynamicPropertyRow: View {
+@MainActor
+private struct PerfDynamicPropertyRow: @MainActor View {
   let index: Int
 
   @PerfCertifiedDynamicCount private var first: Int
@@ -124,7 +127,7 @@ private struct PerfDynamicPropertyRow: View {
 /// in the scenario's `resolved_reused` census.
 @propertyWrapper
 @MainActor
-private struct PerfCertifiedDynamicCount: DynamicProperty {
+private struct PerfCertifiedDynamicCount: @MainActor DynamicProperty {
   @State private var count = 0
 
   init() {}

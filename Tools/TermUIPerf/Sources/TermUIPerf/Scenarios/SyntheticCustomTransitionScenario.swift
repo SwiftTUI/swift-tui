@@ -159,7 +159,8 @@ final class PerfTransitionProgress {
   var completedTransitions = 0
 }
 
-struct PerfCustomTransitionProbeView: View {
+@MainActor
+struct PerfCustomTransitionProbeView: @MainActor View {
   let progress: PerfTransitionProgress
 
   @State private var shown = false
@@ -185,7 +186,8 @@ struct PerfCustomTransitionProbeView: View {
   }
 }
 
-private struct PerfTransitionPanel: View {
+@MainActor
+private struct PerfTransitionPanel: @MainActor View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       ForEach(Array(0..<SyntheticCustomTransitionScenario.panelRows), id: \.self) { row in

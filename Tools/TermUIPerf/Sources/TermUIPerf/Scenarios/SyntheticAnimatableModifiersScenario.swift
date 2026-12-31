@@ -123,7 +123,8 @@ public struct SyntheticAnimatableModifiersScenario: PerfScenario {
   }
 }
 
-struct PerfAnimatableModifiersProbeView: View {
+@MainActor
+struct PerfAnimatableModifiersProbeView: @MainActor View {
   let modifierCount: Int
   let rowCount: Int
 
@@ -156,7 +157,8 @@ struct PerfAnimatableModifiersProbeView: View {
 /// cell, then one `#` for each whole cell. The readout changes with every
 /// sample, and the bar changes the width of the row, so a tick resolves, lays
 /// out and draws each row again.
-private struct PerfMeterModifier: ViewModifier, Animatable {
+@MainActor
+private struct PerfMeterModifier: @MainActor ViewModifier, Animatable {
   var cells: Double
 
   nonisolated var animatableData: Double {
