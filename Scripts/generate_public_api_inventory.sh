@@ -53,17 +53,26 @@ done
 # isolated from the repo's normal `.build` tree so stale test products cannot
 # leak into CI policy checks.
 echo "[generate_public_api_inventory] Running swift package dump-symbol-graph..." >&2
-SYMBOLGRAPH_SCRATCH_DIR=".build/public-api-symbolgraph"
+SYMBOLGRAPH_SCRATCH_DIR="${REPO_ROOT}/.build/public-api-symbolgraph"
 DUMP_LOG="$(mktemp -t swift-tui-symbolgraph.XXXXXX)"
-trap 'rm -f "${DUMP_LOG}"' EXIT
+# dump-symbol-graph enables all traits and updates the manifest's lockfile
+# even with --scratch-path. Keep SwiftSyntax out of the default lock. A
+# sibling directory preserves relative path dependencies in local builds.
+API_PACKAGE="$(mktemp -d "${REPO_ROOT}/../swift-tui-api.XXXXXXXX")"
+trap 'rm -f "${DUMP_LOG}"; rm -rf "${API_PACKAGE}"' EXIT
 rm -rf "${SYMBOLGRAPH_SCRATCH_DIR}"
 mkdir -p "${SYMBOLGRAPH_SCRATCH_DIR}"
+cp Package.swift Package.resolved "${API_PACKAGE}/"
+for dir in Sources Tests Platforms Tools; do
+  ln -s "${REPO_ROOT}/${dir}" "${API_PACKAGE}/${dir}"
+done
 # SwiftPM evaluates computed/multiline product declarations and resolves each
 # target's actual source list (including custom paths and exclusions).
 MANIFEST_JSON="${SYMBOLGRAPH_SCRATCH_DIR}/package-description.json"
 swiftly run swift package describe --type json >"${MANIFEST_JSON}"
 
 SWIFT_PACKAGE_ARGS=(
+  --package-path "${API_PACKAGE}"
   --build-system native
   --scratch-path "${SYMBOLGRAPH_SCRATCH_DIR}"
 )
@@ -113,7 +122,7 @@ echo "[generate_public_api_inventory] Symbolgraph dir: ${SYMBOLGRAPH_DIR}" >&2
 # the extraction reruns). The SPI-only delta between the two dumps becomes
 # docs/.spi-api-baseline.txt, the tracked @_spi host contract (F58).
 PUBLIC_SYMBOLGRAPH_KEEP="$(mktemp -d -t swift-tui-symbolgraph-public.XXXXXX)"
-trap 'rm -f "${DUMP_LOG}"; rm -rf "${PUBLIC_SYMBOLGRAPH_KEEP}"' EXIT
+trap 'rm -f "${DUMP_LOG}"; rm -rf "${API_PACKAGE}" "${PUBLIC_SYMBOLGRAPH_KEEP}"' EXIT
 cp -R "${SYMBOLGRAPH_DIR}/." "${PUBLIC_SYMBOLGRAPH_KEEP}/"
 
 echo "[generate_public_api_inventory] Running SPI-inclusive dump-symbol-graph..." >&2

@@ -9,6 +9,14 @@ guarantees for the 0.x line.
 
 ## [Unreleased]
 
+## [1.0.0-alpha.12] - 2027-01-01
+
+The launcher selects Core 1.0.0-alpha.13. Enable the optional `Macros`
+trait to use `@Entry`, `@Animatable`, `@AnimatableIgnored` and deferred
+private `@State` initializers. Default apps keep the existing property
+wrapper and skip SwiftSyntax. See the
+[migration guide](docs/MIGRATION-1.0-alpha.md#moving-from-launcher-alpha11).
+
 ## [1.0.0-alpha.11] - 2026-12-31
 
 The launcher selects Core 1.0.0-alpha.12. Bottom and inline prompts wait

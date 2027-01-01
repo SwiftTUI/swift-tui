@@ -40,7 +40,7 @@ releases the rows. Returning to the grid acquires space again.
 Resizing can move shell text into a former app row. The host leaves old frames alone
 and redraws in fresh rows after the resize settles. Older content can remain visible
 or in scrollback. Avoid secrets. See the
-[terminal placement guide](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.12/docs/HOSTS-AND-PLATFORMS.md#terminal-placement)
+[terminal placement guide](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.13/docs/HOSTS-AND-PLATFORMS.md#terminal-placement)
 for the full behavior.
 
 ## Topics

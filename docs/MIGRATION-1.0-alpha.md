@@ -1,10 +1,10 @@
-# Migrating to 1.0.0-alpha.11
+# Migrating to 1.0.0-alpha.12
 
 An app that uses only `import SwiftTUI` keeps its product, import and `@main`.
 Pin the launcher exactly. SwiftPM resolves the matching core transitively.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.11")
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.12")
 ```
 
 Libraries using any of the following products must change the provider in Package.swift.
@@ -18,16 +18,16 @@ Keep each Swift import unchanged.
 For example, a view library declares the following dependency and target product.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.12")
+.package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.13")
 // In target.dependencies
 .product(name: "SwiftTUIViews", package: "swift-tui-core")
 ```
 
 Declare both packages when a target names products from both rows. Remove stale branch
-requirements and resolve the whole graph together. Launcher 1.0.0-alpha.11
-requires exactly Core 1.0.0-alpha.12. Update Charts, Effects, Transitions
-and Terminal View to 1.0.0-alpha.11 if your app uses them. Launchers alpha.2
-through alpha.10 select Core alpha.3 through alpha.11 respectively. All nine
+requirements and resolve the whole graph together. Launcher 1.0.0-alpha.12
+requires exactly Core 1.0.0-alpha.13. Update Charts, Effects, Transitions
+and Terminal View to 1.0.0-alpha.12 if your app uses them. Launchers alpha.2
+through alpha.11 select Core alpha.3 through alpha.12 respectively. All ten
 support macOS 26. Launcher alpha.1 needs macOS 27.
 Rebuild apps and tests with Swift 6.4.3 after updating the pins.
 
@@ -36,6 +36,28 @@ If an incremental build crashes at startup after an alpha upgrade, run
 tests. SwiftPM can link an app object compiled against the previous Core
 layout with the new runtime. A successful link can still leave a crash
 when the runtime first reads the app’s scene.
+
+## Moving from launcher alpha.11
+
+Update the exact versions together and rebuild. By default, `@State`
+remains a property wrapper with an eager initializer. To opt in to the
+[authoring macros](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.13/docs/PUBLIC-API.md#authoring-macros),
+enable the trait on your existing dependency.
+
+```swift
+.package(
+  url: "https://github.com/SwiftTUI/swift-tui.git",
+  exact: "1.0.0-alpha.12",
+  traits: ["Macros"]
+)
+```
+
+Keep the same product and `import SwiftTUI`. The launcher forwards the
+trait to Core. SwiftPM builds SwiftSyntax on the host when any package
+in the graph requests the macros. With the trait on, private `@State`
+initializers can be skipped when a value already exists. Move required
+side effects out of those initializers. In a custom style, annotate the
+property or style with `@MainActor` if it lacks main-actor isolation.
 
 ## Moving from launcher alpha.10
 

@@ -30,10 +30,17 @@ The <a href="https://swifttui.sh">guided introduction</a> and <a href="https://s
 
 **macOS compatibility for this alpha**
 
-Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.11` resolves
-SwiftTUI Core `1.0.0-alpha.12` automatically. When upgrading, update
+Use Swift 6.4.3 on macOS 26 or 27. Launcher `1.0.0-alpha.12` resolves
+SwiftTUI Core `1.0.0-alpha.13` automatically. When upgrading, update
 any direct core and companion package pins together and rebuild the app
 and its tests. See the [migration guide](docs/MIGRATION-1.0-alpha.md).
+
+**Optional authoring macros**
+
+The default build skips SwiftSyntax and uses the `State` property wrapper.
+To enable `@Entry`, `@Animatable`, `@AnimatableIgnored` and deferred private
+`@State` defaults, add `traits: ["Macros"]` to your launcher dependency.
+Keep `import SwiftTUI`. See the [manifest example](docs/MIGRATION-1.0-alpha.md#moving-from-launcher-alpha11).
 
 ## Interactive terminal prompts
 
@@ -80,14 +87,14 @@ count. Both prompt modes wait for 200 ms of quiet before repainting
 during a resize. Earlier frames can stay visible or in scrollback, so
 avoid secrets.
 
-Try [inline-confirm](https://github.com/SwiftTUI/swift-tui-examples/tree/1.0.0-alpha.11/inline-confirm)
-or the bottom-aligned [history picker](https://github.com/SwiftTUI/swift-tui-examples/tree/1.0.0-alpha.11/history-search).
-The [terminal placement guide](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.12/docs/HOSTS-AND-PLATFORMS.md#terminal-placement)
+Try [inline-confirm](https://github.com/SwiftTUI/swift-tui-examples/tree/1.0.0-alpha.12/inline-confirm)
+or the bottom-aligned [history picker](https://github.com/SwiftTUI/swift-tui-examples/tree/1.0.0-alpha.12/history-search).
+The [terminal placement guide](https://github.com/SwiftTUI/swift-tui-core/blob/1.0.0-alpha.13/docs/HOSTS-AND-PLATFORMS.md#terminal-placement)
 covers exclusive output, shell integration, reader mode and browser companions.
 
 ## The counter
 
-The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.11/counter).
+The terminal and browser demos share the same [counter view](https://github.com/SwiftTUI/swift-tui-counter-demo/tree/1.0.0-alpha.12/counter).
 
 ```swift
 import SwiftTUI
@@ -154,8 +161,8 @@ For the terminal counter, add both packages and their products, then run `swift 
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.11"),
-.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.11"),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.12"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-effects.git", exact: "1.0.0-alpha.12"),
 // in your executable target:
 .product(name: "SwiftTUI", package: "swift-tui"),
 .product(name: "SwiftTUIEffects", package: "swift-tui-effects"),

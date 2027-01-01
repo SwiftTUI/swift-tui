@@ -50,12 +50,23 @@ let packagePlatforms: [SupportedPlatform]? = {
   ]
 }()
 
+// Keep the plug-in out of the default graph. An app can enable the same
+// trait here without having to declare a second dependency on Core.
+let coreTraits: Set<Package.Dependency.Trait> = [
+  .defaults,
+  .trait(name: "Macros", condition: .when(traits: ["Macros"])),
+]
+
 let packageDependencies: [Package.Dependency] = [
   .package(
     url: "https://github.com/swiftlang/swift-docc-plugin.git",
     from: "1.5.0"
   ),
-  .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.12"),
+  .package(
+    url: "https://github.com/SwiftTUI/swift-tui-core.git",
+    exact: "1.0.0-alpha.13",
+    traits: coreTraits
+  ),
   .package(
     url: "https://github.com/apple/swift-argument-parser.git",
     // Re-exported by SwiftTUIArguments. The OptionsApp fixture builds at this floor.
@@ -90,6 +101,9 @@ let package = Package(
   name: "swift-tui",
   platforms: packagePlatforms,
   products: packageProducts,
+  traits: [
+    .trait(name: "Macros", description: "Enable SwiftTUI Core's authoring macros.")
+  ],
   dependencies: packageDependencies,
   targets: [
     .executableTarget(
